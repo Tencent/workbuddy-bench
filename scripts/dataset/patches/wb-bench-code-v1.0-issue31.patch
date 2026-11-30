@@ -1,0 +1,39 @@
+--- a/datasets/wb-bench-code-v1.0/shared/verifier/rule.py
++++ b/datasets/wb-bench-code-v1.0/shared/verifier/rule.py
+@@ -53,6 +53,9 @@
+ find /workspace -type d -name __pycache__ -prune -exec rm -rf {} + 2>/dev/null || true
+ git add -A
+ git diff --staged > /logs/verifier/agent.patch 2>/dev/null || true
++# Snapshot of the agent's changes before /tests/injected is copied in; read by
++# tasks' tests/test_requires_test_changes.py.
++cp /logs/verifier/agent.patch /logs/verifier/pre_injected_agent.patch 2>/dev/null || true
+ git reset >/dev/null 2>&1 || true
+ """.strip()
+ 
+--- a/datasets/wb-bench-code-v1.0/tasks/feature-medium-add_support_for_dependencies/environment/Dockerfile
++++ b/datasets/wb-bench-code-v1.0/tasks/feature-medium-add_support_for_dependencies/environment/Dockerfile
+@@ -21,7 +21,10 @@
+ 
+ # Install project dependencies if applicable
+ 
+-RUN python -m pip install -e . pytest 'httpx>=0.23,<0.24' trio
++# pytest's filterwarnings=error turns new upstream deprecations into collection
++# errors: anyio>=4.15 deprecates anyio.abc.BlockingPortal, pytest>=9.1 deprecates
++# CallSpec2. Pin both below those releases.
++RUN python -m pip install -e . 'pytest<9.1' 'httpx>=0.23,<0.24' trio 'anyio<4.15'
+ 
+ 
+ # Initialize git repo for diff tracking
+--- a/datasets/wb-bench-code-v1.0/tasks/bug_fix-medium-properly_render_double_braces/environment/Dockerfile
++++ b/datasets/wb-bench-code-v1.0/tasks/bug_fix-medium-properly_render_double_braces/environment/Dockerfile
+@@ -22,6 +22,10 @@
+ # Install project dependencies if applicable
+ 
+ RUN python -m pip install --upgrade pip wheel && python -m pip install -r requirements/pip.pip -r requirements/pytest.pip && COVERAGE_DISABLE_EXTENSION=1 python -m pip install -e '.[toml]' && python igor.py zip_mods
++# tests/conftest.py writes subcover.pth into site-packages at session start; the
++# verifier runs as the non-root agent user, so allow creating new files there.
++# The sticky bit keeps installed (root-owned) files from being removed or renamed.
++RUN chmod 1777 "$(python -c 'import sysconfig; print(sysconfig.get_path("purelib"))')"
+ 
+ 
+ # Initialize git repo for diff tracking
