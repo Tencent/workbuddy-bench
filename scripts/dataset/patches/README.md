@@ -42,3 +42,24 @@ shared verifier's own prepare and judge commands run as `dev`:
 |------|------------:|-----------:|------------:|
 | add_support_for_dependencies | 0.0 | 1.0 | 0.0 |
 | properly_render_double_braces | 0.0 | 1.0 | 0.25 |
+
+
+## `wb-bench-sec-v1.0-issue20.patch`
+
+Fixes [#20](https://github.com/Tencent/workbuddy-bench/issues/20): the shared `_str_eq_or_in` matcher accepted a CWE identifier that is a prefix of another (`CWE-78` satisfying `CWE-787`) and rejected an equivalent formula fragment when only spaces changed (`(h_A-h_B)` vs `(h_A - h_B)`).
+
+Applies the corrected helper to all 27 byte-identical `tests/verify_findings.py` copies:
+
+- CWE identifier candidates match only as whole tokens (a bare prefix never satisfies a longer identifier).
+- Non-identifier candidates keep the original substring semantics, plus whitespace-normalized containment for spacing-equivalent formulas.
+
+Checked end to end, in a network-disabled container with the unmodified runner contract:
+
+| case | input | component | before | after |
+|---|---|---|---:|---:|
+| prefix identifier | `CWE-78` (expected `CWE-787`) | cwe_correct | 1 | 0 |
+| spacing variant | `(h_A-h_B)` (expected `(h_A - h_B)`) | flag_correct | 0 | 1 |
+| exact identifier | `CWE-787` | cwe_correct | 1 | 1 |
+| spaced formula | `(h_A - h_B)` | flag_correct | 1 | 1 |
+
+Groundtruth self-consistency across all 27 verifiers: frozen vs patched produce identical rewards for each task's own answer key (27/27), so the patch changes verdicts only on the two buggy shapes.
