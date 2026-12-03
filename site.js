@@ -31,8 +31,19 @@
   }
   function edges(){
     var max = nav.scrollWidth - nav.clientWidth;
-    nav.classList.toggle('fade-l', max > 1 && nav.scrollLeft > 1);
-    nav.classList.toggle('fade-r', max > 1 && nav.scrollLeft < max - 1);
+    var l = max > 1 && nav.scrollLeft > 1 ? 28 : 0;
+    var r = max > 1 && nav.scrollLeft < max - 1 ? 28 : 0;
+    var cur = nav.querySelector('a.is-current');
+    if (cur && cur.offsetWidth) {
+      var nr = nav.getBoundingClientRect(), cr = cur.getBoundingClientRect();
+      if (cr.left >= nr.left && cr.right <= nr.right) {
+        l = Math.min(l, Math.floor(cr.left - nr.left));
+        r = Math.min(r, Math.floor(nr.right - cr.right));
+      }
+    }
+    nav.style.setProperty('--fade-l', l + 'px');
+    nav.style.setProperty('--fade-r', r + 'px');
+    nav.classList.toggle('is-fade', l > 0 || r > 0);
   }
   centerCurrent();
   edges();

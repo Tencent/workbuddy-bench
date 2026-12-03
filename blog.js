@@ -1,8 +1,9 @@
 /* ============================================================
-   blog.js — shared interactions for localized blog routes
-   Default (Simplified Chinese): /blog/...  (alias /cn/blog/...)
-   English:                      /en-US/blog/...
-   Future locales (BCP 47):      /zh-Hant/blog/..., /ja/blog/..., etc.
+   blog.js — shared interactions for localized research routes
+   Default (Simplified Chinese): /research/...  (alias /cn/research/...)
+   English:                      /en-US/research/...
+   Future locales (BCP 47):      /zh-Hant/research/..., /ja/research/..., etc.
+   Old /blog/... URLs are redirect aliases of the same paths under /research/.
    ============================================================ */
 (function () {
   var body = document.body;
@@ -32,11 +33,10 @@
       try {
         localStorage.setItem('cbLang', (targetNorm === 'cn' || targetNorm.indexOf('zh') === 0) ? 'zh' : 'en');
       } catch (e) {}
-      var path = window.location.pathname || '/blog/';
-      var mPath = /^(?:\/[^/]+)?(\/blog(?:\/.*)?)$/i.exec(path);
-      var blogRest = mPath ? ('/blog' + mPath[1].slice(5)) : '/blog/';
-      if (blogRest === '/blog') blogRest = '/blog/';
-      var fallback = (targetNorm === 'cn' ? '' : '/' + target) + blogRest;
+      var path = window.location.pathname || '/research/';
+      var mPath = /^(?:\/[^/]+)?\/(?:blog|research)(\/.*)?$/i.exec(path);
+      var rest = '/research' + ((mPath && mPath[1]) || '/');
+      var fallback = (targetNorm === 'cn' ? '' : '/' + target) + rest;
       var dest = altMap[targetNorm] || fallback;
       window.location.href = dest + (window.location.search || '') + (window.location.hash || '');
     });

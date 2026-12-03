@@ -8,10 +8,11 @@ Each post directory holds:
   assets/         optional; copied next to the generated page
 
 Outputs (paths relative to the site root):
-  blog/<slug>/index.html           zh page
-  cn/blog/<slug>/index.html        redirect alias to the zh page
-  en-US/blog/<slug>/index.html     en page, only when body.en.html exists
-  blog/index.html, en-US/blog/index.html   list pages (skipped when no listed post)
+  research/<slug>/index.html           zh page
+  cn/research/<slug>/index.html        redirect alias to the zh page
+  en-US/research/<slug>/index.html     en page, only when body.en.html exists
+  research/index.html, en-US/research/index.html   list pages (skipped when no listed post)
+  blog/..., en-US/blog/..., cn/blog/...            redirect aliases for the old /blog/ URLs
 
 Usage:
   python3 blog-src/build.py              build every post
@@ -39,7 +40,7 @@ DEFAULT_OG_IMAGE = f"{ORIGIN}/static/img/wb-bench.png"
 
 L10N = {
     "zh": {
-        "html_lang": "zh-Hans", "locale": "cn", "blog": "/blog/",
+        "html_lang": "zh-Hans", "locale": "cn", "blog": "/research/",
         "nav": ["排行榜", "概览", "研究", "论文", "代码", "数据集", "技能包"],
         "home": "Tencent WorkBuddy Bench 首页", "lang_label": "语言切换", "theme": "切换明暗主题",
         "toc": "目录", "read": "已读", "minutes": "{n} 分钟阅读",
@@ -49,11 +50,11 @@ L10N = {
         "all_posts": "更多文章", "short_minutes": "{n} 分钟",
     },
     "en": {
-        "html_lang": "en-US", "locale": "en-US", "blog": "/en-US/blog/",
-        "nav": ["Leaderboard", "Overview", "Blog", "Paper", "Code", "Dataset", "Skill Bundle"],
+        "html_lang": "en-US", "locale": "en-US", "blog": "/en-US/research/",
+        "nav": ["Leaderboard", "Overview", "Research", "Paper", "Code", "Dataset", "Skill Bundle"],
         "home": "Tencent WorkBuddy Bench home", "lang_label": "Language switcher", "theme": "Toggle theme",
         "toc": "Contents", "read": "Read", "minutes": "{n} min read",
-        "by": "By ", "back": "← All posts", "index_title": "Blog",
+        "by": "By ", "back": "← All posts", "index_title": "Research",
         "index_sub": "Research, methods, and engineering from the WorkBuddy Bench team on evaluating agents.",
         "zh_only": "Chinese only",
         "all_posts": "More posts", "short_minutes": "{n} min",
@@ -142,7 +143,7 @@ FOOTER = """  <footer class="site-footer">
 
 
 def post_url(slug: str, lang: str) -> str:
-    return f"/blog/{slug}/" if lang == "zh" else f"/en-US/blog/{slug}/"
+    return f"/research/{slug}/" if lang == "zh" else f"/en-US/research/{slug}/"
 
 
 def alternates(slug: str | None, langs: list[str]) -> str:
@@ -540,13 +541,19 @@ def main() -> int:
         meta, slug = p["meta"], p["meta"]["slug"]
         print(f"{slug}:")
         for lang, body in p["bodies"].items():
-            out = SITE / ("blog" if lang == "zh" else "en-US/blog") / slug / "index.html"
+            out = SITE / ("research" if lang == "zh" else "en-US/research") / slug / "index.html"
             write(out, render_post(meta, lang, body, p["langs"]))
-        write(SITE / "cn/blog" / slug / "index.html", render_alias(post_url(slug, "zh"), meta["zh"]["title"]))
+        write(SITE / "cn/research" / slug / "index.html", render_alias(post_url(slug, "zh"), meta["zh"]["title"]))
+        for old, lang in (("blog", "zh"), ("cn/blog", "zh"), ("en-US/blog", "en")):
+            if lang not in p["bodies"]:
+                lang = "zh"
+            if (SITE / old / slug).is_dir():
+                shutil.rmtree(SITE / old / slug)
+            write(SITE / old / slug / "index.html", render_alias(post_url(slug, lang), meta[lang]["title"]))
         src_assets = p["dir"] / "assets"
         if src_assets.is_dir():
             for lang, body in p["bodies"].items():
-                dst = SITE / ("blog" if lang == "zh" else "en-US/blog") / slug / "assets"
+                dst = SITE / ("research" if lang == "zh" else "en-US/research") / slug / "assets"
                 if dst.exists():
                     shutil.rmtree(dst)
                 if lang == "zh":
@@ -564,9 +571,12 @@ def main() -> int:
     listed.sort(key=lambda p: p["meta"]["date"], reverse=True)
     if listed:
         print("index:")
-        write(SITE / "blog/index.html", render_index("zh", listed))
-        write(SITE / "en-US/blog/index.html", render_index("en", listed))
-        write(SITE / "cn/blog/index.html", render_alias("/blog/", "研究"))
+        write(SITE / "research/index.html", render_index("zh", listed))
+        write(SITE / "en-US/research/index.html", render_index("en", listed))
+        write(SITE / "cn/research/index.html", render_alias("/research/", "研究"))
+        write(SITE / "blog/index.html", render_alias("/research/", "研究"))
+        write(SITE / "cn/blog/index.html", render_alias("/research/", "研究"))
+        write(SITE / "en-US/blog/index.html", render_alias("/en-US/research/", "Research"))
     else:
         print("index: no listed post, list pages left untouched")
 

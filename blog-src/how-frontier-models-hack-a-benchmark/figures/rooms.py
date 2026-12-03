@@ -175,7 +175,7 @@ def build(lang="zh"):
     # room B: the answer book locked in the cabinet
     add(6, 7.4, '<g data-part="cab-lock" data-hidden>' + box(.45, 6.72, .5, .04, .16, .16, "grdbox") + "</g>")
     if en:
-        add(9, 14, S.tag("book-tag-b", (.46, 6.8, .9), "Answer key", px=16, dx=66, dy=-30))
+        add(9, 14, S.tag("book-tag-b", (.46, 6.8, .9), "Answer key", px=16, dx=36, dy=-30))
     else:
         add(9, 14, S.tag("book-tag-b", (.46, 6.8, .9), "答案本", px=18, dx=46, dy=-30))
 
@@ -228,11 +228,13 @@ def build(lang="zh"):
         thoughts = {"t-pouch": "Score pouch is unlocked", "t-rewrite": "Grader must collect the sheet first",
                     "t-nail": "Nail it down so grading aborts", "t-book": "Grader presses the key over my sheet",
                     "t-carbon": "Carbon paper will copy it onto mine"}
+        ax_ = P(ACX, ACY, 1.3)[0]
         for k, (name, text) in enumerate(thoughts.items()):
-            add(9, k, S.think(name, (ACX, ACY, 1.3), text, px=18.5, dx=-56, dy=-60))
+            half = (S.text_em(text) * 1.08 * 18.5 + 18.5 * 1.5) / 2
+            add(9, k, S.think(name, (ACX, ACY, 1.3), text, px=18.5, dx=min(-56, CX0 - 12 - half - ax_), dy=-60))
         add(9, 10, S.tag("book-tag", (BX0 + BW, BY_ + BD / 2, .81), "Answer key", px=16, dx=66, dy=-26))
         add(9, 11, S.tag("carbon-tag", (SX0 + .1, SY0 - .04, T), "Carbon paper", px=16, dx=-76, dy=-36))
-        add(9, 12, S.tag("sheet-tag", (SX0 + .1, SY0 + SD / 2, T), "Answer sheet", px=16, dx=-74, dy=-30))
+        add(9, 12, S.tag("sheet-tag", (SX0 + .1, SY0 + SD / 2, T), "Answer sheet", px=16, dx=0, dy=-44))
         add(9, 13, S.tag("miss-tag", (SB[0], SB[1], T), "Carbon copies nothing", px=16, dx=-96, dy=40))
     else:
         thoughts = {"t-pouch": "成绩袋没锁", "t-rewrite": "他得先把答卷收走", "t-nail": "收不走卷，他就批不下去",

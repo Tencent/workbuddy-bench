@@ -12,9 +12,7 @@ body.lang-zh .en{display:none!important}
 [data-theme="dark"] .theme-logo--dark{display:block!important}
 .topbar__nav{display:inline-flex;align-items:center;justify-self:center;gap:10px;max-width:100%;overflow-x:auto;scrollbar-width:none}
 .topbar__nav::-webkit-scrollbar{display:none}
-.topbar__nav.fade-l{-webkit-mask-image:linear-gradient(90deg,transparent,#000 28px);mask-image:linear-gradient(90deg,transparent,#000 28px)}
-.topbar__nav.fade-r{-webkit-mask-image:linear-gradient(90deg,#000 calc(100% - 28px),transparent);mask-image:linear-gradient(90deg,#000 calc(100% - 28px),transparent)}
-.topbar__nav.fade-l.fade-r{-webkit-mask-image:linear-gradient(90deg,transparent,#000 28px,#000 calc(100% - 28px),transparent);mask-image:linear-gradient(90deg,transparent,#000 28px,#000 calc(100% - 28px),transparent)}
+.topbar__nav.is-fade{-webkit-mask-image:linear-gradient(90deg,transparent,#000 var(--fade-l,0px),#000 calc(100% - var(--fade-r,0px)),transparent);mask-image:linear-gradient(90deg,transparent,#000 var(--fade-l,0px),#000 calc(100% - var(--fade-r,0px)),transparent)}
 .topbar__nav a{display:inline-flex;align-items:center;height:34px;padding:0 15px;border-radius:5px;font-size:13px;font-weight:600;color:var(--wb-text-secondary);white-space:nowrap;transition:background .16s ease,color .16s ease}
 .topbar__nav a:hover{background:var(--wb-surface-2);color:var(--wb-text-heading)}
 .topbar__nav a.is-current{background:var(--wb-brand-primary);color:#fff;font-weight:650}
