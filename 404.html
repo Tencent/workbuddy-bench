@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="zh-Hans">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>404 — Tencent WorkBuddy Bench</title>
+  <link rel="icon" type="image/png" href="/static/img/wb-icon.png?v=6">
+  <script>
+    /* ============================================================
+       Static locale alias router (GitHub Pages 404 fallback)
+       Maps common BCP 47 / legacy locale prefixes before /blog to
+       canonical routes without causing redirect loops.
+       ============================================================ */
+    (function () {
+      var pathname = window.location.pathname || '/';
+      // Canonical prefix table: '' = default Simplified Chinese (/blog/...)
+      // Add future locales here once their directories exist (e.g. 'zh-hant': '/zh-Hant').
+      var ALIAS_TO_PREFIX = {
+        'cn': '',
+        'zh': '',
+        'zh-cn': '',
+        'zh-hans': '',
+        'zh-hans-cn': '',
+        'zh-sg': '',
+        'en': '/en-US',
+        'en-us': '/en-US',
+        'en-gb': '/en-US',
+        'en-au': '/en-US',
+        'en-ca': '/en-US'
+      };
+
+      var m = /^\/([^/]+)(\/blog(?:\/.*)?)$/i.exec(pathname);
+      if (m) {
+        var seg = m[1];
+        var rest = m[2];
+        // Normalize '/blog' -> '/blog/' and case of '/BLOG/...' -> '/blog/...'
+        rest = '/blog' + rest.slice(5);
+        if (rest === '/blog') rest = '/blog/';
+
+        var key = seg.toLowerCase();
+        if (Object.prototype.hasOwnProperty.call(ALIAS_TO_PREFIX, key)) {
+          var targetPath = ALIAS_TO_PREFIX[key] + rest;
+          if (targetPath !== pathname) {
+            document.documentElement.classList.add('is-redirecting');
+            window.location.replace(targetPath + window.location.search + window.location.hash);
+            return;
+          }
+        }
+      }
+
+      // Also normalize uppercase /BLOG or /BLOG/... -> /blog/...
+      if (/^\/blog(\/|$)/i.test(pathname) && !/^\/blog(\/|$)/.test(pathname)) {
+        var fixed = '/blog' + pathname.slice(5);
+        if (fixed === '/blog') fixed = '/blog/';
+        document.documentElement.classList.add('is-redirecting');
+        window.location.replace(fixed + window.location.search + window.location.hash);
+        return;
+      }
+
+      // Sync language before first paint (/en-US/... -> en)
+      var initLang = 'zh';
+      try { initLang = localStorage.getItem('cbLang') || 'zh'; } catch (e) {}
+      var qLang = /[?&]lang=(en|zh)/.exec(window.location.search || '');
+      if (qLang) initLang = qLang[1];
+      else if (/^\/en(?:-|$|\/)/i.test(pathname)) initLang = 'en';
+      else if (/^\/(?:cn|zh)(?:-|$|\/)/i.test(pathname)) initLang = 'zh';
+      initLang = (initLang === 'zh') ? 'zh' : 'en';
+      document.documentElement.setAttribute('data-lang', initLang);
+      document.documentElement.lang = (initLang === 'en') ? 'en-US' : 'zh-Hans';
+      if (qLang) { try { localStorage.setItem('cbLang', initLang); } catch (e) {} }
+
+      // Theme init (prevent flash of wrong theme on real 404)
+      try {
+        var t = localStorage.getItem('cbTheme');
+        var d = (t === 'dark' || (t == null && window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches));
+        document.documentElement.setAttribute('data-theme', d ? 'dark' : 'light');
+      } catch (e) {}
+    })();
+  </script>
+  <link rel="stylesheet" href="/wbds-detail.css?v=058bb2d1">
+  <link rel="stylesheet" href="/wbds-chrome.css?v=33468f16">
+  <style>
+    html.is-redirecting body{opacity:0;pointer-events:none}
+    .nf-wrap{max-width:640px;margin:0 auto;padding:96px 28px 120px;text-align:center}
+    .nf-code{display:inline-flex;align-items:center;height:28px;padding:0 12px;border-radius:var(--wb-radius-pill);background:rgba(40,184,148,.12);color:var(--wb-brand-primary);font-family:var(--wb-font-mono);font-size:12px;font-weight:650;letter-spacing:.08em;margin-bottom:20px}
+    .nf-wrap h1{font-size:30px;line-height:1.25;font-weight:650;letter-spacing:-.02em;color:var(--wb-text-heading);margin-bottom:12px}
+    .nf-wrap p{font-size:14.5px;line-height:1.7;color:var(--wb-text-secondary);margin-bottom:28px}
+    .nf-actions{display:flex;flex-wrap:wrap;justify-content:center;gap:10px}
+    .nf-btn{display:inline-flex;align-items:center;justify-content:center;height:38px;padding:0 18px;border-radius:var(--wb-radius-sm);border:1px solid var(--wb-border-strong);background:var(--wb-surface-1);color:var(--wb-text-heading);font-size:13.5px;font-weight:600;transition:border-color .16s ease,color .16s ease,background .16s ease}
+    .nf-btn:hover{border-color:var(--wb-brand-primary);color:var(--wb-brand-primary)}
+    .nf-btn--primary{background:var(--wb-brand-primary);border-color:var(--wb-brand-primary);color:#fff}
+    .nf-btn--primary:hover{background:#22a282;border-color:#22a282;color:#fff}
+  </style>
+</head>
+<body class="lang-zh">
+  <script>document.body.className = 'lang-' + (document.documentElement.getAttribute('data-lang') || 'zh');</script>
+
+  <nav class="topbar">
+    <div class="bar-inner">
+      <a class="topbar__brand" href="/index.html" aria-label="Tencent WorkBuddy Bench home">
+        <img class="theme-logo--light" src="/static/img/wb-bench.png?v=2" alt="Tencent WorkBuddy Bench">
+        <img class="theme-logo--dark" src="/static/img/wb-bench-light.png?v=2" alt="Tencent WorkBuddy Bench">
+      </a>
+      <div class="topbar__nav">
+        <a href="/index.html#leaderboard"><span class="en">Leaderboard</span><span class="zh">排行榜</span></a>
+        <a href="/overview.html"><span class="en">Overview</span><span class="zh">概览</span></a>
+        <a class="en" href="/en-US/blog/">Blog</a>
+        <a class="zh" href="/blog/">研究</a>
+        <a href="/report/main.pdf"><span class="en">Paper</span><span class="zh">论文</span></a>
+        <a href="https://github.com/Tencent/workbuddy-bench"><span class="en">Code</span><span class="zh">代码</span></a>
+        <a href="https://huggingface.co/datasets/tencent/workbuddy-bench"><span class="en">Dataset</span><span class="zh">数据集</span></a>
+        <a href="https://github.com/Tencent/workbuddy-bench/tree/main/.agents/skills"><span class="en">Skill Bundle</span><span class="zh">技能包</span></a>
+      </div>
+      <div class="topbar__controls">
+        <div class="seg lang-toggle">
+          <button data-lang-btn="zh">中文</button>
+          <button data-lang-btn="en">EN</button>
+        </div>
+        <script>(function(){var l=document.documentElement.getAttribute('data-lang')||'zh';document.querySelectorAll('[data-lang-btn]').forEach(function(b){b.classList.toggle('active',b.getAttribute('data-lang-btn')===l);});})();</script>
+        <button class="theme-toggle" id="themeToggle" aria-label="Toggle theme" title="Light / Dark">
+          <svg class="ic-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+          <svg class="ic-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>
+        </button>
+      </div>
+    </div>
+  </nav>
+
+  <main class="nf-wrap">
+    <div class="nf-code">404 · NOT FOUND</div>
+    <h1>
+      <span class="zh">页面不存在或已迁移</span>
+      <span class="en">Page not found</span>
+    </h1>
+    <p>
+      <span class="zh">你访问的地址没有对应页面，可以从下方返回排行榜、基准概览或研究文章列表。</span>
+      <span class="en">The page you are looking for doesn’t exist or may have moved. Jump back to the leaderboard, overview, or blog below.</span>
+    </p>
+    <div class="nf-actions">
+      <a class="nf-btn nf-btn--primary" href="/index.html"><span class="zh">返回首页</span><span class="en">Back to Home</span></a>
+      <a class="nf-btn" href="/overview.html"><span class="zh">基准概览</span><span class="en">Overview</span></a>
+      <a class="nf-btn zh" href="/blog/">研究</a>
+      <a class="nf-btn en" href="/en-US/blog/">Blog</a>
+    </div>
+  </main>
+
+  <footer class="site-footer">
+    <div class="site-footer__inner">
+      <p class="site-footer__byline">Tencent Youtu Lab · Keen &amp; Yunding Security Lab · WorkBuddy</p>
+    </div>
+  </footer>
+
+  <script src="/site.js?v=b08311a7"></script>
+  <script src="/lang.js?v=31139437"></script>
+  <script>
+    (function () {
+      var p = window.location.pathname || '/';
+      var mEn = /^\/en-US(\/blog(?:\/.*)?)$/i.exec(p);
+      var mZh = /^(\/blog(?:\/.*)?)$/i.exec(p);
+      if (!mEn && !mZh) return;
+      document.querySelectorAll('[data-lang-btn]').forEach(function (btn) {
+        btn.addEventListener('click', function (ev) {
+          var target = btn.getAttribute('data-lang-btn');
+          var dest = null;
+          if (target === 'zh' && mEn) dest = '/blog' + mEn[1].slice(5);
+          else if (target === 'en' && mZh) dest = '/en-US/blog' + mZh[1].slice(5);
+          if (!dest) return;
+          ev.stopImmediatePropagation();
+          try { localStorage.setItem('cbLang', target); } catch (e) {}
+          window.location.href = dest + (window.location.search || '') + (window.location.hash || '');
+        });
+      });
+    })();
+  </script>
+</body>
+</html>

@@ -15,6 +15,34 @@
   });
 })();
 
+/* topbar nav: keep active item visible when overflowing on narrow viewports */
+(function(){
+  var nav = document.querySelector('.topbar__nav');
+  if (!nav) return;
+  function centerCurrent(){
+    if (nav.scrollWidth <= nav.clientWidth) return;
+    var cur = Array.prototype.slice.call(nav.querySelectorAll('a.is-current')).find(function(a){
+      return a.offsetWidth > 0;
+    });
+    if (!cur) return;
+    var nr = nav.getBoundingClientRect();
+    var cr = cur.getBoundingClientRect();
+    nav.scrollLeft = Math.max(0, Math.round(nav.scrollLeft + (cr.left - nr.left) - (nr.width - cr.width) / 2));
+  }
+  function edges(){
+    var max = nav.scrollWidth - nav.clientWidth;
+    nav.classList.toggle('fade-l', max > 1 && nav.scrollLeft > 1);
+    nav.classList.toggle('fade-r', max > 1 && nav.scrollLeft < max - 1);
+  }
+  centerCurrent();
+  edges();
+  nav.addEventListener('scroll', edges, { passive: true });
+  window.addEventListener('resize', function(){ centerCurrent(); edges(); });
+  document.querySelectorAll('[data-lang-btn]').forEach(function(b){
+    b.addEventListener('click', function(){ window.requestAnimationFrame(function(){ centerCurrent(); edges(); }); });
+  });
+})();
+
 /* ============================================================
    TOC scrollspy — highlight the section currently in view
    No-ops gracefully on pages without .toc-nav (code/web/office/security have it).

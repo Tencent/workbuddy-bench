@@ -269,19 +269,23 @@ tr.xrow td{background:var(--wb-surface-section);padding:14px 16px 16px;text-alig
 [data-theme="dark"] .subset-dd__menu{background:#14161d}
 @media(max-width:1024px){.subset-dd__menu{right:0;left:auto}}
 </style>
-<link rel="stylesheet" href="wbds-chrome.css?v=6">
+<link rel="stylesheet" href="wbds-chrome.css?v=8">
 </head>
 <body class="lang-zh">
+  <script>(function(){var s='zh';try{s=localStorage.getItem('cbLang')||'zh';}catch(e){}var m=/[?&]lang=(en|zh)/.exec(location.search);if(m)s=m[1];var l=(s==='zh')?'zh':'en';document.body.classList.remove('lang-en','lang-zh');document.body.classList.add('lang-'+l);document.documentElement.lang=(l==='en')?'en':'zh-Hans';})();</script>
 
   <!-- ===================== TOPBAR ===================== -->
   <nav class="topbar">
     <div class="bar-inner">
-      <a class="topbar__brand topbar__brand--icon" href="index.html" aria-label="Tencent WorkBuddy Bench home">
-        <img src="static/img/wb-icon.png?v=6" alt="">
+      <a class="topbar__brand" href="index.html" aria-label="Tencent WorkBuddy Bench home">
+        <img class="theme-logo--light" src="static/img/wb-bench.png?v=2" alt="Tencent WorkBuddy Bench">
+        <img class="theme-logo--dark" src="static/img/wb-bench-light.png?v=2" alt="Tencent WorkBuddy Bench">
       </a>
       <div class="topbar__nav">
         <a class="is-current" href="#leaderboard"><span class="en">Leaderboard</span><span class="zh">排行榜</span></a>
         <a href="overview.html"><span class="en">Overview</span><span class="zh">概览</span></a>
+        <a class="en" href="en-US/blog/">Blog</a>
+        <a class="zh" href="blog/">研究</a>
         <a href="report/main.pdf"><span class="en">Paper</span><span class="zh">论文</span></a>
         <a href="https://github.com/Tencent/workbuddy-bench"><span class="en">Code</span><span class="zh">代码</span></a>
         <a href="https://huggingface.co/datasets/tencent/workbuddy-bench"><span class="en">Dataset</span><span class="zh">数据集</span></a>
@@ -379,7 +383,7 @@ tr.xrow td{background:var(--wb-surface-section);padding:14px 16px 16px;text-alig
     </div>
   </footer>
 
-  <script src="site.js?v=1"></script>
+  <script src="site.js?v=4"></script>
   <script src="lang.js?v=3"></script>
   <script src="roster.js?v=21"></script>
   <script src="data.js?v=35"></script>

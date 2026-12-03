@@ -1,0 +1,16 @@
+{
+  "slug": "how-frontier-models-hack-a-benchmark",
+  "date": "2026-12-03",
+  "listed": true,
+  "cover": "cover.svg",
+  "authors": ["Ian"],
+  "zh": {
+    "title": "Bench 里的猫鼠游戏：前沿模型是如何在评测中找捷径的",
+    "subtitle": "Patch Me If You Can: How Frontier Models Hack a Benchmark",
+    "summary": "把大模型放进真实环境里测智能体（Agent）能力后，防作弊就不再只是管住题库：出题方每堵上一条已知捷径，模型往往又从另一处缝隙绕过去。"
+  },
+  "en": {
+    "title": "Patch Me If You Can: How Frontier Models Hack a Benchmark",
+    "summary": "Once language models are evaluated as agents inside real environments, preventing shortcuts takes more than guarding the test set: every time benchmark authors close one path, models find another."
+  }
+}
