@@ -1,9 +1,10 @@
 <!DOCTYPE html>
-<html lang="zh-Hans">
+<html lang="en">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>404 — Tencent WorkBuddy Bench</title>
+  <meta name="robots" content="noindex">
   <link rel="icon" type="image/png" href="/static/img/wb-icon.png?v=6">
   <script>
     /* ============================================================
@@ -29,7 +30,7 @@
         'en-ca': '/en-US'
       };
 
-      // '/blog/x', '/BLOG/x', '/en/blog/x', '/zh-CN/Research' ... -> '/research/x', '/en-US/research/x'
+      // '/blog/x', '/en/blog/x', '/zh-CN/Research' ... -> '/research/x', '/en-US/research/x'
       var m = /^(?:\/([^/]+))?\/(?:blog|research)(\/.*)?$/i.exec(pathname);
       if (m) {
         var key = (m[1] || '').toLowerCase();
@@ -42,16 +43,35 @@
         }
       }
 
+      // '/en/', '/en/overview.html', '/cn/code.html', '/zh-CN/' -> '/en-US/...', '/...'
+      var mc = /^\/([^/]+)(\/(?:(?:index|overview|code|web|office|security)\.html)?)?$/i.exec(pathname);
+      if (mc) {
+        var cKey = mc[1].toLowerCase();
+        if (Object.prototype.hasOwnProperty.call(ALIAS_TO_PREFIX, cKey)) {
+          var rest = mc[2] || '/';
+          if (/^\/index\.html$/i.test(rest)) rest = '/';
+          var cTarget = ALIAS_TO_PREFIX[cKey] + rest;
+          if (cTarget !== pathname) {
+            document.documentElement.classList.add('is-redirecting');
+            window.location.replace(cTarget + window.location.search + window.location.hash);
+            return;
+          }
+        }
+      }
+
       // Sync language before first paint (/en-US/... -> en)
-      var initLang = 'zh';
-      try { initLang = localStorage.getItem('cbLang') || 'zh'; } catch (e) {}
+      var initLang = '';
+      try { initLang = localStorage.getItem('cbLang') || ''; } catch (e) {}
       var qLang = /[?&]lang=(en|zh)/.exec(window.location.search || '');
       if (qLang) initLang = qLang[1];
       else if (/^\/en(?:-|$|\/)/i.test(pathname)) initLang = 'en';
       else if (/^\/(?:cn|zh)(?:-|$|\/)/i.test(pathname)) initLang = 'zh';
-      initLang = (initLang === 'zh') ? 'zh' : 'en';
+      if (initLang !== 'en' && initLang !== 'zh') {
+        var nav = (navigator.languages && navigator.languages[0]) || navigator.language || '';
+        initLang = /^zh\b/i.test(nav) ? 'zh' : 'en';
+      }
       document.documentElement.setAttribute('data-lang', initLang);
-      document.documentElement.lang = (initLang === 'en') ? 'en-US' : 'zh-Hans';
+      document.documentElement.lang = (initLang === 'en') ? 'en' : 'zh-Hans';
       if (qLang) { try { localStorage.setItem('cbLang', initLang); } catch (e) {} }
 
       // Theme init (prevent flash of wrong theme on real 404)
@@ -77,18 +97,24 @@
     .nf-btn--primary:hover{background:#22a282;border-color:#22a282;color:#fff}
   </style>
 </head>
-<body class="lang-zh">
-  <script>document.body.className = 'lang-' + (document.documentElement.getAttribute('data-lang') || 'zh');</script>
+<body class="lang-en">
+  <script>document.body.className = 'lang-' + (document.documentElement.getAttribute('data-lang') || 'en');</script>
 
   <nav class="topbar">
     <div class="bar-inner">
-      <a class="topbar__brand" href="/index.html" aria-label="Tencent WorkBuddy Bench home">
+      <a class="topbar__brand en" href="/en-US/" aria-label="Tencent WorkBuddy Bench home">
+        <img class="theme-logo--light" src="/static/img/wb-bench.png?v=2" alt="Tencent WorkBuddy Bench">
+        <img class="theme-logo--dark" src="/static/img/wb-bench-light.png?v=2" alt="Tencent WorkBuddy Bench">
+      </a>
+      <a class="topbar__brand zh" href="/" aria-label="Tencent WorkBuddy Bench 首页">
         <img class="theme-logo--light" src="/static/img/wb-bench.png?v=2" alt="Tencent WorkBuddy Bench">
         <img class="theme-logo--dark" src="/static/img/wb-bench-light.png?v=2" alt="Tencent WorkBuddy Bench">
       </a>
       <div class="topbar__nav">
-        <a href="/index.html#leaderboard"><span class="en">Leaderboard</span><span class="zh">排行榜</span></a>
-        <a href="/overview.html"><span class="en">Overview</span><span class="zh">概览</span></a>
+        <a class="en" href="/en-US/#leaderboard">Leaderboard</a>
+        <a class="zh" href="/#leaderboard">排行榜</a>
+        <a class="en" href="/en-US/overview.html">Overview</a>
+        <a class="zh" href="/overview.html">概览</a>
         <a class="en" href="/en-US/research/">Research</a>
         <a class="zh" href="/research/">研究</a>
         <a href="/report/main.pdf"><span class="en">Paper</span><span class="zh">论文</span></a>
@@ -121,8 +147,10 @@
       <span class="en">The page you are looking for doesn’t exist or may have moved. Jump back to the leaderboard, overview, or research posts below.</span>
     </p>
     <div class="nf-actions">
-      <a class="nf-btn nf-btn--primary" href="/index.html"><span class="zh">返回首页</span><span class="en">Back to Home</span></a>
-      <a class="nf-btn" href="/overview.html"><span class="zh">基准概览</span><span class="en">Overview</span></a>
+      <a class="nf-btn nf-btn--primary zh" href="/">返回首页</a>
+      <a class="nf-btn nf-btn--primary en" href="/en-US/">Back to Home</a>
+      <a class="nf-btn zh" href="/overview.html">基准概览</a>
+      <a class="nf-btn en" href="/en-US/overview.html">Overview</a>
       <a class="nf-btn zh" href="/research/">研究</a>
       <a class="nf-btn en" href="/en-US/research/">Research</a>
     </div>
@@ -135,7 +163,7 @@
   </footer>
 
   <script src="/site.js?v=2baedc0f"></script>
-  <script src="/lang.js?v=31139437"></script>
+  <script src="/lang.js?v=4d42c5bd"></script>
   <script>
     (function () {
       var p = window.location.pathname || '/';

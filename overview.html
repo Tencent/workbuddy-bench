@@ -1,9 +1,29 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="zh-Hans">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Overview — Tencent WorkBuddy Bench</title>
+  <!-- meta:begin -->
+  <title>基准概览与评测方法 — Tencent WorkBuddy Bench</title>
+  <meta name="description" content="Tencent WorkBuddy Bench 套件总览与评测口径：基于真实工作逆向构建角色化任务，覆盖 Code、Web、Office 与 Security 四大方向。">
+  <link rel="canonical" href="https://workbuddybench.com/overview.html">
+  <link rel="alternate" hreflang="zh-Hans" href="https://workbuddybench.com/overview.html">
+  <link rel="alternate" hreflang="en" href="https://workbuddybench.com/en-US/overview.html">
+  <link rel="alternate" hreflang="en-US" href="https://workbuddybench.com/en-US/overview.html">
+  <link rel="alternate" hreflang="x-default" href="https://workbuddybench.com/en-US/overview.html">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Tencent WorkBuddy Bench">
+  <meta property="og:locale" content="zh_CN">
+  <meta property="og:locale:alternate" content="en_US">
+  <meta property="og:title" content="基准概览与评测方法 — Tencent WorkBuddy Bench">
+  <meta property="og:description" content="Tencent WorkBuddy Bench 套件总览与评测口径：基于真实工作逆向构建角色化任务，覆盖 Code、Web、Office 与 Security 四大方向。">
+  <meta property="og:url" content="https://workbuddybench.com/overview.html">
+  <meta property="og:image" content="https://workbuddybench.com/static/img/wb-bench.png">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="基准概览与评测方法 — Tencent WorkBuddy Bench">
+  <meta name="twitter:description" content="Tencent WorkBuddy Bench 套件总览与评测口径：基于真实工作逆向构建角色化任务，覆盖 Code、Web、Office 与 Security 四大方向。">
+  <meta name="twitter:image" content="https://workbuddybench.com/static/img/wb-bench.png">
+  <!-- meta:end -->
   <link rel="icon" type="image/png" href="static/img/wb-icon.png?v=6">
   <link rel="stylesheet" href="wbds-detail.css?v=17">
   <link rel="stylesheet" href="wbds-chrome.css?v=9">
@@ -33,15 +53,15 @@
   </style>
 </head>
 <body class="lang-zh">
-  <script>(function(){var s='zh';try{s=localStorage.getItem('cbLang')||'zh';}catch(e){}var m=/[?&]lang=(en|zh)/.exec(location.search);if(m)s=m[1];var l=(s==='zh')?'zh':'en';document.body.classList.remove('lang-en','lang-zh');document.body.classList.add('lang-'+l);document.documentElement.lang=(l==='en')?'en':'zh-Hans';})();</script>
+  <script>(function(){if(location.protocol!=='file:'&&/[?&]lang=en\b/.test(location.search))location.replace('/en-US/overview.html'+location.hash);})();</script>
   <nav class="topbar">
     <div class="bar-inner">
-      <a class="topbar__brand" href="index.html" aria-label="Tencent WorkBuddy Bench home">
+      <a class="topbar__brand" href="/" aria-label="Tencent WorkBuddy Bench home">
         <img class="theme-logo--light" src="static/img/wb-bench.png?v=2" alt="Tencent WorkBuddy Bench">
         <img class="theme-logo--dark" src="static/img/wb-bench-light.png?v=2" alt="Tencent WorkBuddy Bench">
       </a>
       <div class="topbar__nav">
-        <a href="index.html#leaderboard"><span class="en">Leaderboard</span><span class="zh">排行榜</span></a>
+        <a href="/#leaderboard"><span class="en">Leaderboard</span><span class="zh">排行榜</span></a>
         <a class="is-current" href="overview.html"><span class="en">Overview</span><span class="zh">概览</span></a>
         <a class="en" href="en-US/research/">Research</a>
         <a class="zh" href="research/">研究</a>
@@ -52,7 +72,7 @@
       </div>
       <div class="topbar__controls">
         <div class="seg lang-toggle">
-          <button data-lang-btn="zh">中文</button>
+          <button data-lang-btn="zh" class="active">中文</button>
           <button data-lang-btn="en">EN</button>
         </div>
         <button class="theme-toggle" id="themeToggle" aria-label="Toggle theme" title="Light / Dark">
@@ -95,8 +115,8 @@
         <span class="zh">现有 Agent 评测要么是已被污染的公开题库，要么是闭源的厂商套件。WorkBuddy Bench 用四个 track 的真实角色化任务，开放地评测编程 Agent。</span>
       </p>
       <p class="tagline tagline-sub">
-        <span class="en">Pick a subset below; the leaderboard and key takeaways live on the <a href="index.html#leaderboard">home page</a>.</span>
-        <span class="zh">下方选择子集查看;排行榜与核心结论见<a href="index.html#leaderboard">首页</a>。</span>
+        <span class="en">Pick a subset below; the leaderboard and key takeaways live on the <a href="/#leaderboard">home page</a>.</span>
+        <span class="zh">下方选择子集查看;排行榜与核心结论见<a href="/#leaderboard">首页</a>。</span>
       </p>
       <div class="ov-metrics">
         <a class="ov-metric-card" data-accent="code" href="#code">
@@ -213,6 +233,6 @@
     window.addEventListener('load',update);
     update();
   })();</script>
-  <script src="lang.js?v=3"></script>
+  <script src="lang.js?v=6"></script>
 </body>
 </html>

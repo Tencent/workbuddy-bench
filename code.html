@@ -1,9 +1,29 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="zh-Hans">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Code · Dataset — Tencent WorkBuddy Bench</title>
+  <!-- meta:begin -->
+  <title>Code 仓库级软件工程评测 — Tencent WorkBuddy Bench</title>
+  <meta name="description" content="WorkBuddy Bench Code 赛道：基于真实代码仓库与多角色需求构建仓库级软件工程任务，在隔离沙箱中通过隐藏测试端到端计分。">
+  <link rel="canonical" href="https://workbuddybench.com/code.html">
+  <link rel="alternate" hreflang="zh-Hans" href="https://workbuddybench.com/code.html">
+  <link rel="alternate" hreflang="en" href="https://workbuddybench.com/en-US/code.html">
+  <link rel="alternate" hreflang="en-US" href="https://workbuddybench.com/en-US/code.html">
+  <link rel="alternate" hreflang="x-default" href="https://workbuddybench.com/en-US/code.html">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Tencent WorkBuddy Bench">
+  <meta property="og:locale" content="zh_CN">
+  <meta property="og:locale:alternate" content="en_US">
+  <meta property="og:title" content="Code 仓库级软件工程评测 — Tencent WorkBuddy Bench">
+  <meta property="og:description" content="WorkBuddy Bench Code 赛道：基于真实代码仓库与多角色需求构建仓库级软件工程任务，在隔离沙箱中通过隐藏测试端到端计分。">
+  <meta property="og:url" content="https://workbuddybench.com/code.html">
+  <meta property="og:image" content="https://workbuddybench.com/static/img/wb-bench.png">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="Code 仓库级软件工程评测 — Tencent WorkBuddy Bench">
+  <meta name="twitter:description" content="WorkBuddy Bench Code 赛道：基于真实代码仓库与多角色需求构建仓库级软件工程任务，在隔离沙箱中通过隐藏测试端到端计分。">
+  <meta name="twitter:image" content="https://workbuddybench.com/static/img/wb-bench.png">
+  <!-- meta:end -->
   <link rel="icon" type="image/png" href="static/img/wb-icon.png?v=6">
   <link rel="stylesheet" href="wbds-detail.css?v=17">
   <link rel="stylesheet" href="wbds-chrome.css?v=9">
@@ -56,15 +76,15 @@
   </style>
 </head>
 <body class="lang-zh">
-  <script>(function(){var s='zh';try{s=localStorage.getItem('cbLang')||'zh';}catch(e){}var m=/[?&]lang=(en|zh)/.exec(location.search);if(m)s=m[1];var l=(s==='zh')?'zh':'en';document.body.classList.remove('lang-en','lang-zh');document.body.classList.add('lang-'+l);document.documentElement.lang=(l==='en')?'en':'zh-Hans';})();</script>
+  <script>(function(){if(location.protocol!=='file:'&&/[?&]lang=en\b/.test(location.search))location.replace('/en-US/code.html'+location.hash);})();</script>
   <nav class="topbar">
     <div class="bar-inner">
-      <a class="topbar__brand" href="index.html" aria-label="Tencent WorkBuddy Bench home">
+      <a class="topbar__brand" href="/" aria-label="Tencent WorkBuddy Bench home">
         <img class="theme-logo--light" src="static/img/wb-bench.png?v=2" alt="Tencent WorkBuddy Bench">
         <img class="theme-logo--dark" src="static/img/wb-bench-light.png?v=2" alt="Tencent WorkBuddy Bench">
       </a>
       <div class="topbar__nav">
-        <a href="index.html#leaderboard"><span class="en">Leaderboard</span><span class="zh">排行榜</span></a>
+        <a href="/#leaderboard"><span class="en">Leaderboard</span><span class="zh">排行榜</span></a>
         <a class="is-current" href="overview.html"><span class="en">Overview</span><span class="zh">概览</span></a>
         <a class="en" href="en-US/research/">Research</a>
         <a class="zh" href="research/">研究</a>
@@ -75,7 +95,7 @@
       </div>
       <div class="topbar__controls">
         <div class="seg lang-toggle">
-          <button data-lang-btn="zh">中文</button>
+          <button data-lang-btn="zh" class="active">中文</button>
           <button data-lang-btn="en">EN</button>
         </div>
         <button class="theme-toggle" id="themeToggle" aria-label="Toggle theme" title="Light / Dark">
@@ -312,7 +332,7 @@ revenue         = sum(amount for p in purchases_in_window)
       <p class="site-footer__byline">Tencent Youtu Lab · Keen &amp; Yunding Security Lab · WorkBuddy</p>
     </div>
   </footer>
-  <script src="lang.js?v=3"></script>
+  <script src="lang.js?v=6"></script>
   <script>
   /* ============================================================
      Diversity-highlights charts (echarts) — theme-aware

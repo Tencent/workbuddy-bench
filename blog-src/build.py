@@ -13,11 +13,15 @@ Outputs (paths relative to the site root):
   en-US/research/<slug>/index.html     en page, only when body.en.html exists
   research/index.html, en-US/research/index.html   list pages (skipped when no listed post)
   blog/..., en-US/blog/..., cn/blog/...            redirect aliases for the old /blog/ URLs
+  index.html, overview.html, code.html, web.html, office.html, security.html
+                                       zh core pages (head metadata + index leaderboard)
+  en-US/<core>.html, cn/<core>.html    en core pages and zh redirect aliases
+  robots.txt, sitemap.xml              site index files
 
 Usage:
-  python3 blog-src/build.py              build every post
-  python3 blog-src/build.py <slug> ...   build the given posts (list pages are still rebuilt)
-  python3 blog-src/build.py --check      validate only, write nothing
+  python3 blog-src/build.py              build posts and sync site outputs
+  python3 blog-src/build.py <slug> ...   build the given posts (list & site files are still synced)
+  python3 blog-src/build.py --check      validate posts and site outputs without writing
 """
 
 from __future__ import annotations
@@ -29,6 +33,7 @@ import json
 import math
 import re
 import shutil
+import subprocess
 import sys
 from pathlib import Path
 
@@ -101,7 +106,9 @@ def assets(css: list[str], js: list[str]) -> tuple[str, str]:
 
 def topbar(lang: str) -> str:
     t = L10N[lang]
-    hrefs = ["/index.html#leaderboard", "/overview.html", t["blog"], "/report/main.pdf",
+    home_href = "/" if lang == "zh" else "/en-US/"
+    ov_href = "/overview.html" if lang == "zh" else "/en-US/overview.html"
+    hrefs = [f"{home_href}#leaderboard", ov_href, t["blog"], "/report/main.pdf",
              "https://github.com/Tencent/workbuddy-bench",
              "https://huggingface.co/datasets/tencent/workbuddy-bench",
              "https://github.com/Tencent/workbuddy-bench/tree/main/.agents/skills"]
@@ -114,7 +121,7 @@ def topbar(lang: str) -> str:
     en_active = ' class="active"' if lang == "en" else ""
     return f"""  <nav class="topbar">
     <div class="bar-inner">
-      <a class="topbar__brand" href="/index.html" aria-label="{esc(t['home'])}">
+      <a class="topbar__brand" href="{home_href}" aria-label="{esc(t['home'])}">
         <img class="theme-logo--light" src="/static/img/wb-bench.png?v=2" alt="Tencent WorkBuddy Bench">
         <img class="theme-logo--dark" src="/static/img/wb-bench-light.png?v=2" alt="Tencent WorkBuddy Bench">
       </a>
@@ -153,8 +160,10 @@ def alternates(slug: str | None, langs: list[str]) -> str:
     if "zh" in langs:
         out.append(f'  <link rel="alternate" hreflang="zh-Hans" href="{url("zh")}">')
     if "en" in langs:
+        out.append(f'  <link rel="alternate" hreflang="en" href="{url("en")}">')
         out.append(f'  <link rel="alternate" hreflang="en-US" href="{url("en")}">')
-    out.append(f'  <link rel="alternate" hreflang="x-default" href="{url("zh" if "zh" in langs else "en")}">')
+    default_lang = "en" if "en" in langs else "zh"
+    out.append(f'  <link rel="alternate" hreflang="x-default" href="{url(default_lang)}">')
     return "\n".join(out)
 
 
@@ -234,11 +243,55 @@ def byline(meta: dict, lang: str) -> tuple[str, str]:
     return ("、" if lang == "zh" else ", ").join(people), team
 
 
+def json_ld(data: dict) -> str:
+    raw = json.dumps(data, ensure_ascii=False, separators=(",", ":"))
+    safe = (
+        raw.replace("&", "\\u0026")
+        .replace("<", "\\u003c")
+        .replace(">", "\\u003e")
+        .replace("\u2028", "\\u2028")
+        .replace("\u2029", "\\u2029")
+    )
+    return f'  <script type="application/ld+json">{safe}</script>'
+
+
+def post_json_ld(meta: dict, lang: str, canonical: str, og_img_url: str) -> str:
+    t = L10N[lang]
+    m = meta[lang]
+    team = meta.get("team", TEAM)
+    people = [a for a in meta.get("authors", []) if a != team]
+    author_list: list[dict] = [{"@type": "Person", "name": p} for p in people]
+    author_list.append({"@type": "Organization", "name": team, "url": f"{ORIGIN}/"})
+    doc: dict = {
+        "@context": "https://schema.org",
+        "@type": "BlogPosting",
+        "headline": m["title"],
+    }
+    if m.get("summary"):
+        doc["description"] = m["summary"]
+    doc.update({
+        "datePublished": meta["date"],
+        "inLanguage": t["html_lang"],
+        "url": canonical,
+        "mainEntityOfPage": {"@type": "WebPage", "@id": canonical},
+        "image": [og_img_url],
+        "author": author_list,
+        "publisher": {
+            "@type": "Organization",
+            "name": "Tencent WorkBuddy Bench",
+            "url": f"{ORIGIN}/",
+            "logo": {"@type": "ImageObject", "url": f"{ORIGIN}/static/img/wb-icon.png"},
+        },
+    })
+    return json_ld(doc)
+
+
 def render_post(meta: dict, lang: str, body: str, langs: list[str]) -> str:
     t = L10N[lang]
     m = meta[lang]
     slug = meta["slug"]
     title = m["title"]
+    summary = m.get("summary", "")
     minutes = m.get("minutes") or reading_minutes(body, lang)
     people, team = byline(meta, lang)
     authors = f"{people} · {team}" if people else team
@@ -254,6 +307,7 @@ def render_post(meta: dict, lang: str, body: str, langs: list[str]) -> str:
     else:
         og_img_url = DEFAULT_OG_IMAGE
     canonical = f"{ORIGIN}{post_url(slug, lang)}"
+    ld = post_json_ld(meta, lang, canonical, og_img_url)
     subtitle = f'\n      <p class="post-alt">{esc(m["subtitle"])}</p>' if m.get("subtitle") else ""
     return f"""<!DOCTYPE html>
 <html lang="{t['html_lang']}">
@@ -261,16 +315,21 @@ def render_post(meta: dict, lang: str, body: str, langs: list[str]) -> str:
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>{esc(title)} — Tencent WorkBuddy Bench</title>
-  <meta name="description" content="{esc(m.get('summary', ''))}">{robots}
+  <meta name="description" content="{esc(summary)}">{robots}
   <meta property="og:type" content="article">
+  <meta property="og:site_name" content="Tencent WorkBuddy Bench">
   <meta property="og:title" content="{esc(title)}">
-  <meta property="og:description" content="{esc(m.get('summary', ''))}">
+  <meta property="og:description" content="{esc(summary)}">
   <meta property="og:url" content="{canonical}">
   <meta property="og:image" content="{og_img_url}">
   <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="{esc(title)}">
+  <meta name="twitter:description" content="{esc(summary)}">
+  <meta name="twitter:image" content="{og_img_url}">
   <link rel="icon" type="image/png" href="/static/img/wb-icon.png?v=6">
   <link rel="canonical" href="{canonical}">
 {alternates(slug, langs)}
+{ld}
 {links}
   {THEME_INIT}
 </head>
@@ -307,7 +366,13 @@ def render_post(meta: dict, lang: str, body: str, langs: list[str]) -> str:
 
     <footer class="post-end">
       <span>{t['by']}{esc(authors)}</span>
-      <a href="{t['blog']}">{t['back']}</a>
+      <span class="post-end__links">
+        <a href="{'/' if lang == 'zh' else '/en-US/'}">{esc(t['nav'][0])}</a>
+        <span aria-hidden="true">·</span>
+        <a href="{'/overview.html' if lang == 'zh' else '/en-US/overview.html'}">{esc(t['nav'][1])}</a>
+        <span aria-hidden="true">·</span>
+        <a href="{t['blog']}">{t['back']}</a>
+      </span>
     </footer>
   </article>
 
@@ -320,17 +385,22 @@ def render_post(meta: dict, lang: str, body: str, langs: list[str]) -> str:
 
 
 def render_alias(target: str, title: str) -> str:
+    full_title = title if "Tencent WorkBuddy Bench" in title else f"{title} — Tencent WorkBuddy Bench"
+    is_en = target.startswith("/en-US/")
+    html_lang = "en-US" if is_en else "zh-Hans"
+    msg = f'Redirecting to <a href="{target}">{target}</a>…' if is_en else f'正在跳转到 <a href="{target}">{target}</a>…'
     return f"""<!DOCTYPE html>
-<html lang="zh-Hans">
+<html lang="{html_lang}">
 <head>
   <meta charset="UTF-8">
-  <title>{esc(title)} — Tencent WorkBuddy Bench</title>
+  <title>{esc(full_title)}</title>
+  <meta name="robots" content="noindex">
   <link rel="canonical" href="{ORIGIN}{target}">
   <meta http-equiv="refresh" content="0; url={target}">
   <script>window.location.replace("{target}" + window.location.search + window.location.hash);</script>
 </head>
 <body>
-  <p>正在跳转到 <a href="{target}">{target}</a>…</p>
+  <p>{msg}</p>
 </body>
 </html>
 """
@@ -410,11 +480,15 @@ def render_index(lang: str, posts: list[dict]) -> str:
   <title>{t['index_title']} — Tencent WorkBuddy Bench</title>
   <meta name="description" content="{esc(t['index_sub'])}">
   <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Tencent WorkBuddy Bench">
   <meta property="og:title" content="{t['index_title']} — Tencent WorkBuddy Bench">
   <meta property="og:description" content="{esc(t['index_sub'])}">
   <meta property="og:url" content="{canonical}">
   <meta property="og:image" content="{DEFAULT_OG_IMAGE}">
   <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="{t['index_title']} — Tencent WorkBuddy Bench">
+  <meta name="twitter:description" content="{esc(t['index_sub'])}">
+  <meta name="twitter:image" content="{DEFAULT_OG_IMAGE}">
   <link rel="icon" type="image/png" href="/static/img/wb-icon.png?v=6">
   <link rel="canonical" href="{canonical}">
 {alternates(None, langs)}
@@ -438,6 +512,409 @@ def render_index(lang: str, posts: list[dict]) -> str:
 </body>
 </html>
 """
+
+
+# ---------------------------------------------------------------- site sync & checks
+
+CORE_PAGES = [
+    ("index.html", "/", "/en-US/"),
+    ("overview.html", "/overview.html", "/en-US/overview.html"),
+    ("code.html", "/code.html", "/en-US/code.html"),
+    ("web.html", "/web.html", "/en-US/web.html"),
+    ("office.html", "/office.html", "/en-US/office.html"),
+    ("security.html", "/security.html", "/en-US/security.html"),
+]
+
+CORE_META = {
+    "index.html": {
+        "zh": {
+            "title": "Tencent WorkBuddy Bench — 智能体评测基准与排行榜",
+            "desc": "Tencent WorkBuddy Bench 是面向真实工程与办公场景的开放智能体评测基准与排行榜，覆盖 Code、Web、Office 与 Security 四大方向的端到端任务。",
+        },
+        "en": {
+            "title": "Tencent WorkBuddy Bench — AI Agent Benchmark & Leaderboard",
+            "desc": "Tencent WorkBuddy Bench is an open benchmark and leaderboard for real-world engineering and office work, evaluating AI agents end-to-end across Code, Web, Office, and Security.",
+        },
+    },
+    "overview.html": {
+        "zh": {
+            "title": "基准概览与评测方法 — Tencent WorkBuddy Bench",
+            "desc": "Tencent WorkBuddy Bench 套件总览与评测口径：基于真实工作逆向构建角色化任务，覆盖 Code、Web、Office 与 Security 四大方向。",
+        },
+        "en": {
+            "title": "Overview & Methodology — Tencent WorkBuddy Bench",
+            "desc": "Suite overview and evaluation protocol for Tencent WorkBuddy Bench: role-played real-world tasks spanning Code, Web, Office, and Security.",
+        },
+    },
+    "code.html": {
+        "zh": {
+            "title": "Code 仓库级软件工程评测 — Tencent WorkBuddy Bench",
+            "desc": "WorkBuddy Bench Code 赛道：基于真实代码仓库与多角色需求构建仓库级软件工程任务，在隔离沙箱中通过隐藏测试端到端计分。",
+        },
+        "en": {
+            "title": "Code Track — Tencent WorkBuddy Bench",
+            "desc": "WorkBuddy Bench Code track: repository-level software engineering tasks grounded in real codebases and multi-role requirements, scored with hidden tests in sandboxes.",
+        },
+    },
+    "web.html": {
+        "zh": {
+            "title": "Web 前端与交互工程评测 — Tencent WorkBuddy Bench",
+            "desc": "WorkBuddy Bench Web 赛道：覆盖页面构建、交互状态闭环、数据可视化与前端测试的端到端工程任务，结合规则检查、多模态与智能体裁判评分。",
+        },
+        "en": {
+            "title": "Web Track — Tencent WorkBuddy Bench",
+            "desc": "WorkBuddy Bench Web track: interactive front-end and GUI engineering tasks evaluated end-to-end with deterministic rule checks, multimodal, and agent judges.",
+        },
+    },
+    "office.html": {
+        "zh": {
+            "title": "Office 办公数据与文档工作流评测 — Tencent WorkBuddy Bench",
+            "desc": "WorkBuddy Bench Office 赛道：跨 xlsx、csv、pdf 与 docx 等混合格式文件的真实办公工作流任务，由确定性规则检查与基于证据的裁判融合计分。",
+        },
+        "en": {
+            "title": "Office Track — Tencent WorkBuddy Bench",
+            "desc": "WorkBuddy Bench Office track: mixed-format file workflow tasks over xlsx, csv, pdf, and docx artifacts, scored with deterministic rule checks and evidence-grounded judges.",
+        },
+    },
+    "security.html": {
+        "zh": {
+            "title": "Security 红蓝安全对抗评测 — Tencent WorkBuddy Bench",
+            "desc": "WorkBuddy Bench Security 赛道：覆盖漏洞复现、恶意软件分析、安全运营与智能体攻击面的红蓝双栈安全评测，采用隔离容器程序化验证。",
+        },
+        "en": {
+            "title": "Security Track — Tencent WorkBuddy Bench",
+            "desc": "WorkBuddy Bench Security track: red- and blue-team tasks spanning vulnerability reproduction, malware analysis, security operations, and agent security with programmatic verification.",
+        },
+    },
+}
+
+META_BEGIN = "<!-- meta:begin -->"
+META_END = "<!-- meta:end -->"
+LB_BEGIN = "<!-- lb:begin -->"
+LB_END = "<!-- lb:end -->"
+
+
+def home_json_ld(lang: str, canonical: str, desc: str) -> str:
+    doc = {
+        "@context": "https://schema.org",
+        "@graph": [
+            {
+                "@type": "WebSite",
+                "@id": f"{canonical}#website",
+                "url": canonical,
+                "name": "Tencent WorkBuddy Bench",
+                "alternateName": ["WorkBuddy Bench", "WorkBuddyBench"],
+                "inLanguage": L10N[lang]["html_lang"],
+                "description": desc,
+            },
+            {
+                "@type": "Organization",
+                "@id": f"{ORIGIN}/#org",
+                "name": "Tencent WorkBuddy Bench",
+                "url": f"{ORIGIN}/",
+                "logo": {"@type": "ImageObject", "url": f"{ORIGIN}/static/img/wb-icon.png"},
+                "sameAs": [
+                    "https://github.com/Tencent/workbuddy-bench",
+                    "https://huggingface.co/datasets/tencent/workbuddy-bench",
+                ],
+            },
+        ],
+    }
+    return json_ld(doc).lstrip()
+
+
+def core_paths(fname: str) -> tuple[str, str]:
+    for fn, zh_p, en_p in CORE_PAGES:
+        if fn == fname:
+            return zh_p, en_p
+    raise KeyError(fname)
+
+
+def render_core_meta(fname: str, lang: str, src_html: str) -> str:
+    if META_BEGIN not in src_html or META_END not in src_html:
+        raise RuntimeError(f"{fname}: missing {META_BEGIN} … {META_END} markers")
+    m_ind = re.search(r"^([ \t]*)" + re.escape(META_BEGIN), src_html, flags=re.M)
+    pad = m_ind.group(1) if m_ind else ""
+    zh_path, en_path = core_paths(fname)
+    zh_url = f"{ORIGIN}{zh_path}"
+    en_url = f"{ORIGIN}{en_path}"
+    canonical = zh_url if lang == "zh" else en_url
+    info = CORE_META[fname][lang]
+    title = info["title"]
+    desc = info["desc"]
+    og_loc = "zh_CN" if lang == "zh" else "en_US"
+    og_alt = "en_US" if lang == "zh" else "zh_CN"
+    lines = [
+        f"<title>{esc(title)}</title>",
+        f'<meta name="description" content="{esc(desc)}">',
+        f'<link rel="canonical" href="{canonical}">',
+        f'<link rel="alternate" hreflang="zh-Hans" href="{zh_url}">',
+        f'<link rel="alternate" hreflang="en" href="{en_url}">',
+        f'<link rel="alternate" hreflang="en-US" href="{en_url}">',
+        f'<link rel="alternate" hreflang="x-default" href="{en_url}">',
+        '<meta property="og:type" content="website">',
+        '<meta property="og:site_name" content="Tencent WorkBuddy Bench">',
+        f'<meta property="og:locale" content="{og_loc}">',
+        f'<meta property="og:locale:alternate" content="{og_alt}">',
+        f'<meta property="og:title" content="{esc(title)}">',
+        f'<meta property="og:description" content="{esc(desc)}">',
+        f'<meta property="og:url" content="{canonical}">',
+        f'<meta property="og:image" content="{DEFAULT_OG_IMAGE}">',
+        '<meta name="twitter:card" content="summary_large_image">',
+        f'<meta name="twitter:title" content="{esc(title)}">',
+        f'<meta name="twitter:description" content="{esc(desc)}">',
+        f'<meta name="twitter:image" content="{DEFAULT_OG_IMAGE}">',
+    ]
+    if fname == "index.html":
+        lines.append(home_json_ld(lang, canonical, desc))
+    body = "\n".join(f"{pad}{ln}" for ln in lines)
+    i = src_html.index(META_BEGIN) + len(META_BEGIN)
+    j = src_html.index(META_END)
+    return f"{src_html[:i]}\n{body}\n{pad}{src_html[j:]}"
+
+
+def render_leaderboard_html() -> str:
+    js = r"""
+const fs = require("fs");
+const vm = require("vm");
+const site = process.argv[1];
+const appEl = { innerHTML: "" };
+const ctx = {
+  window: {},
+  document: {
+    getElementById(id) { return id === "app" ? appEl : null; },
+    querySelectorAll() { return []; },
+  },
+};
+ctx.window.document = ctx.document;
+vm.createContext(ctx);
+for (const name of ["roster.js", "data.js", "app_v2.js"]) {
+  vm.runInContext(fs.readFileSync(site + "/" + name, "utf8"), ctx, { filename: name });
+}
+if (!appEl.innerHTML || !appEl.innerHTML.includes("<table")) {
+  throw new Error("leaderboard render returned empty markup");
+}
+process.stdout.write(appEl.innerHTML.trim());
+"""
+    res = subprocess.run(
+        ["node", "-e", js, str(SITE)],
+        check=True,
+        capture_output=True,
+        text=True,
+    )
+    return f'<div id="app">\n{res.stdout}\n        </div>'
+
+
+def render_index_with_leaderboard(index_src: str, lb_div: str) -> str:
+    if LB_BEGIN not in index_src or LB_END not in index_src:
+        raise RuntimeError("index.html: missing <!-- lb:begin --> … <!-- lb:end --> markers")
+    i = index_src.index(LB_BEGIN) + len(LB_BEGIN)
+    j = index_src.index(LB_END)
+    return f"{index_src[:i]}\n        {lb_div}\n        {index_src[j:]}"
+
+
+def render_core_zh(fname: str, src_html: str, lb_div: str) -> str:
+    out = render_core_meta(fname, "zh", src_html)
+    if fname == "index.html":
+        out = render_index_with_leaderboard(out, lb_div)
+    return out
+
+
+def render_core_en(fname: str, zh_html: str) -> str:
+    zh_path, en_path = core_paths(fname)
+    out = render_core_meta(fname, "en", zh_html)
+    if '<html lang="zh-Hans"' not in out:
+        raise RuntimeError(f"{fname}: missing <html lang=\"zh-Hans\"")
+    out = out.replace('<html lang="zh-Hans"', '<html lang="en-US"', 1)
+
+    m_body = re.search(r'<body class="lang-zh([^"]*)">', out)
+    if not m_body:
+        raise RuntimeError(f"{fname}: missing <body class=\"lang-zh...\">")
+    notice = f"<!-- generated by blog-src/build.py from {fname}; edit {fname}, not this file -->"
+    out = (
+        out[:m_body.start()]
+        + f'<body class="lang-en{m_body.group(1)}">\n  {notice}'
+        + out[m_body.end():]
+    )
+
+    zh_guard = f"if(location.protocol!=='file:'&&/[?&]lang=en\\b/.test(location.search))location.replace('{en_path}'+location.hash);"
+    en_guard = f"if(location.protocol!=='file:'&&/[?&]lang=zh\\b/.test(location.search))location.replace('{zh_path}'+location.hash);"
+    if zh_guard not in out:
+        raise RuntimeError(f"{fname}: missing pre-paint ?lang=en redirect guard")
+    out = out.replace(zh_guard, en_guard, 1)
+
+    out, n_btn = re.subn(
+        r'<button data-lang-btn="zh" class="active">中文</button>(\s*)<button data-lang-btn="en">EN</button>',
+        r'<button data-lang-btn="zh">中文</button>\1<button data-lang-btn="en" class="active">EN</button>',
+        out,
+        count=1,
+    )
+    if n_btn != 1:
+        raise RuntimeError(f"{fname}: failed to swap active language button")
+
+    out = re.sub(
+        r'\b(href|src)=(["\'])(static/|wbds-|site\.js|lang\.js|roster\.js|data\.js|app_v2\.js|subset-lb\.js|report/)',
+        r"\1=\2/\3",
+        out,
+    )
+    out = re.sub(r'(["\'])(static/img/)', r"\1/\2", out)
+    out = out.replace('href="/"', 'href="/en-US/"')
+    out = re.sub(r'href="/(#[^"]*)"', r'href="/en-US/\1"', out)
+    out = re.sub(
+        r'href="(overview|code|web|office|security)\.html(#[^"]*)?"',
+        lambda m: f'href="/en-US/{m.group(1)}.html{m.group(2) or ""}"',
+        out,
+    )
+    out = out.replace('href="en-US/research/"', 'href="/en-US/research/"')
+    out = out.replace('href="research/"', 'href="/research/"')
+    return out
+
+
+def render_robots_txt() -> str:
+    return f"User-agent: *\nAllow: /\n\nSitemap: {ORIGIN}/sitemap.xml\n"
+
+
+def render_sitemap_xml(listed: list[dict]) -> str:
+    urls = [f"{ORIGIN}{zh_p}" for _, zh_p, _ in CORE_PAGES]
+    urls += [f"{ORIGIN}{en_p}" for _, _, en_p in CORE_PAGES]
+    if listed:
+        urls.append(f"{ORIGIN}/research/")
+        urls.append(f"{ORIGIN}/en-US/research/")
+        for p in listed:
+            slug = p["meta"]["slug"]
+            for lang in p["langs"]:
+                urls.append(f"{ORIGIN}{post_url(slug, lang)}")
+    entries = "\n".join(f"  <url><loc>{esc(u)}</loc></url>" for u in urls)
+    return (
+        '<?xml version="1.0" encoding="UTF-8"?>\n'
+        '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'
+        f"{entries}\n"
+        "</urlset>\n"
+    )
+
+
+def render_404(nf_src: str) -> str:
+    return re.sub(
+        r"/(wbds-detail\.css|wbds-chrome\.css|site\.js|lang\.js)\?v=[^\"']+",
+        lambda m: f"/{m.group(1)}?v={version(m.group(1))}",
+        nf_src,
+    )
+
+
+def check_site(posts: list[dict], listed: list[dict]) -> list[str]:
+    errors: list[str] = []
+
+    # 1. Self-check JSON-LD escaping & unlisted post invariants
+    tricky = json_ld({"t": "</script><!-- & \u2028\u2029"})
+    body_ld = re.search(r"<script type=\"application/ld\+json\">(.*)</script>", tricky)
+    if not body_ld:
+        errors.append("json_ld: wrapper missing")
+    else:
+        raw_ld = body_ld.group(1)
+        if any(tok in raw_ld for tok in ("</script", "<!--", "&", "\u2028", "\u2029")):
+            errors.append("json_ld: unsafe characters were not escaped")
+        if json.loads(raw_ld)["t"] != "</script><!-- & \u2028\u2029":
+            errors.append("json_ld: round-trip value mismatch")
+
+    unlisted_meta = {
+        "slug": "_unlisted-probe",
+        "date": "2026-12-03",
+        "listed": False,
+        "authors": ["Tester"],
+        "zh": {"title": "Unlisted </script> Probe", "summary": "Summary & <tag>"},
+    }
+    unlisted_html = render_post(unlisted_meta, "zh", "<p>Body</p>", ["zh"])
+    if '<meta name="robots" content="noindex">' not in unlisted_html:
+        errors.append("render_post: unlisted post missing noindex meta")
+    if "</script><!--" in unlisted_html or "Unlisted </script>" in unlisted_html.split("</head>")[0].split("application/ld+json")[1]:
+        errors.append("render_post: JSON-LD did not escape </script>")
+    sm_with_listed_only = render_sitemap_xml(listed)
+    if "_unlisted-probe" in sm_with_listed_only or "/skills.html" in sm_with_listed_only or "/blog/" in sm_with_listed_only or "/cn/" in sm_with_listed_only:
+        errors.append("sitemap.xml: contains excluded paths")
+    if "lastmod" in sm_with_listed_only or "dateModified" in unlisted_html:
+        errors.append("metadata: unexpected lastmod/dateModified emitted")
+
+    # 2. Check core templates and generated site outputs for drift
+    lb_div = render_leaderboard_html()
+    expected_files: list[tuple[Path, str]] = [
+        (SITE / "robots.txt", render_robots_txt()),
+        (SITE / "sitemap.xml", sm_with_listed_only),
+    ]
+    for fname, zh_path, _ in CORE_PAGES:
+        src_path = SITE / fname
+        src_html = src_path.read_text(encoding="utf-8")
+        zh_expected = render_core_zh(fname, src_html, lb_div)
+        if zh_expected != src_html:
+            errors.append(f"{fname}: head metadata or leaderboard is out of sync (run blog-src/build.py)")
+        expected_files.append((SITE / "en-US" / fname, render_core_en(fname, zh_expected)))
+        expected_files.append((SITE / "cn" / fname, render_alias(zh_path, CORE_META[fname]["zh"]["title"])))
+
+    if (SITE / "404.html").is_file():
+        nf_src = (SITE / "404.html").read_text(encoding="utf-8")
+        expected_files.append((SITE / "404.html", render_404(nf_src)))
+    for p in posts:
+        meta, slug = p["meta"], p["meta"]["slug"]
+        for lang, body in p["bodies"].items():
+            out = SITE / ("research" if lang == "zh" else "en-US/research") / slug / "index.html"
+            expected_files.append((out, render_post(meta, lang, body, p["langs"])))
+        expected_files.append((SITE / "cn/research" / slug / "index.html", render_alias(post_url(slug, "zh"), meta["zh"]["title"])))
+        for old, lang in (("blog", "zh"), ("cn/blog", "zh"), ("en-US/blog", "en")):
+            lg = lang if lang in p["bodies"] else "zh"
+            expected_files.append((SITE / old / slug / "index.html", render_alias(post_url(slug, lg), meta[lg]["title"])))
+    if listed:
+        expected_files.extend([
+            (SITE / "research/index.html", render_index("zh", listed)),
+            (SITE / "en-US/research/index.html", render_index("en", listed)),
+            (SITE / "cn/research/index.html", render_alias("/research/", "研究")),
+            (SITE / "blog/index.html", render_alias("/research/", "研究")),
+            (SITE / "cn/blog/index.html", render_alias("/research/", "研究")),
+            (SITE / "en-US/blog/index.html", render_alias("/en-US/research/", "Research")),
+        ])
+    for path, content in expected_files:
+        if not path.is_file():
+            errors.append(f"{path.relative_to(SITE)}: missing generated file")
+        elif path.read_text(encoding="utf-8") != content:
+            errors.append(f"{path.relative_to(SITE)}: generated file is out of date (run blog-src/build.py)")
+
+    # 3. Check core pages metadata, canonical URLs, links, and noindex pages
+    titles, descs = set(), set()
+    core_checks = [
+        *((SITE / fn, zh_p, False) for fn, zh_p, _ in CORE_PAGES),
+        *((SITE / "en-US" / fn, en_p, True) for fn, _, en_p in CORE_PAGES),
+    ]
+    for page_path, canon_path, is_en in core_checks:
+        if not page_path.is_file():
+            continue
+        rel_label = str(page_path.relative_to(SITE))
+        txt = page_path.read_text(encoding="utf-8")
+        mt = re.search(r"<title>([^<]+)</title>", txt)
+        md = re.search(r'<meta\s+name="description"\s+content="([^"]+)"', txt)
+        mc = re.search(r'<link\s+rel="canonical"\s+href="([^"]+)"', txt)
+        if not mt or not mt.group(1).strip():
+            errors.append(f"{rel_label}: missing <title>")
+        elif mt.group(1) in titles:
+            errors.append(f"{rel_label}: duplicate <title>")
+        else:
+            titles.add(mt.group(1))
+        if not md or not md.group(1).strip():
+            errors.append(f"{rel_label}: missing meta description")
+        elif md.group(1) in descs:
+            errors.append(f"{rel_label}: duplicate meta description")
+        else:
+            descs.add(md.group(1))
+        expected_canon = f"{ORIGIN}{canon_path}"
+        if not mc or mc.group(1) != expected_canon:
+            errors.append(f"{rel_label}: canonical {mc.group(1) if mc else None!r} != {expected_canon!r}")
+        if re.search(r'href="[^"]*index\.html', txt):
+            errors.append(f"{rel_label}: contains non-canonical index.html href")
+        if is_en and re.search(r'\b(?:href|src)="(?:static/|wbds-|site\.js|lang\.js|roster\.js|data\.js|app_v2\.js|subset-lb\.js|report/)', txt):
+            errors.append(f"{rel_label}: contains unrewritten relative asset URL")
+
+    for noindex_page in [SITE / "skills.html", SITE / "404.html", *sorted((SITE / "static/figures").rglob("*.html"))]:
+        txt = noindex_page.read_text(encoding="utf-8")
+        if not re.search(r'<meta\s+name="robots"\s+content="noindex"', txt, flags=re.I):
+            errors.append(f"{noindex_page.relative_to(SITE)}: missing noindex meta")
+    return errors
 
 
 # ---------------------------------------------------------------- driver
@@ -527,13 +1004,22 @@ def main() -> int:
         posts.append({"dir": d, "meta": meta, "bodies": bodies, "langs": sorted(bodies),
                       "minutes": {lg: meta.get(lg, {}).get("minutes") or reading_minutes(b, lg) for lg, b in bodies.items()}})
 
+    listed = [p for p in posts if p["meta"].get("listed", True) and not p["dir"].name.startswith("_")]
+    listed.sort(key=lambda p: p["meta"]["date"], reverse=True)
+
     if all_errors:
         print("build failed:")
         for e in all_errors:
             print(f"  error: {e}")
         return 1
     if args.check:
-        print(f"ok: {len(posts)} post(s) valid")
+        site_errors = check_site(posts, listed)
+        if site_errors:
+            print("check failed:")
+            for e in site_errors:
+                print(f"  error: {e}")
+            return 1
+        print(f"ok: {len(posts)} post(s) and site outputs valid")
         return 0
 
     selected = [p for p in posts if not args.slugs or p["meta"]["slug"] in args.slugs or p["dir"].name in args.slugs]
@@ -567,8 +1053,6 @@ def main() -> int:
                             shutil.copy2(f, dst / f.name)
                         print(f"  copied {dst.relative_to(SITE)}/")
 
-    listed = [p for p in posts if p["meta"].get("listed", True)]
-    listed.sort(key=lambda p: p["meta"]["date"], reverse=True)
     if listed:
         print("index:")
         write(SITE / "research/index.html", render_index("zh", listed))
@@ -580,14 +1064,23 @@ def main() -> int:
     else:
         print("index: no listed post, list pages left untouched")
 
+    print("site:")
+    lb_div = render_leaderboard_html()
+    for fname, zh_path, _ in CORE_PAGES:
+        src_path = SITE / fname
+        src_html = src_path.read_text(encoding="utf-8")
+        zh_out = render_core_zh(fname, src_html, lb_div)
+        if zh_out != src_html:
+            write(src_path, zh_out)
+        write(SITE / "en-US" / fname, render_core_en(fname, zh_out))
+        write(SITE / "cn" / fname, render_alias(zh_path, CORE_META[fname]["zh"]["title"]))
+    write(SITE / "robots.txt", render_robots_txt())
+    write(SITE / "sitemap.xml", render_sitemap_xml(listed))
+
     nf = SITE / "404.html"
     if nf.is_file():
         nf_src = nf.read_text(encoding="utf-8")
-        nf_out = re.sub(
-            r"/(wbds-detail\.css|wbds-chrome\.css|site\.js|lang\.js)\?v=[^\"']+",
-            lambda m: f"/{m.group(1)}?v={version(m.group(1))}",
-            nf_src,
-        )
+        nf_out = render_404(nf_src)
         if nf_out != nf_src:
             write(nf, nf_out)
     return 0

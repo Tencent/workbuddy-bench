@@ -55,10 +55,7 @@ function pctValue(v) {
 // Always render exactly one decimal place so e.g. "90.0%" doesn't collapse to
 // "90%" next to "67.2%" in the same column (parseFloat drops trailing zeros).
 function cleanScore(v) { const n = pctValue(v); return n == null ? null : `${n.toFixed(1)}%`; }
-// Column headers are uppercase mono text in a fixed-width cell; long track
-// names (e.g. "Security") clip at desktop widths. Abbreviate anything long
-// and surface the full name via the header's tooltip instead.
-function trackHeaderLabel(t) { return t.short.length > 6 ? t.short.slice(0, 3).toUpperCase() : t.short; }
+function trackHeaderLabel(t) { return t.short; }
 function isHighConfidence(row) {
   return typeof row.notes === "string" && row.notes.trim().startsWith("HIGH confidence");
 }
@@ -81,10 +78,11 @@ const VENDOR_COLOR = {
   Hunyuan: "#0055e9", Google: "#4285F4",
   Xiaomi: "transparent", StepFun: "#fff", Qwen: "transparent",
 };
+const ASSET_ROOT = (typeof location !== "undefined" && location.protocol === "file:") ? "" : "/";
 const VENDOR_LOGO = {
-  Xiaomi: "static/img/xiaomi.svg",
-  StepFun: "static/img/stepfun.svg",
-  Qwen: "static/img/qwen-color.svg",
+  Xiaomi: ASSET_ROOT + "static/img/xiaomi.svg",
+  StepFun: ASSET_ROOT + "static/img/stepfun.svg",
+  Qwen: ASSET_ROOT + "static/img/qwen-color.svg",
 };
 // Official brand marks — real paths fetched from simple-icons (MIT) / official brand SVGs.
 // Rendered white on the vendor-color badge. {d, vb} — vb is the source viewBox.

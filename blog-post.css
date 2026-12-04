@@ -895,7 +895,9 @@ body.post-page{
   font-size: 13.5px;
   color: var(--wb-text-secondary);
 }
-.post-end a{ color: var(--wb-text-heading); font-weight: 600; }
+.post-end a{ color: var(--wb-text-heading); font-weight: 600; transition: color .15s ease; }
+.post-end a:hover{ color: var(--post-accent); }
+.post-end__links{ display: inline-flex; flex-wrap: wrap; align-items: center; gap: 10px; }
 
 /* ---------- breakpoints ---------- */
 @media (min-width: 1380px){

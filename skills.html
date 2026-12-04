@@ -4,21 +4,22 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Skill Bundle — Tencent WorkBuddy Bench</title>
+  <meta name="robots" content="noindex">
   <link rel="icon" type="image/png" href="static/img/wb-icon.png?v=6">
   <link rel="stylesheet" href="wbds-detail.css?v=17">
   <link rel="stylesheet" href="wbds-chrome.css?v=9">
   <script>(function(){try{var t=localStorage.getItem('cbTheme');var d=(t==='dark'||(t==null&&window.matchMedia&&window.matchMedia('(prefers-color-scheme: dark)').matches));document.documentElement.setAttribute('data-theme',d?'dark':'light');}catch(e){}})();</script>
 </head>
-<body class="lang-zh">
-  <script>(function(){var s='zh';try{s=localStorage.getItem('cbLang')||'zh';}catch(e){}var m=/[?&]lang=(en|zh)/.exec(location.search);if(m)s=m[1];var l=(s==='zh')?'zh':'en';document.body.classList.remove('lang-en','lang-zh');document.body.classList.add('lang-'+l);document.documentElement.lang=(l==='en')?'en':'zh-Hans';})();</script>
+<body class="lang-en">
+  <script>(function(){var s='';try{s=localStorage.getItem('cbLang')||'';}catch(e){}var m=/[?&]lang=(en|zh)/.exec(location.search);if(m)s=m[1];if(s!=='en'&&s!=='zh'){var n=(navigator.languages&&navigator.languages[0])||navigator.language||'';s=/^zh\b/i.test(n)?'zh':'en';}document.body.classList.remove('lang-en','lang-zh');document.body.classList.add('lang-'+s);document.documentElement.lang=(s==='en')?'en':'zh-Hans';})();</script>
   <nav class="topbar">
     <div class="bar-inner">
-      <a class="topbar__brand" href="index.html" aria-label="Tencent WorkBuddy Bench home">
+      <a class="topbar__brand" href="/" aria-label="Tencent WorkBuddy Bench home">
         <img class="theme-logo--light" src="static/img/wb-bench.png?v=2" alt="Tencent WorkBuddy Bench">
         <img class="theme-logo--dark" src="static/img/wb-bench-light.png?v=2" alt="Tencent WorkBuddy Bench">
       </a>
       <div class="topbar__nav">
-        <a href="index.html#leaderboard"><span class="en">Leaderboard</span><span class="zh">排行榜</span></a>
+        <a href="/#leaderboard"><span class="en">Leaderboard</span><span class="zh">排行榜</span></a>
         <a href="overview.html"><span class="en">Overview</span><span class="zh">概览</span></a>
         <a class="en" href="en-US/research/">Research</a>
         <a class="zh" href="research/">研究</a>
@@ -76,6 +77,6 @@
     </div>
   </footer>
   <script src="site.js?v=5"></script>
-  <script src="lang.js?v=3"></script>
+  <script src="lang.js?v=6"></script>
 </body>
 </html>
