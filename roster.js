@@ -25,6 +25,7 @@ window.WB_ROSTER = [
   { key: "DeepSeek-v4.1-flash-1017", label: "DeepSeek-V4.1-Flash-1017", vendor: "DeepSeek", type: "open", access: "CodeBuddy Code",          real: true  },
   { key: "DeepSeek-v4-flash", label: "DeepSeek-V4-Flash", vendor: "DeepSeek",  type: "open",        access: "CodeBuddy Code · Claude Code", real: true  },
   { key: "MiniMax-M3.1-Flash", label: "MiniMax-M3.1-Flash", vendor: "MiniMax",  type: "open",       access: "CodeBuddy Code",               real: true  },
+  { key: "Minimax-M4",          label: "Minimax-M4",          vendor: "MiniMax",  type: "open",       access: "CodeBuddy Code",               real: true  },
   { key: "Step-5 Preview",      label: "Step-5 Preview",      vendor: "StepFun",    type: "open",      access: "CodeBuddy Code",               real: true  },
   { key: "MiniMax-M3",        label: "MiniMax-M3",        vendor: "MiniMax",   type: "open",        access: "CodeBuddy Code · Claude Code", real: true  },
   { key: "Hy3",              label: "Hy3",              vendor: "Tencent",   brand: "Hunyuan", type: "open", access: "CodeBuddy Code · Claude Code", real: true  },
