@@ -123,17 +123,13 @@ body.blog-page{
 
 .bl-feat{
   display: grid;
-  grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+  grid-template-columns: minmax(0, 1fr);
   gap: 20px;
 }
-.bl-feat.is-solo{ grid-template-columns: minmax(0, 1fr); }
-.bl-feat.is-solo .bl-card--big{ display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
-.bl-feat.is-solo .bl-card--big .bl-art{ aspect-ratio: 16 / 10; min-height: 0; border-bottom: 0; border-right: 1px solid var(--wb-border-subtle); }
-.bl-feat.is-solo .bl-card--big .bl-card__body{ justify-content: center; padding: 32px 36px; }
-.bl-feat.is-solo .bl-card__foot{ margin-top: 0; padding-top: 24px; }
-.bl-feat__side{ display: grid; grid-template-rows: 1fr 1fr; gap: 20px; }
-.bl-feat__side .bl-art{ aspect-ratio: 16 / 7; }
-.bl-feat__side .bl-card__sum{ -webkit-line-clamp: 2; }
+.bl-feat .bl-card--big{ display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+.bl-feat .bl-card--big .bl-art{ aspect-ratio: 16 / 10; min-height: 0; border-bottom: 0; border-right: 1px solid var(--wb-border-subtle); }
+.bl-feat .bl-card--big .bl-card__body{ justify-content: center; padding: 32px 36px; }
+.bl-feat .bl-card__foot{ margin-top: 0; padding-top: 24px; }
 .bl-card--big .bl-art{ flex: 1 1 auto; aspect-ratio: auto; min-height: 300px; }
 .bl-card--big .bl-card__body{ flex: none; padding: 22px 26px 20px; }
 .bl-card--big .bl-card__title{ font-size: 22px; line-height: 1.4; font-weight: 650; letter-spacing: -.02em; }
@@ -147,11 +143,9 @@ body.blog-page{
 }
 
 @media (max-width: 900px){
-  .bl-feat.is-solo .bl-card--big{ display: flex; }
-  .bl-feat.is-solo .bl-card--big .bl-art{ border-right: 0; border-bottom: 1px solid var(--wb-border-subtle); }
+  .bl-feat .bl-card--big{ display: flex; }
+  .bl-feat .bl-card--big .bl-art{ border-right: 0; border-bottom: 1px solid var(--wb-border-subtle); }
   .bl-card--big .bl-art{ aspect-ratio: 2 / 1; min-height: 0; }
-  .bl-feat{ grid-template-columns: minmax(0, 1fr); }
-  .bl-feat__side{ grid-template-rows: none; }
   .bl-grid{ grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 @media (max-width: 640px){

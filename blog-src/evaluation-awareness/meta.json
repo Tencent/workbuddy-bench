@@ -1,0 +1,19 @@
+{
+  "slug": "evaluation-awareness",
+  "date": "2026-12-14",
+  "listed": true,
+  "zh": {
+    "title": "Bench 里的假想考官：哪些线索会让模型评测失真？",
+    "summary": "通过 546 次受控实验与 5 套开源基准审计，系统排查哪些评测意识线索会扭曲模型的得分、步数与算力消耗，以及哪些常见担忧只是虚惊一场。"
+  },
+  "cover": "assets/封面-大肥鱼干活.png",
+  "cover_size": [
+    1376,
+    768
+  ],
+  "research_order": 2,
+  "authors": [
+    "yyong119"
+  ],
+  "inline_toc": false
+}
