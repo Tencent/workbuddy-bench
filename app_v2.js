@@ -127,7 +127,6 @@ function modelCell(m) {
 let BENCH = {}, GENERATED = "", SCAFFOLD = "cbc";
 let SUMMARY = null, MAXIMA = null, SORT = { key: "__avg", dir: -1 };
 let QUERY = "";
-const OPEN_ROWS = new Set(); // expanded model keys
 
 // ---- build summary for a given scaffold ----
 function buildSummary(scaffold) {
@@ -171,43 +170,6 @@ function columnMaxima(summary) {
   return max;
 }
 
-// ---- expanded row detail (per-model history across tracks) ----
-function detailRow(r, colSpan) {
-  const m = r.model;
-  // Single "Harness" field: the harness that produced the scores shown in this
-  // card (= the active scaffold tab). The old "Harnesses"(roster access) +
-  // "Scaffold" pair read as a contradiction on the Claude Code tab
-  // ("Harnesses: CodeBuddy Code · Claude Code" next to "Scaffold: Claude Code");
-  // a model's supported harnesses are already implied by which tabs it appears on.
-  const kv = [
-    { k: "Vendor", v: m.vendor },
-    { k: "Type", v: m.type === "open" ? "Open-weights" : "Proprietary" },
-    { k: "Harness", v: SCAFFOLDS.find(s => s.key === SCAFFOLD).label },
-  ];
-  // Only the current scored snapshot is public (site is de-versioned) — show one
-  // row per track for the model's latest score, never the internal dataset_version
-  // history rows/labels.
-  const hist = TRACKS.map(t => {
-    const bench = BENCH[t.name];
-    if (!bench) return "";
-    const row = primaryRow(bench);
-    if (!row) return "";
-    const map = scoreMapFor(SCAFFOLD, t, row);
-    const raw = map ? map[m.key] : null;
-    const clean = cleanScore(raw);
-    if (clean == null) return "";
-    return `<tr><td class="hv">${escapeHtml(t.short)}</td><td>${escapeHtml(clean)}</td></tr>`;
-  }).join("");
-  const histHtml = hist
-    ? `<div class="xhist"><div class="xh-title"><span class="en">Scores</span><span class="zh">各项成绩</span></div><table><tbody>${hist}</tbody></table></div>`
-    : `<div class="xhist"><div class="xh-title"><span class="en">Evaluation pending</span><span class="zh">评测排队中</span></div></div>`;
-  return `
-    <tr class="xrow" data-xrow="${escapeHtml(m.key)}"><td colspan="${colSpan}">
-      <div class="xgrid">${kv.map(e => `<div class="xkv"><div class="k">${escapeHtml(e.k)}</div><div class="v">${escapeHtml(e.v)}</div></div>`).join("")}</div>
-      ${histHtml}
-    </td></tr>`;
-}
-
 // ---- renderers ----
 function renderToolbar() {
   return `
@@ -248,7 +210,6 @@ function renderSummary() {
   // Show every evaluated model inline (no top-N collapse) — the page scrolls
   // naturally instead of the leaderboard living in its own tall inner scroll box.
   const visible = sorted;
-  const colSpan = 2 + cols.length; // model + tracks + avg
 
   const arrow = key => SORT.key === key ? (SORT.dir === -1 ? " ▾" : " ▴") : "";
   const sortedCls = key => SORT.key === key ? " is-sorted" : "";
@@ -277,14 +238,12 @@ function renderSummary() {
     const avgCell = r.avg == null
       ? `<td class="col-avg"><span class="cell-empty">${PLACEHOLDER}</span></td>`
       : `<td class="col-avg" title="mean of ${r.cov}/${coreN} core tracks${partial ? " (partial coverage)" : ""}"><span class="avgnum${avgBest ? " best" : ""}${partial ? " avg-partial" : ""}">${r.avg.toFixed(1)}%${partial ? "<sup>*</sup>" : ""}</span></td>`;
-    const open = OPEN_ROWS.has(r.model.key);
     return `
-      <tr class="mrow${r.placeholder ? " row-placeholder" : ""}" data-model="${escapeHtml(r.model.key)}" title="Click for details">
+      <tr class="mrow${r.placeholder ? " row-placeholder" : ""}" data-model="${escapeHtml(r.model.key)}">
         <td class="col-model">${modelCell(r.model)}</td>
         ${cells}
         ${avgCell}
-      </tr>
-      ${open ? detailRow(r, colSpan) : ""}`;
+      </tr>`;
   }).join("");
 
   const noteLines = [
@@ -375,7 +334,6 @@ function wire() {
     b.addEventListener("click", () => {
       SCAFFOLD = b.dataset.scaffold;
       SORT = { key: "__avg", dir: -1 };
-      OPEN_ROWS.clear();
       repaint();
     });
   });
@@ -384,13 +342,6 @@ function wire() {
       const key = th.dataset.sort;
       if (SORT.key === key) SORT.dir = -SORT.dir;
       else SORT = { key, dir: key === "__model" ? 1 : -1 };
-      repaintSummary();
-    });
-  });
-  document.querySelectorAll(".lb-table tr.mrow").forEach(tr => {
-    tr.addEventListener("click", () => {
-      const k = tr.dataset.model;
-      if (OPEN_ROWS.has(k)) OPEN_ROWS.delete(k); else OPEN_ROWS.add(k);
       repaintSummary();
     });
   });

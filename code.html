@@ -123,7 +123,6 @@
     <aside class="toc" id="toc" aria-label="On this page">
       <div class="toc-head"><span class="en">On this page</span><span class="zh">本页目录</span></div>
       <nav class="toc-nav">
-        <a href="#leaderboard"><span class="en">Leaderboard</span><span class="zh">排行榜</span></a>
         <a href="#overview"><span class="en">Overview</span><span class="zh">概览</span></a>
         <a href="#highlights"><span class="en">Highlights</span><span class="zh">核心亮点</span></a>
         <a class="toc-sub" href="#task-diversity"><span class="en">Task diversity</span><span class="zh">任务多样性</span></a>
@@ -144,20 +143,6 @@
         <span class="zh">代码 Agent 能否在一个完整的开源仓库里完成真实的「增 / 改 / 删」需求，而非单文件玩具题？</span>
       </p>
     </header>
-
-    <!-- LEADERBOARD -->
-    <section class="detail-sec" id="leaderboard">
-      <h2><span class="en">Leaderboard</span><span class="zh">排行榜</span></h2>
-      <p><span class="en">How models rank on this subset. Scores below are from the CodeBuddy Code harness; Claude Code harness runs on this subset &mdash; where GLM-5.2 leads at 77.06% &mdash; are on the home leaderboard&rsquo;s Claude Code tab. The second, lighter number on each row is the <b>LLM-judge</b> score (7-dim weighted rubric) &mdash; a reference signal only, it never affects ranking. Switching the tabs below re-slices the same 80 tasks by <b>role / repo complexity / edit surface</b> and recomputes the hidden-test reward within that slice; the judge column is hidden in sliced views since judge scores are only computed at the overall level.</span><span class="zh">各模型在该子集上的排名。以下为 CodeBuddy Code harness 成绩;该子集下 Claude Code harness 的成绩(GLM-5.2 以 77.06% 领先)见首页排行榜的 Claude Code 分栏。每行第二个、较浅的数字是 <b>LLM Judge</b> 分(7 维加权评分)&mdash; 仅作参考信号,不影响排名。切换下方 tab 可按 <b>角色 / 仓库复杂度 / 编辑面</b> 对同一批 80 题重新切片并计算隐藏测试 reward;切片视图下不显示 judge 列,因为 judge 分数目前只有整体聚合值,没有按切片拆分。</span></p>
-      <div id="lb-code"></div>
-      <p id="code-passback-note" role="note" hidden style="margin:10px 2px 0;font-size:12px;line-height:1.6;color:var(--wb-text-tertiary)"></p>
-      <p role="note" style="margin:10px 2px 0;font-size:12px;line-height:1.6;color:var(--wb-text-tertiary)">
-        <span class="en">Model settings: reasoning effort defaults to high, and each model runs with its provider-default inference hyperparameters.</span><span class="zh">模型设置：reasoning effort 默认为 high，各模型使用其默认推理超参。</span><br>
-        <span class="en">Harness settings: the context window is unified at 200k with a unified auto-compaction threshold; the WebSearch and AskUserQuestion tools are disabled.</span><span class="zh">harness 设置：上下文窗口统一为 200k，自动压缩阈值统一；禁用 WebSearch 与 AskUserQuestion 工具。</span><br>
-        <span class="en">Evaluation is pinned to specific harness builds &mdash; codebuddy-code:2.109.3 and claude-code:2.1.187; metrics may shift as harness versions evolve.</span><span class="zh">评测固定在特定 harness 构建上：codebuddy-code:2.109.3 与 claude-code:2.1.187；随 harness 版本演进，指标可能变化。</span><br>
-        <span class="en">The HY (Hunyuan) endpoint in this evaluation is served first-party by its provider; the other models are accessed through third-party serving endpoints, whose parameter configuration and request handling may affect metrics.</span><span class="zh">本次评测中 HY（混元）端点由其提供方第一方部署；其余模型通过第三方推理端点接入，第三方的参数配置与请求处理可能影响指标。</span>
-      </p>
-    </section>
 
     <!-- OVERVIEW -->
     <section class="detail-sec" id="overview">
@@ -566,39 +551,6 @@ revenue         = sum(amount for p in purchases_in_window)
     document.querySelectorAll('[data-lang-btn]').forEach(function(b){ b.addEventListener('click', function(){ setTimeout(rerender, 30); }); });
     // lang.js applies the saved language on DOMContentLoaded, possibly after this IIFE — sync once more.
     window.addEventListener('load', rerender);
-  })();
-  </script>
-  <script src="roster.js?v=22"></script>
-  <script src="data.js?v=37"></script>
-  <script src="subset-lb.js?v=6"></script>
-  <script>renderSubsetLB("WorkBuddyBench-Code", "lb-code", {
-    extraScore: { key: "scores_judge", label: { en: "LLM Judge", zh: "LLM Judge" } },
-    dimensionTabs: [
-      { dim: "role",       label: { en: "By role",       zh: "按角色" },   values: ["developer", "algo", "pm", "qa", "ops"] },
-      { dim: "complexity", label: { en: "By complexity", zh: "按复杂度" }, values: ["L2", "L3", "L4", "L5"] },
-      { dim: "surface",    label: { en: "By surface",    zh: "按编辑面" }, values: ["single_file", "multi_file", "cross_module", "partial_repo", "whole_repo", "synthetic_workspace"] }
-    ]
-  });</script>
-  <script>
-  /* Reasoning-passback footnote — rendered from `passback_note` on the current
-     Code row in data.js; a diagnostic reading shown as a footnote only, never
-     as a leaderboard row. */
-  (function(){
-    var el=document.getElementById('code-passback-note');
-    var data=window.LEADERBOARD_DATA;
-    if(!el||!data)return;
-    var bench=(data.benchmarks||[]).filter(function(b){return b.name==="WorkBuddyBench-Code";})[0];
-    if(!bench)return;
-    var hi=(bench.rows||[]).filter(function(r){return typeof r.notes==="string"&&r.notes.trim().indexOf("HIGH confidence")===0;});
-    var row=hi.length?hi[hi.length-1]:null;
-    var n=row&&row.passback_note;
-    if(!n)return;
-    function esc(s){return String(s).replace(/[&<>"']/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];});}
-    var model=esc(n.model),cbc=Number(n.cbc).toFixed(2),cc=Number(n.cc).toFixed(2),dCbc=esc(n.cbc_delta),dCc=esc(n.cc_delta);
-    el.innerHTML=
-      '<span class="en">Footnote: a diagnostic rerun of '+model+' with cross-turn reasoning passback enabled (thinking content correctly returned to the backend across turns) scored '+cbc+'% on CodeBuddy Code ('+dCbc+') and '+cc+'% on Claude Code ('+dCc+') under the same 3-run protocol. Shown here as a footnote only, not as a leaderboard row.</span>'+
-      '<span class="zh">脚注:在一次诊断性重跑中,'+model+' 开启跨轮推理回传(思考内容跨轮正确回传给后端)后,按同样的 3 次运行协议,在 CodeBuddy Code 上得 '+cbc+'%('+dCbc+'),在 Claude Code 上得 '+cc+'%('+dCc+')。此处仅作脚注展示,不作为排行榜条目。</span>';
-    el.hidden=false;
   })();
   </script>
   <script src="site.js?v=5"></script>

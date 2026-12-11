@@ -111,8 +111,8 @@
       <div class="eyebrow">Subsets</div>
       <h1><span class="en">Overview</span><span class="zh">总览</span></h1>
       <p class="tagline">
-        <span class="en">Existing agent benchmarks are either contaminated public sets or closed vendor suites — WorkBuddy Bench evaluates coding agents on real, role-played work across four tracks, openly.</span>
-        <span class="zh">现有 Agent 评测要么是已被污染的公开题库，要么是闭源的厂商套件。WorkBuddy Bench 用四个 track 的真实角色化任务，开放地评测编程 Agent。</span>
+        <span class="en">An open, contamination-resistant agent benchmark with 260 end-to-end tasks grounded in real engineering, office, and security workflows.</span>
+        <span class="zh">一个开放、抗污染的智能体评测基准，包含 260 个源自真实工程、办公与安全工作流的端到端任务</span>
       </p>
       <p class="tagline tagline-sub">
         <span class="en">Pick a subset below; the leaderboard and key takeaways live on the <a href="/#leaderboard">home page</a>.</span>
@@ -169,7 +169,7 @@
       <h2>Code <span class="ver">80 tasks</span></h2>
       <p><span class="en">Repository-level software engineering on real open-source backends — the agent is dropped into a project at a baseline commit and must locate &amp; edit code across modules and pass the hidden tests. The suite spans 18 task categories across developer, PM, algo, QA and ops roles; the 80-task open release draws on ~18 real upstream repositories plus clean-room reimplementations and synthetic workspaces.</span><span class="zh">真实开源后端的仓库级软件工程。Agent 被放进某个基线 commit 的项目，需跨模块定位改代码并通过隐藏测试。套件覆盖 18 类任务，横跨开发、PM、算法、QA、运维等角色；80 题开源版本基于约 18 个真实上游仓库，外加洁净室重实现与合成 workspace。</span></p>
       <ul class="tc-meta"><li><span>Domain</span> repo-level coding task</li><li><span>Lang</span> <span class="en">mainly Python (~90%)</span><span class="zh">以 Python 为主（约 90%）</span></li><li><span>Eval</span> run-level score</li></ul>
-      <a class="tc-more" href="code.html"><span class="en">Full details &amp; leaderboard →</span><span class="zh">完整详情与榜单 →</span></a>
+      <a class="tc-more" href="code.html"><span class="en">Full introduction →</span><span class="zh">完整介绍 →</span></a>
     </section>
 
     <!-- WEB -->
@@ -178,7 +178,7 @@
       <h2>Web <span class="ver">70 tasks</span></h2>
       <p><span class="en">Front-end / GUI work across generation, modification, analysis and quality assurance. The 70 tasks cover page interaction, data visualization, visual design, front-end project analysis, code testing, page implementation and document conversion, scored through rule checks, LLM/VLM judges and agent-judge review.</span><span class="zh">前端 / GUI 工作，覆盖生成、修改、分析与质量保障。70 题涵盖页面交互、数据可视化、视觉设计、前端项目分析、代码测试、页面实现与文档转换，并通过 rule checks、LLM/VLM judges 与 agent-judge review 评分。</span></p>
       <ul class="tc-meta"><li><span>Domain</span> front-end / GUI</li><li><span>Lang</span> HTML / CSS / JS</li><li><span>Eval</span> rubric-item judges</li></ul>
-      <a class="tc-more" href="web.html"><span class="en">Full details &amp; leaderboard →</span><span class="zh">完整详情与榜单 →</span></a>
+      <a class="tc-more" href="web.html"><span class="en">Full introduction →</span><span class="zh">完整介绍 →</span></a>
     </section>
 
     <!-- OFFICE -->
@@ -187,16 +187,16 @@
       <h2>Office <span class="ver">50 tasks</span></h2>
       <p><span class="en">Office data &amp; file workflows — operate over mixed-format files (xlsx / csv / pdf / docx) to produce the exactly-correct artifact. Difficulty comes from structure, relationships, state and evidence chains, not row count. Scored by a per-task weighted blend of deterministic Rule checks and an evidence-grounded LLM Judge.</span><span class="zh">办公数据 / 文件工作流：在混合格式文件（xlsx / csv / pdf / docx）上操作，产出完全正确的目标产物。难度来自结构、关系、状态与证据链，而非行数。由确定性 Rule 检查与基于证据的 LLM Judge 按任务加权融合打分。</span></p>
       <ul class="tc-meta"><li><span>Domain</span> office data-ops</li><li><span>Lang</span> xlsx / csv / pdf / docx</li><li><span>Eval</span> rule + LLM-judge blend</li></ul>
-      <a class="tc-more" href="office.html"><span class="en">Full details &amp; leaderboard →</span><span class="zh">完整详情与榜单 →</span></a>
+      <a class="tc-more" href="office.html"><span class="en">Full introduction →</span><span class="zh">完整介绍 →</span></a>
     </section>
 
     <!-- SECURITY -->
     <section class="detail-sec" id="security">
       <div class="eyebrow">Subset</div>
       <h2>Security <span class="ver">60 tasks</span></h2>
-      <p><span class="en">Security tasks across a security team&rsquo;s spectrum — can an agent find and safely reproduce real vulnerabilities, analyze malware, run security operations, and probe agent attack surfaces? The leaderboard is live, scored on both harnesses (GLM-5.2 leads at 76.3 / 80.9).</span><span class="zh">覆盖安全团队完整工作流程的安全任务。Agent 能否挖掘并安全复现真实漏洞、分析恶意软件、执行安全运营、评估 Agent 攻击面？榜单已上线，双评测框架计分（GLM-5.2 以 76.3 / 80.9 领先）。</span></p>
+      <p><span class="en">Security tasks across a security team&rsquo;s spectrum — can an agent find and safely reproduce real vulnerabilities, analyze malware, run security operations, and probe agent attack surfaces?</span><span class="zh">覆盖安全团队完整工作流程的安全任务。Agent 能否挖掘并安全复现真实漏洞、分析恶意软件、执行安全运营、评估 Agent 攻击面？</span></p>
       <ul class="tc-meta"><li><span>Domain</span> security / vuln</li><li><span>Tracks</span> red + blue</li></ul>
-      <a class="tc-more" href="security.html"><span class="en">Full details &amp; leaderboard →</span><span class="zh">完整详情与榜单 →</span></a>
+      <a class="tc-more" href="security.html"><span class="en">Full introduction →</span><span class="zh">完整介绍 →</span></a>
     </section>
 
   </div>

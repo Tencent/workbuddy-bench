@@ -107,7 +107,6 @@
     <aside class="toc" id="toc" aria-label="On this page">
       <div class="toc-head"><span class="en">On this page</span><span class="zh">本页目录</span></div>
       <nav class="toc-nav">
-        <a href="#leaderboard"><span class="en">Leaderboard</span><span class="zh">排行榜</span></a>
         <a href="#overview"><span class="en">Overview</span><span class="zh">概览</span></a>
         <a href="#highlights"><span class="en">Highlights</span><span class="zh">核心亮点</span></a>
         <a class="toc-sub" href="#red-blue-stack"><span class="en">Red+blue dual stack</span><span class="zh">红蓝双栈</span></a>
@@ -128,19 +127,6 @@
         <span class="zh">Agent 能否胜任安全团队的完整工作流程？评测项目包括挖掘并安全复现真实漏洞、分析恶意软件、执行安全运营、评估 Agent 自身攻击面。</span>
       </p>
     </header>
-
-    <!-- LEADERBOARD -->
-    <section class="detail-sec" id="leaderboard">
-      <h2><span class="en">Leaderboard</span><span class="zh">排行榜</span></h2>
-      <p><span class="en">Fifteen models scored on the CodeBuddy Code harness, averaged over 3 runs in think mode; Score is 0&ndash;100, higher is better.</span><span class="zh">十五个模型在 CodeBuddy Code 评测框架上评测、取 3 次运行平均(think 模式);分数 0&ndash;100,越高越好。</span></p>
-      <div id="lb-security"></div>
-      <p role="note" style="margin:12px 2px 0;font-size:12px;line-height:1.6;color:var(--wb-text-tertiary)">
-        <span class="en">Model settings: reasoning effort defaults to high, and each model runs with its provider-default inference hyperparameters.</span><span class="zh">模型设置：reasoning effort 默认为 high，各模型使用其默认推理超参。</span><br>
-        <span class="en">Harness settings: the context window is unified at 200k with a unified auto-compaction threshold; the WebSearch and AskUserQuestion tools are disabled.</span><span class="zh">harness 设置：上下文窗口统一为 200k，自动压缩阈值统一；禁用 WebSearch 与 AskUserQuestion 工具。</span><br>
-        <span class="en">Evaluation is pinned to a specific harness build &mdash; codebuddy-code:2.109.3; metrics may shift as harness versions evolve.</span><span class="zh">评测固定在特定 harness 构建上：codebuddy-code:2.109.3；随 harness 版本演进，指标可能变化。</span><br>
-        <span class="en">The HY (Hunyuan) endpoint in this evaluation is served first-party by its provider; the other models are accessed through third-party serving endpoints, whose parameter configuration and request handling may affect metrics.</span><span class="zh">本次评测中 HY（混元）端点由其提供方第一方部署；其余模型通过第三方推理端点接入，第三方的参数配置与请求处理可能影响指标。</span>
-      </p>
-    </section>
 
     <!-- OVERVIEW -->
     <section class="detail-sec" id="overview">
@@ -232,12 +218,6 @@
     </div>
   </footer>
   <script src="lang.js?v=6"></script>
-  <script src="roster.js?v=22"></script>
-  <script src="data.js?v=37"></script>
-  <script src="subset-lb.js?v=6"></script>
-  <script>
-    renderSubsetLB("WorkBuddyBench-Security","lb-security",{scoreKey:"scores"});
-  </script>
   <script src="site.js?v=5"></script>
   <script>(function(){
     function resizeFrame(frame){

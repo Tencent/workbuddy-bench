@@ -33,12 +33,6 @@
     .hl-sub{font-size:14.5px;font-weight:600;color:var(--wb-text-heading);margin:26px 0 8px;display:flex;align-items:center;gap:9px}
     .hl-sub .n{flex-shrink:0;display:inline-grid;place-items:center;width:22px;height:22px;border-radius:var(--wb-radius-pill);background:var(--wb-brand-primary);color:#fff;font-family:var(--wb-font-mono);font-size:11px;font-weight:700}
     .chart-note{font-size:12px;color:var(--wb-text-tertiary);margin:2px 0 10px}
-    .lb-harness-strip{display:flex;justify-content:center;margin:12px 0 0}
-    .lb-harness-seg{display:inline-flex;align-items:center;gap:2px;padding:3px;border:1px solid var(--wb-border-subtle);border-radius:var(--wb-radius-pill);background:var(--wb-surface-1)}
-    .lb-harness-seg button{height:30px;padding:0 13px;border:0;border-radius:var(--wb-radius-pill);background:transparent;color:var(--wb-text-secondary);font:inherit;font-size:12px;font-weight:650;white-space:nowrap;cursor:pointer;transition:background .16s ease,color .16s ease,box-shadow .16s ease}
-    .lb-harness-seg button:hover{background:var(--wb-surface-2);color:var(--wb-text-heading)}
-    .lb-harness-seg button.is-active{background:var(--wb-brand-primary);color:#fff;box-shadow:0 6px 14px rgba(40,184,148,.2)}
-    @media(max-width:700px){.lb-harness-seg{width:100%;display:grid;grid-template-columns:1fr 1fr}.lb-harness-seg button{padding:0 8px}}
     .web-highlight-list{margin-top:18px;border:1px solid var(--wb-border-subtle);border-radius:var(--wb-radius-lg);overflow:hidden;background:var(--wb-surface-1);box-shadow:var(--wb-shadow-card)}
     .web-panel{display:grid;grid-template-columns:minmax(260px,.92fr) minmax(0,1fr);gap:24px;align-items:center;padding:24px}
     .web-panel+.web-panel{border-top:1px solid var(--wb-border-subtle)}
@@ -180,7 +174,6 @@
     <aside class="toc" id="toc" aria-label="On this page">
       <div class="toc-head"><span class="en">On this page</span><span class="zh">本页目录</span></div>
       <nav class="toc-nav">
-        <a href="#leaderboard"><span class="en">Leaderboard</span><span class="zh">排行榜</span></a>
         <a href="#demos"><span class="en">Artifact comparison</span><span class="zh">产物对比</span></a>
         <a href="#eval-trace"><span class="en">Evaluation process</span><span class="zh">评测过程</span></a>
         <a href="#highlights"><span class="en">Dataset overview</span><span class="zh">数据集概览</span></a>
@@ -202,27 +195,6 @@
         <span class="zh">模型能否构建一个可运行、可交互、能通过端到端验证的前端产物，而非只是生成好看的 HTML？</span>
       </p>
     </header>
-
-    <!-- LEADERBOARD -->
-    <section class="detail-sec" id="leaderboard">
-      <h2><span class="en">Leaderboard</span><span class="zh">排行榜</span></h2>
-      <p><span class="en">How models rank on this subset. Scores are averaged over three runs on the current 70-task Web set.</span><span class="zh">各模型在该子集上的排名。分数为当前 70 道 Web 任务三轮运行的平均结果。</span></p>
-      <p><span class="en">Across both harnesses, the main separator is front-end engineering closure rather than visible page generation. Document conversion and constrained visual/page tasks are stronger; code testing, analysis reports, data semantics and multi-step state closure expose more failures. The common failure modes are stale runtime state or payloads, weak source-to-output evidence for charts and reports, and tests that do not fully bind to real product behavior.</span><span class="zh">两个运行环境下，主要区分点不是能否生成可见页面，而是前端工程闭环能力。文档转换和约束明确的视觉/页面任务相对更稳；前端代码测试、前端分析报告、数据语义和多步骤状态闭环更容易暴露问题。常见失败包括运行时状态或 payload 不闭合、图表和报告缺少 source-to-output 证据链，以及测试没有充分绑定真实产品行为。</span></p>
-      <p><span class="en">Most failed items come from the broad LLM/VLM layer; rule failures usually point to hard delivery-contract misses, and agent failures correspond to broken workflow or state behavior.</span><span class="zh">失败项主要来自覆盖面最广的 LLM/VLM 层；rule 失败通常对应硬性交付契约缺失，agent 失败则对应流程或状态行为没有真正走通。</span></p>
-      <div id="lb-web"></div>
-      <div class="lb-harness-strip" id="webHarnessSwitch">
-        <div class="lb-harness-seg" role="tablist" aria-label="Harness selector">
-          <button class="is-active" type="button" data-score-key="scores" role="tab" aria-selected="true">CodeBuddy Code</button>
-          <button type="button" data-score-key="scores_cc" role="tab" aria-selected="false">Claude Code</button>
-        </div>
-      </div>
-      <p class="chart-note" role="note" style="margin:12px 2px 0;line-height:1.6">
-        <span class="en">Model settings: reasoning effort defaults to high, and each model runs with its provider-default inference hyperparameters.</span><span class="zh">模型设置：reasoning effort 默认为 high，各模型使用其默认推理超参。</span><br>
-        <span class="en">Harness settings: the context window is unified at 200k with a unified auto-compaction threshold; the WebSearch and AskUserQuestion tools are disabled.</span><span class="zh">harness 设置：上下文窗口统一为 200k，自动压缩阈值统一；禁用 WebSearch 与 AskUserQuestion 工具。</span><br>
-        <span class="en">Evaluation is pinned to specific harness builds &mdash; codebuddy-code:2.109.3 and claude-code:2.1.187; metrics may shift as harness versions evolve.</span><span class="zh">评测固定在特定 harness 构建上：codebuddy-code:2.109.3 与 claude-code:2.1.187；随 harness 版本演进，指标可能变化。</span><br>
-        <span class="en">The HY (Hunyuan) endpoint in this evaluation is served first-party by its provider; the other models are accessed through third-party serving endpoints, whose parameter configuration and request handling may affect metrics.</span><span class="zh">本次评测中 HY（混元）端点由其提供方第一方部署；其余模型通过第三方推理端点接入，第三方的参数配置与请求处理可能影响指标。</span>
-      </p>
-    </section>
 
     <!-- DEMOS -->
     <section class="detail-sec" id="demos">
@@ -712,32 +684,6 @@ agent   best_score_persists_across_reload     best score is displayed and restor
     if(tgl)tgl.addEventListener('click',function(){setTimeout(rerender,60);});
     document.querySelectorAll('[data-lang-btn]').forEach(function(b){b.addEventListener('click',function(){setTimeout(rerender,30);});});
     window.addEventListener('load',rerender);
-  })();
-  </script>
-  <script src="/roster.js?v=22"></script>
-  <script src="/data.js?v=37"></script>
-  <script src="/subset-lb.js?v=6"></script>
-  <script>
-  (function(){
-    var root=document.getElementById('webHarnessSwitch');
-    var current='scores';
-    function render(){
-      renderSubsetLB("WorkBuddyBench-Web","lb-web",{scoreKey:current});
-    }
-    if(root){
-      root.querySelectorAll('[data-score-key]').forEach(function(btn){
-        btn.addEventListener('click',function(){
-          current=btn.getAttribute('data-score-key')||'scores';
-          root.querySelectorAll('[data-score-key]').forEach(function(b){
-            var active=b===btn;
-            b.classList.toggle('is-active',active);
-            b.setAttribute('aria-selected',active?'true':'false');
-          });
-          render();
-        });
-      });
-    }
-    render();
   })();
   </script>
   <script src="/site.js?v=5"></script>
