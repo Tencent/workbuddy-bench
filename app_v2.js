@@ -247,26 +247,28 @@ function renderSummary() {
   }).join("");
 
   const noteLines = [
+    { en: `Security is scored on both harnesses like the other tracks; it stays out of Avg because its scoring instrument differs.`,
+      zh: `Security 与其他赛道一样在两个 harness 上评测；因其评分方式不同，不并入 Avg。` },
     { en: `Code uses hidden-test scores; Web uses rubric scoring with rule, LLM/VLM and agent judges; Office blends rule checks and an LLM judge with per-task weights.`,
       zh: `Code 采用隐藏测试得分；Web 采用 rule、LLM/VLM 和 agent judge 的 rubric 评分；Office 采用 Rule 检查与 LLM Judge 的按任务加权融合评分。` },
     { en: `Avg is the unweighted mean over evaluated core tracks; * marks partial coverage.`,
       zh: `Avg 为已评测核心赛道的无加权平均；* 表示该模型未覆盖全部核心赛道。` },
-    { en: `Security is scored on both harnesses like the other tracks; it stays out of Avg because its scoring instrument differs.`,
-      zh: `Security 与其他赛道一样在两个 harness 上评测；因其评分方式不同，不并入 Avg。` },
     { en: `Scores are 3-run averages in think mode.`,
       zh: `当前分数为 3 次运行平均，均为 think 模式。` },
     { en: `Model settings: reasoning effort defaults to high, and each model runs with its provider-default inference hyperparameters.`,
       zh: `模型设置：reasoning effort 默认为 high，各模型使用其默认推理超参。` },
     { en: `Harness settings: the context window is unified at 200k with a unified auto-compaction threshold; the WebSearch and AskUserQuestion tools are disabled.`,
       zh: `harness 设置：上下文窗口统一为 200k，自动压缩阈值统一；禁用 WebSearch 与 AskUserQuestion 工具。` },
+    { en: `To facilitate automated testing, we evaluate on the CodeBuddy Code harness; the harness in WorkBuddy is derived from the same codebase as the CodeBuddy Code harness.`,
+      zh: `为方便自动化测试，我们基于 CodeBuddy Code harness 进行评测；WorkBuddy 中的 harness 为 CodeBuddy Code harness 的同源衍生。` },
     { en: `Evaluation is pinned to specific harness builds — codebuddy-code:2.109.3 and claude-code:2.1.187; metrics may shift as harness versions evolve.`,
       zh: `评测固定在特定 harness 构建上 —— codebuddy-code:2.109.3 与 claude-code:2.1.187；随 harness 版本演进，指标可能变化。` },
-    { en: `The HY (Hunyuan) endpoint in this evaluation is served first-party by its provider; the other models are accessed through third-party serving endpoints, whose parameter configuration and request handling may affect metrics.`,
-      zh: `本次评测中 HY（混元）端点由其提供方第一方部署；其余模型通过第三方推理端点接入，第三方的参数配置与请求处理可能影响指标。` },
+    { en: `The Hy (Hunyuan) endpoint in this evaluation is served first-party by its provider; the other models are accessed through third-party serving endpoints, whose parameter configuration and request handling may affect metrics.`,
+      zh: `本次评测中 Hy（混元）端点由其提供方第一方部署；其余模型通过第三方推理端点接入，第三方的参数配置与请求处理可能影响指标。` },
+    { en: `This leaderboard is a research preview intended solely for research purposes and will continue to evolve with models and harnesses.`,
+      zh: `本榜单为 research preview，仅供研究用途，后续将随模型与评测框架持续演进。` },
     { en: `This is the Leaderboard metrics snapshot v1.3, updated on December 11, 2026.`,
       zh: `当前为 Leaderboard 指标快照 v1.3，更新于 2026 年 12 月 11 日。` },
-    { en: `It is a research preview intended solely for research purposes and will continue to evolve with models and harnesses.`,
-      zh: `本榜单为 research preview，仅供研究用途，后续将随模型与评测框架持续演进。` },
   ];
   const note = `<ul class="lb-note-list">${noteLines.map(l => `<li class="lb-note-line"><span class="en">${l.en}</span><span class="zh">${l.zh}</span></li>`).join("")}</ul>`;
 
