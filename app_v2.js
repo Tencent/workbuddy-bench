@@ -304,8 +304,8 @@ function renderSummary() {
       zh: `评测固定在特定 harness 构建上 —— codebuddy-code:2.109.3 与 claude-code:2.1.187；随 harness 版本演进，指标可能变化。` },
     { en: `The HY (Hunyuan) endpoint in this evaluation is served first-party by its provider; the other models are accessed through third-party serving endpoints, whose parameter configuration and request handling may affect metrics.`,
       zh: `本次评测中 HY（混元）端点由其提供方第一方部署；其余模型通过第三方推理端点接入，第三方的参数配置与请求处理可能影响指标。` },
-    { en: `This is the Leaderboard metrics snapshot v1.3, updated on November 5, 2026.`,
-      zh: `当前为 Leaderboard 指标快照 v1.3，更新于 2026 年 11 月 5 日。` },
+    { en: `This is the Leaderboard metrics snapshot v1.3, updated on December 11, 2026.`,
+      zh: `当前为 Leaderboard 指标快照 v1.3，更新于 2026 年 12 月 11 日。` },
     { en: `It is a research preview intended solely for research purposes and will continue to evolve with models and harnesses.`,
       zh: `本榜单为 research preview，仅供研究用途，后续将随模型与评测框架持续演进。` },
   ];

@@ -15,8 +15,8 @@
 window.LEADERBOARD_DATA = {
   "_meta": {
     "leaderboard_version": "v1.3",
-    "generated": "2026-11-05",
-    "last_verified": "2026-11-05"
+    "generated": "2026-12-11",
+    "last_verified": "2026-12-11"
   },
   "benchmarks": [
     {
