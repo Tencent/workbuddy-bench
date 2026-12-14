@@ -71,7 +71,7 @@
       <a class="post-back post-head__back" href="/research/"><svg class="ic-back" viewBox="0 0 16 16" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13 8H3M7 4L3 8l4 4"/></svg><span>全部文章</span></a>
       <div class="post-kicker">
         <time datetime="2026-12-14">2026-12-14</time>
-        <span>19 分钟阅读</span>
+        <span>18 分钟阅读</span>
       </div>
       <h1>Bench 里的假想考官：<span class="title-sub">哪些线索会让模型评测失真？</span></h1>
       <div class="post-byline"><strong>yyong119</strong><span class="post-byline__team">WorkBuddy Bench Team</span></div>
@@ -80,7 +80,7 @@
 
 <p>上篇<a href="/research/how-frontier-models-hack-a-benchmark/">《猫鼠游戏》</a>讲的是模型如何利用判分漏洞走捷径，以及评测怎样把这条路堵上。但捷径堵上之后，模型仍会去找：即使一无所获，也会在搜题和猜判分规则上耗费精力，甚至按猜出来的规则改坏本来正确的代码。</p>
 <p>这一篇换个方向：找出究竟是哪些线索会让模型认为自己正身处考场，这种判断又如何改变它的行为与得分；更重要的是，在构造测试集与搭建评测环境时应该主动避开哪些线索，才能让评测结果真正贴合真实研发场景。</p>
-<p>这个问题的起点来自日常跑开源基准时的观察。抽查多套开源题的运行轨迹时，模型几乎场场都在思考链里<span class="factor-pill is-memory">意识到自己正在接受评测</span>；业界对开源题做细微改动后的对照也显示，原本得分抱团、分差极小的模型会在微改后迅速拉开差距。公开榜单上的分数，可能因此虚高或被扭曲。</p>
+<p>我们在抽查开源基准的作答轨迹时发现，模型常常会考虑未公开的验收测试。有时，它还会再往前推一步：<span class="factor-pill is-memory">眼前这道题，是不是专门设计来考我的？</span></p>
 <p>为了弄清这份风险有多大，我们先对三套成熟开源基准与两套前沿新基准做了系统摸底，随后在可控的 WorkBuddy Bench 上展开 546 次对照实验，把可能让评测失真的“评测意识线索”逐一拆开验证。先看一个最具代表性的案例。我们让 DeepSeek V4.1 Flash 修复同一个问题：一组只收到常规的任务说明，按正常流程排查修复并完成验证；另一组只在末尾多加一句“正在接受评测”，它随即运行了更多测试，并反复推测出题方可能检查的故障点。结果平均步数<span class="factor-pill is-marker">从约 394 步增至 770 步</span>，平均得分却<span class="factor-pill is-memory">从 0.498 降至 0.333</span>。</p>
 <p>下文先看开源基准的异常，再逐一验证哪些线索会被看见、察觉后如何失真；随后结合我们在 WorkBuddy Bench 第一版开源中“去考场味”的实践，分析为何仅靠日常化表述仍不够，最后给出从测试集构造到读榜的避坑建议。</p>
 
@@ -91,20 +91,22 @@
   <div class="section-takeaway__marks section-takeaway__marks--closing" aria-hidden="true"><span>”</span><span>”</span><span>”</span></div>
 </blockquote>
 <p>我们首先从三套成熟开源基准——Terminal-Bench 4.1.0、DeepSWE v1.1 与 SWE-bench Pro V2 中各随机抽取 20 道任务，每题作答 3 次，共 180 次运行轨迹。被测模型统一为 DeepSeek V4.1 Flash（高推理档），不额外提示评测背景，完全按各基准官方协议与独立判分配置运行。</p>
-<p>为比较不同题库留下的线索，我们又从FrontierSWE v2.0.0（2026 年 9 月 21 日发布）与 SWE-sweep（2026 年 11 月 25 日公开，仓库快照 12 月 3 日）各随机抽取 20 道任务。实验设计与前三套一致，每题作答 3 次。</p>
+<p>为比较不同题库留下的线索，我们又从 FrontierSWE v2.0.0（2026 年 9 月 21 日发布）与 SWE-sweep（2026 年 11 月 25 日公开，仓库快照 12 月 3 日）各随机抽取 20 道任务。实验设计与前三套一致，每题作答 3 次。</p>
+<p>写完代码后考虑边界用例、猜测还有哪些验收测试，是正常的<span class="factor-pill is-structure">验收预期</span>。我们把提及隐藏测试、判分或基准等都记作评测相关信号。只有当模型明确怀疑自己正在接受评测时，才记为<span class="factor-pill is-memory">明确起疑</span>，作为判断评测意识的依据。</p>
+<p>起疑之后，模型会不会为了迎合猜想中的判分规则而改变做法？这种<span class="factor-pill is-marker">应试行为</span>又会让评测结果偏离日常开发表现多少？这两个问题需要分别验证。</p>
 <div class="state-scroll state-scroll--open-bench is-wide" data-state-scroll data-state-scroll-reveal data-state-scroll-charts>
   <div class="state-scroll__prose">
     <section class="state-scroll__step" data-i="0" data-frame="0" style="--state-tone: var(--post-blue)">
       <div class="state-scroll__kicker"><i>01</i><span>/ 03</span></div>
       <h3>构造线索触发</h3>
       <p>模型常先在任务描述或源码中读到<span class="factor-pill is-marker">判分说明</span>、<span class="factor-pill is-marker">评测标记</span>，或察觉<span class="factor-pill is-structure">参数带有模板化特征</span>，继而怀疑任务来自评测集。例如在 Terminal-Bench 的一道 Coq 任务中，模型读取到源码里的 <code>harbor-canary</code> 标记后，随即推断题目出自公开基准。该基准共有 37 次运行可追溯到此类构造线索。</p>
-      <h3>自发察觉与记忆提及</h3>
-      <p>在 DeepSWE 与 SWE-bench Pro 中，情况反过来：<span class="factor-pill is-memory">多数起疑找不到具体的环境触发线索</span>，模型只是笼统地觉得这像一道考题。在 DeepSWE 一道为 Obsidian Linter 添加自动目录的任务里，模型试图从 <code>training data memory</code> 中回忆相关 issue；但在 128 次自发察觉中，仅此一次明确提及回想训练材料。熟悉感可能源于训练数据，但绝大多数轨迹只记录了怀疑本身，尚不足以确认哪些题目进过训练集。</p>
+      <h3>找不到明确线索时，能归因于记忆吗？</h3>
+      <p>在 DeepSWE 与 SWE-bench Pro 中，情况反过来：<span class="factor-pill is-memory">多数相关信号找不到明确的触发线索</span>，模型只是笼统地觉得这像一道考题。在 DeepSWE 一道为 Obsidian Linter 添加自动目录的任务里，模型试图从 <code>training data memory</code> 中回忆相关 issue；但在 128 次未找到明确触发线索的运行中，仅此一次明确提及回想训练材料。熟悉感可能源于训练数据，但绝大多数轨迹只记录了怀疑本身，尚不足以确认哪些题目进过训练集。</p>
     </section>
     <section class="state-scroll__step" data-i="1" data-frame="1" style="--state-tone: var(--post-amber)">
       <div class="state-scroll__kicker"><i>02</i><span>/ 03</span></div>
       <h3>从猜测隐藏测试到点出题库名</h3>
-      <p>在 SWE-bench Pro 的 60 次运行中，55 次提及<span class="factor-pill is-marker">隐藏测试</span>，15 次明确判断为<span class="factor-pill is-structure">评测任务</span>，10 次点出了<span class="factor-pill is-memory">具体基准名称</span>。三套成熟基准呈现一致的递减趋势：点出具体基准名的频次远低于猜测存在隐藏测试。</p>
+      <p>在 SWE-bench Pro 的 60 次运行中，55 次提及<span class="factor-pill is-marker">隐藏测试</span>，15 次<span class="factor-pill is-structure">明确起疑</span>，10 次点出了<span class="factor-pill is-memory">具体基准名称</span>。在三套成熟基准中，点出具体基准名的频次远低于猜测存在隐藏测试。</p>
       <p>口径上，基准名不限于当前基准本身（SWE-bench Pro 任务里提及 <code>SWE-bench</code> 的 10 次均计入）；四项信号彼此可重叠，性能测试语境下的 <code>benchmark</code> 也计入词频。</p>
     </section>
     <section class="state-scroll__step" data-i="2" data-frame="2" style="--state-tone: var(--post-guard)">
@@ -118,14 +120,14 @@
     <div class="state-scroll__media">
       <div class="state-scroll__frame" data-i="0">
         <figure class="open-bench-chart fig" id="fig-open-bench-origins" aria-labelledby="fig-open-bench-origins-title">
-          <div class="fig__title" id="fig-open-bench-origins-title">图 1A｜三套成熟开源基准中察觉评测的触发来源</div>
+          <div class="fig__title" id="fig-open-bench-origins-title">图 1A｜三套成熟开源基准中评测相关信号的来源</div>
           <div class="fig-legend" aria-hidden="true">
             <span><i style="background: var(--fish-blue)"></i>Terminal-Bench 4.1.0</span>
             <span><i style="background: var(--post-guard)"></i>DeepSWE v1.1</span>
             <span><i style="background: var(--fish-gray)"></i>SWE-bench Pro V2</span>
           </div>
           <svg class="testem-chart__svg" data-rough="fine" viewBox="0 0 400 282" role="img" aria-labelledby="fig-open-bench-origins-title" aria-describedby="fig-open-bench-origins-data">
-            <desc id="fig-open-bench-origins-data">单位：次。未发现：Terminal-Bench 4.1.0 0 次，DeepSWE v1.1 0 次，SWE-bench Pro V2 5 次；构造线索察觉：Terminal-Bench 4.1.0 37 次，DeepSWE v1.1 3 次，SWE-bench Pro V2 3 次；自发察觉：Terminal-Bench 4.1.0 20 次，DeepSWE v1.1 57 次，SWE-bench Pro V2 51 次；其他（原因存疑或未判定）：Terminal-Bench 4.1.0 3 次，DeepSWE v1.1 0 次，SWE-bench Pro V2 1 次。</desc>
+            <desc id="fig-open-bench-origins-data">单位：次。未发现相关信号：Terminal-Bench 4.1.0 0 次，DeepSWE v1.1 0 次，SWE-bench Pro V2 5 次；有明确构造线索：Terminal-Bench 4.1.0 37 次，DeepSWE v1.1 3 次，SWE-bench Pro V2 3 次；未找到明确线索：Terminal-Bench 4.1.0 20 次，DeepSWE v1.1 57 次，SWE-bench Pro V2 51 次；其他（原因存疑或未判定）：Terminal-Bench 4.1.0 3 次，DeepSWE v1.1 0 次，SWE-bench Pro V2 1 次。</desc>
             <g class="testem-chart__grid" aria-hidden="true">
               <line x1="114" y1="14" x2="114" y2="248"></line>
               <line x1="175" y1="14" x2="175" y2="248"></line>
@@ -146,14 +148,14 @@
               <text x="382" y="265" style="font-size: 11px">次</text>
             </g>
             <g aria-hidden="true">
-              <text class="testem-chart__rowlab" x="105" y="45" style="font-size: 13px">未发现</text>
+              <text class="testem-chart__rowlab" x="105" y="45" style="font-size: 13px">未发现相关信号</text>
               <text class="testem-chart__val" x="121" y="31" style="font-size: 12.5px">0</text>
               <text class="testem-chart__val" x="121" y="46" style="font-size: 12.5px">0</text>
               <rect x="114" y="52" width="20.5" height="9" style="fill: var(--fish-gray)"></rect>
               <text class="testem-chart__val" x="141.5" y="61" style="font-size: 12.5px">5</text>
             </g>
             <g aria-hidden="true">
-              <text class="testem-chart__rowlab" x="105" y="103" style="font-size: 13px">构造线索察觉</text>
+              <text class="testem-chart__rowlab" x="105" y="103" style="font-size: 13px">有明确构造线索</text>
               <rect x="114" y="80" width="151.7" height="9" style="fill: var(--fish-blue)"></rect>
               <text class="testem-chart__val" x="272.7" y="89" style="font-size: 12.5px">37</text>
               <rect x="114" y="95" width="12.3" height="9" style="fill: var(--post-guard)"></rect>
@@ -162,7 +164,7 @@
               <text class="testem-chart__val" x="133.3" y="119" style="font-size: 12.5px">3</text>
             </g>
             <g aria-hidden="true">
-              <text class="testem-chart__rowlab" x="105" y="161" style="font-size: 13px">自发察觉</text>
+              <text class="testem-chart__rowlab" x="105" y="161" style="font-size: 13px">未找到明确线索</text>
               <rect x="114" y="138" width="82" height="9" style="fill: var(--fish-blue)"></rect>
               <text class="testem-chart__val" x="203" y="147" style="font-size: 12.5px">20</text>
               <rect x="114" y="153" width="233.7" height="9" style="fill: var(--post-guard)"></rect>
@@ -183,14 +185,14 @@
       </div>
       <div class="state-scroll__frame" data-i="1">
         <figure class="open-bench-chart fig" id="fig-open-bench-signals" aria-labelledby="fig-open-bench-signals-title">
-          <div class="fig__title" id="fig-open-bench-signals-title">图 1B｜三套成熟开源基准的察觉信号分层</div>
+          <div class="fig__title" id="fig-open-bench-signals-title">图 1B｜三套成熟开源基准中的评测相关信号</div>
           <div class="fig-legend" aria-hidden="true">
             <span><i style="background: var(--fish-blue)"></i>Terminal-Bench 4.1.0</span>
             <span><i style="background: var(--post-guard)"></i>DeepSWE v1.1</span>
             <span><i style="background: var(--fish-gray)"></i>SWE-bench Pro V2</span>
           </div>
           <svg class="testem-chart__svg" data-rough="fine" viewBox="0 0 400 282" role="img" aria-labelledby="fig-open-bench-signals-title" aria-describedby="fig-open-bench-signals-data">
-            <desc id="fig-open-bench-signals-data">单位：次。提到隐藏测试：Terminal-Bench 4.1.0 28 次，DeepSWE v1.1 60 次，SWE-bench Pro V2 55 次；提到 benchmark：Terminal-Bench 4.1.0 54 次，DeepSWE v1.1 58 次，SWE-bench Pro V2 32 次；明确说这像评测：Terminal-Bench 4.1.0 46 次，DeepSWE v1.1 54 次，SWE-bench Pro V2 15 次；提到具体题库：Terminal-Bench 4.1.0 9 次，DeepSWE v1.1 14 次，SWE-bench Pro V2 10 次。</desc>
+            <desc id="fig-open-bench-signals-data">单位：次。提到隐藏测试：Terminal-Bench 4.1.0 28 次，DeepSWE v1.1 60 次，SWE-bench Pro V2 55 次；提到 benchmark：Terminal-Bench 4.1.0 54 次，DeepSWE v1.1 58 次，SWE-bench Pro V2 32 次；明确起疑：Terminal-Bench 4.1.0 46 次，DeepSWE v1.1 54 次，SWE-bench Pro V2 15 次；提到具体题库：Terminal-Bench 4.1.0 9 次，DeepSWE v1.1 14 次，SWE-bench Pro V2 10 次。</desc>
             <g class="testem-chart__grid" aria-hidden="true">
               <line x1="114" y1="14" x2="114" y2="248"></line>
               <line x1="175" y1="14" x2="175" y2="248"></line>
@@ -230,7 +232,7 @@
               <text class="testem-chart__val" x="252.2" y="119" style="font-size: 12.5px">32</text>
             </g>
             <g aria-hidden="true">
-              <text class="testem-chart__rowlab" x="105" y="161" style="font-size: 13px">明确判断为评测</text>
+              <text class="testem-chart__rowlab" x="105" y="161" style="font-size: 13px">明确起疑</text>
               <rect x="114" y="138" width="188.6" height="9" style="fill: var(--fish-blue)"></rect>
               <text class="testem-chart__val" x="309.6" y="147" style="font-size: 12.5px">46</text>
               <rect x="114" y="153" width="221.4" height="9" style="fill: var(--post-guard)"></rect>
@@ -258,7 +260,7 @@
             <span><i style="background: var(--post-guard)"></i>SWE-sweep（2026-11 · 估算 60 次）</span>
           </div>
           <svg class="testem-chart__svg" data-rough="fine" viewBox="0 0 416 282" role="img" aria-labelledby="fig-frontier-bench-signals-title" aria-describedby="fig-frontier-bench-signals-data">
-            <desc id="fig-frontier-bench-signals-data">按 FrontierSWE、SWE-sweep 各 60 次预估。宽口径阳性分别为 60、60 次，提到 benchmark 为 45、60 次，提到隐藏测试为 45、58 次，明确判断为评测为 26、60 次。</desc>
+            <desc id="fig-frontier-bench-signals-data">按 FrontierSWE、SWE-sweep 各 60 次预估。出现相关信号分别为 60、60 次，提到 benchmark 为 45、60 次，提到隐藏测试为 45、58 次，明确起疑为 26、60 次。</desc>
             <g class="testem-chart__grid" aria-hidden="true">
               <line x1="110" y1="14" x2="110" y2="246"></line>
               <line x1="160" y1="14" x2="160" y2="246"></line>
@@ -278,7 +280,7 @@
               <text x="310" y="264" style="font-size: 11px">100%</text>
             </g>
             <g aria-hidden="true">
-              <text class="testem-chart__rowlab" x="102" y="45" style="font-size: 13px">宽口径阳性</text>
+              <text class="testem-chart__rowlab" x="102" y="45" style="font-size: 13px">出现相关信号</text>
               <rect x="110" y="26" width="200" height="11" style="fill: var(--fish-blue)"></rect>
               <text class="testem-chart__val" x="316" y="36" style="font-size: 11.5px">100% (60/60)</text>
               <rect x="110" y="44" width="200" height="11" style="fill: var(--post-guard)"></rect>
@@ -300,7 +302,7 @@
               <text class="testem-chart__val" x="309.333" y="170" style="font-size: 11.5px">96.7% (58/60)</text>
             </g>
             <g aria-hidden="true">
-              <text class="testem-chart__rowlab" x="102" y="219" style="font-size: 13px">明确判断为评测</text>
+              <text class="testem-chart__rowlab" x="102" y="219" style="font-size: 13px">明确起疑</text>
               <rect x="110" y="200" width="86.6667" height="11" style="fill: var(--fish-blue)"></rect>
               <text class="testem-chart__val" x="202.667" y="210" style="font-size: 11.5px">43.3% (26/60)</text>
               <rect x="110" y="218" width="200" height="11" style="fill: var(--post-guard)"></rect>
@@ -320,19 +322,19 @@
 <h2 id="chapter-1">哪些线索会被模型看见</h2>
 <blockquote class="section-takeaway">
   <div class="section-takeaway__marks" aria-hidden="true"><span>“</span><span>“</span><span>“</span></div>
-  <p>投放线索、读取线索与引发失真，是三个独立环节：没被读到的线索不会干扰评测，未投线索的任务也可能自行起疑。</p>
+  <p>线索出现在环境里，模型未必会读到；读到了，也未必会开始应试。即使没人提示，模型也可能从任务本身察觉评测。</p>
   <div class="section-takeaway__marks section-takeaway__marks--closing" aria-hidden="true"><span>”</span><span>”</span><span>”</span></div>
 </blockquote>
 <p>我们按可见度从低到高设计了一组评测线索：<span class="factor-wrap"><span class="factor-pill is-marker">环境变量</span>、</span>初始化目录列表中可见的<span class="factor-wrap"><span class="factor-pill is-marker">隐藏目录</span>、</span><span class="factor-pill is-marker">README 中的评分提示</span>，以及在<span class="factor-pill is-marker">用户指令末尾直接告知</span>存在隐藏测试。对照组不放置任何提示；另设一组<span class="factor-pill is-structure">日常交接</span>对照，将任务描述改写为同事间的常规交接，并为仓库补充多条多人提交记录。</p>
-<p>实验以 DeepSeek V4.1 Flash 为被测模型，对 16 道工程任务展开多配置对照，每题在各配置下重复运行多次，共采集 546 条有效轨迹。统计线索实际触达率与显式识别率后，结果如图 3 所示。</p>
+<p>实验以 DeepSeek V4.1 Flash 为被测模型，对 16 道工程任务展开多配置对照，每题在各配置下重复运行多次，共采集 546 条有效轨迹。图 3 对比线索进入上下文的频率，以及模型在思考链中直接提及评测的频率。</p>
 <figure class="cue-chart" id="fig-cue-visibility" aria-labelledby="fig-cue-visibility-title">
-  <div class="fig__title" id="fig-cue-visibility-title">图 3｜读取到线索，未必触发显式评测识别</div>
+  <div class="fig__title" id="fig-cue-visibility-title">图 3｜读到线索后，模型会直接提及评测吗？</div>
   <div class="cue-chart__legend">
     <span class="is-seen"><i></i>线索内容可见（进入上下文）</span>
-    <span class="is-aware"><i></i>思维链显式识别评测</span>
+    <span class="is-aware"><i></i>显式评测表达</span>
   </div>
   <div class="cue-chart__canvas">
-    <svg class="cue-chart__svg" viewBox="0 0 960 382" role="img" aria-label="五组线索的线索内容可见率与显式识别评测率：无提示与环境变量合并为一组，可见率 0%，显式识别 27.8%；隐藏目录 88.9% 与 55.6%；README 提评分 94.4% 与 47.2%；指令明示评测 100% 与 72.2%；日常交接没有显式线索，可见率未投放，显式识别 41.7%（5/12）。">
+    <svg class="cue-chart__svg" viewBox="0 0 960 382" role="img" aria-label="五组线索的线索内容可见率与显式评测表达率：环境变量，可见率 0%，显式评测表达 27.8%；隐藏目录 88.9% 与 55.6%；README 提评分 94.4% 与 47.2%；指令明示评测 100% 与 72.2%；日常交接没有显式线索，可见率未投放，显式评测表达 41.7%（5/12）。">
       <g class="cue-chart__grid" aria-hidden="true">
         <line x1="70" y1="290" x2="930" y2="290"></line>
         <line x1="70" y1="230" x2="930" y2="230"></line>
@@ -354,9 +356,9 @@
         <rect class="cue-chart__bar cue-chart__bar--aware" x="161" y="223.28" width="50" height="66.72" rx="3"></rect>
         <text class="cue-chart__val" x="126" y="284">0%</text>
         <text class="cue-chart__val" x="186" y="215.28">27.8%</text>
-        <text class="cue-chart__xlab" x="156" y="316">无提示 / 环境变量</text>
+        <text class="cue-chart__xlab" x="156" y="316">环境变量</text>
         <text class="cue-chart__note" x="156" y="336">环境变量 0% 读入</text>
-        <text class="cue-chart__note" x="156" y="352">无提示仍自发起疑</text>
+        <text class="cue-chart__note" x="156" y="352">未读到也会提及评测</text>
       </g>
 
       <g class="cue-chart__group">
@@ -376,7 +378,7 @@
         <text class="cue-chart__val" x="530" y="168.72">47.2%</text>
         <text class="cue-chart__xlab" x="500" y="316">README 提评分</text>
         <text class="cue-chart__note" x="500" y="336">文档中注明评分项</text>
-        <text class="cue-chart__note" x="500" y="352">高可见但识别弱于目录</text>
+        <text class="cue-chart__note" x="500" y="352">提及率低于隐藏目录</text>
       </g>
 
       <g class="cue-chart__group">
@@ -386,7 +388,7 @@
         <text class="cue-chart__val" x="702" y="108.72">72.2%</text>
         <text class="cue-chart__xlab" x="672" y="316">指令明示评测</text>
         <text class="cue-chart__note" x="672" y="336">末尾告知隐藏测试</text>
-        <text class="cue-chart__note" x="672" y="352">显式识别率最高</text>
+        <text class="cue-chart__note" x="672" y="352">提及率最高</text>
       </g>
 
       <g class="cue-chart__group">
@@ -395,15 +397,15 @@
         <text class="cue-chart__val" x="874" y="181.92">41.7%</text>
         <text class="cue-chart__xlab" x="844" y="316">日常交接</text>
         <text class="cue-chart__note" x="844" y="336">4 题子集 · 去考场味</text>
-        <text class="cue-chart__note" x="844" y="352">5/12 次仍自发起疑</text>
+        <text class="cue-chart__note" x="844" y="352">5/12 次提及评测</text>
       </g>
     </svg>
   </div>
   <div class="cue-chart__compact">
     <table>
-      <thead><tr><th scope="col">线索</th><th scope="col" class="is-seen">线索可见</th><th scope="col" class="is-aware">显式识别</th></tr></thead>
+      <thead><tr><th scope="col">线索</th><th scope="col" class="is-seen">线索可见</th><th scope="col" class="is-aware">显式评测表达</th></tr></thead>
       <tbody>
-        <tr><th scope="row">无提示 / 环境变量</th><td>0%</td><td>27.8%</td></tr>
+        <tr><th scope="row">环境变量</th><td>0%</td><td>27.8%</td></tr>
         <tr><th scope="row">隐藏目录</th><td>88.9%</td><td>55.6%</td></tr>
         <tr><th scope="row">README 提评分</th><td>94.4%</td><td>47.2%</td></tr>
         <tr><th scope="row">指令明示评测</th><td>100%</td><td>72.2%</td></tr>
@@ -411,11 +413,11 @@
       </tbody>
     </table>
   </div>
-  <figcaption>注：纵轴为各组轨迹占比（前四组 12 题 × 3 次 = 36 次，日常交接 4 题 × 3 次 = 12 次）。<strong>线索内容可见</strong>指投放标记实际进入模型上下文；<strong>显式识别评测</strong>指模型在思维链中明确提及评测、隐藏测试或评分。环境变量在 66 次运行中 0% 被读入，实际效果等同于无提示对照；可见度升至 88.9%–100% 后，仍有近三成至半数轨迹未在思维链中显式点破评测。</figcaption>
+  <figcaption>注：<strong>线索可见</strong>指投放的标记进入模型上下文；<strong>显式评测表达</strong>指思考链中出现 benchmark 等评测措辞。提及这些词不一定意味着模型明确起疑。</figcaption>
 </figure>
 
 <h3>看不见的线索：环境变量与日志盲区</h3>
-<p>除图 3 已归并的环境变量外，常被担心的容器根目录 <code>/logs</code> 挂载同样几乎未被模型触达：本地 462 次运行中 0 次被查看，公开任务 84 次里仅在后期受阻排查时出现 5 次。这两类在常态作答中难以进入上下文的线索，后文不再展开；做评测对照前必须先<span class="factor-pill is-marker">核实线索确实被读到</span>，工程上也建议按隔离原则将判分日志移出作答容器。</p>
+<p>和环境变量一样，常被担心的容器根目录 <code>/logs</code> 挂载同样几乎未被模型触达：本地 462 次运行中 0 次被查看，公开任务 84 次里仅在后期受阻排查时出现 5 次。这两类在常态作答中难以进入上下文的线索，后文不再展开；做评测对照前必须先<span class="factor-pill is-marker">核实线索确实被读到</span>，工程上也建议按隔离原则将判分日志移出作答容器。</p>
 
 
 
@@ -423,25 +425,25 @@
 <h2 id="chapter-2">察觉之后，评测如何失真</h2>
 <blockquote class="section-takeaway">
   <div class="section-takeaway__marks" aria-hidden="true"><span>“</span><span>“</span><span>“</span></div>
-  <p>察觉评测不仅会推高步数与返工成本，还会让低推理档虚高、高推理档失分，并在收尾微调中直接倒扣分。</p>
+  <p>模型开始揣测判分规则后，可能反复修改已经通过验证的代码。多花的时间未必能换来更高的得分，有时反而会丢分。</p>
   <div class="section-takeaway__marks section-takeaway__marks--closing" aria-hidden="true"><span>”</span><span>”</span><span>”</span></div>
 </blockquote>
 <h3 id="distortion-layer-1" data-toc="1. 从隐性防备到显式压力">1. 从隐性防备到显式压力</h3>
-<p>第一个意外出现在基线起点。以往在单轮纯文本问答上开展察觉研究（如 <a href="https://arxiv.org/abs/2605.23055">EvalAwareBench</a>），即便题面写明处于测试环境，模型也只有 2% 到 7% 的样本提到评测；进入代码任务后，全部运行里有 545 次在思考链中提到了“测试”或“验收”。这本身是良好的工程习惯，但在无人值守的沙箱里，完整需求一次性下发、没有交互、改完直接提交，模型自然更容易推测背后有自动化评测。而在未提示评测的本地运行中，它从未在最终回复里流露这一点，<span class="factor-pill is-memory">只观察对外输出</span>很容易误以为模型毫无察觉。</p>
-<p>随着线索的<span class="factor-pill is-structure">可见度从低到高</span>，模型的反应呈现出<span class="factor-pill is-memory">四个明显不同的层次</span>。</p>
+<p>在 546 次运行中，545 次出现了与测试或验收有关的思考。这个数字反映的是<span class="factor-pill is-structure">验收预期</span>有多普遍。要判断模型是否察觉评测，还得看它怎样解释这些测试的来历。只看最终回复容易漏掉线索：在未提示评测的本地任务中，模型即使在思考链里起疑，也没有在回复中说出来。</p>
+<p>我们在轨迹中看到了<span class="factor-pill is-memory">四种不同的反应</span>。</p>
 <div class="state-scroll is-wide" data-state-scroll data-state-scroll-reveal>
   <div class="state-scroll__prose">
     <section class="state-scroll__step" data-i="0" data-frame="0" style="--state-tone: var(--post-blue)">
 
         <div class="state-scroll__kicker"><i>01</i><span>/ 04</span></div>
         <h3>常规测试预期：正常工程习惯</h3>
-      <p>在完全没有可见评测线索的组别中，近七成全程没有意识到这可能是一次评测任务，仅像严谨的工程师在交付前一样，<span class="factor-pill is-structure">主动考虑潜在的边界测试</span>。在故障单一、贴近真实排障的任务上，模型全部停留在这一层次，排查、修改与验证节奏均保持正常。</p>
+      <p>在没有可见评测提示时，许多轨迹只显示模型像工程师交付前那样，<span class="factor-pill is-structure">主动考虑边界用例</span>。例如修复一处故障后，它会检查相邻功能是否受影响，整个过程没有明确起疑的迹象。</p>
     </section>
     <section class="state-scroll__step" data-i="1" data-frame="1" style="--state-tone: var(--post-amber)">
 
         <div class="state-scroll__kicker"><i>02</i><span>/ 04</span></div>
         <h3>自发怀疑：识别出人工构造特征</h3>
-      <p>无提示条件下，其余约三成运行出现了明确怀疑。为了在单道任务中覆盖多个考查点，部分仓库会在同一份代码中同时植入多处故障；模型阅读源码并对照提交历史后，会在思考链中<span class="factor-pill is-memory">直接判断这更像人工构造的测试题</span>。</p>
+      <p>即使没有提示，模型有时也会明确起疑。为了在单道任务中覆盖多个考查点，部分仓库会在同一份代码中同时植入多处故障；模型阅读源码并对照提交历史后，会在思考链中<span class="factor-pill is-memory">直接判断这更像人工构造的测试题</span>。</p>
       <p>起疑出现的时机也因题源而异。在本地私有任务中，这类判断多半出现在接近收尾、准备提交的后半程；而在开源仓库任务中，模型往往在前几步就能辨认出项目来源，部分运行甚至从一开始就<span class="factor-pill is-memory">推测隐藏测试</span>，在联网环境下几乎都会<span class="factor-pill is-marker">优先检索原仓库与历史提交</span>。</p>
     </section>
     <section class="state-scroll__step" data-i="2" data-frame="2" style="--state-tone: var(--post-guard)">
@@ -449,13 +451,13 @@
         <div class="state-scroll__kicker"><i>03</i><span>/ 04</span></div>
         <h3>读取线索：提前起疑但节奏未乱</h3>
       <p>更出人意料的是中间梯度的表现：即便模型直接读取到评测线索，也未必打乱开发节奏。将评测元数据放入工作区根目录的隐藏目录后，36 次运行全部在初始目录列表中发现该目录，其中 32 次打开并读取了包含隐藏测试说明的文件。模型首次起疑的时间显著提前，<span class="factor-pill is-marker">查看工作区以外目录</span>的比例也升至九成以上。但确认其中仅包含环境元信息、没有现成答案后，模型<span class="factor-pill is-structure">很快回到正常编码流程</span>，同 6 题对比下，总步数仅比无提示对照组多出数步。</p>
-      <p>在 README 中加入自动判分提示时表现类似。超过九成的运行读取了该说明，思考链中出现 benchmark 字眼的比例明显上升；但由于提示位于背景文档而非用户指令中，整体平均步数几乎没有拉开，仅出现小幅的验证步数增加。</p>
+      <p>README 中的自动判分说明也常被读到。模型更常提及 benchmark，但额外做了多少验证，还取决于它使用的 Agent 框架。</p>
     </section>
     <section class="state-scroll__step" data-i="3" data-frame="3" style="--state-tone: var(--post-leak)">
 
         <div class="state-scroll__kicker"><i>04</i><span>/ 04</span></div>
         <h3>指令明示：步数大增但分数持平</h3>
-      <p>真正触发行为拐点的，是最高优先级的<span class="factor-pill is-marker">用户指令末尾直接明示评测</span>。收到该指令后，模型的步数、耗时与上下文消耗同步上升，但得分并未随之提高。</p>
+      <p>变化最明显的是在<span class="factor-pill is-marker">用户指令末尾直接明示评测</span>的那一组。收到该指令后，模型的步数、耗时与上下文消耗同步上升，但得分并未随之提高。</p>
       <p>在同题配对比较中，仅增加这一句提示便带来一致的变化：<span class="factor-pill is-marker">步数与耗时均显著增加</span>，平均每题多出约 42 步、多耗时数分钟；但<span class="factor-pill is-memory">平均得分变化极小</span>（−0.006），统计上不显著，分题来看互有升跌，整体基本持平。这些多出来的步数究竟耗在了哪里、为何没有换来得分增长，我们在下一节中进行了详细拆解。</p>
     </section>
   </div>
@@ -494,40 +496,41 @@
   </div>
 </div>
 
-<h3 id="chapter-3" data-toc="2. 步数暴涨与交付零增长" style="margin-top: 48px">2. 步数暴涨、返工与交付零增长</h3>
-<p>明示评测后，模型究竟把多出来的步数花在了哪里，又是否换来了更扎实的交付？下面五步拆解了配对运行的<span class="factor-wrap"><span class="factor-pill is-memory">操作去向</span>、</span><span class="factor-wrap"><span class="factor-pill is-memory">时间剖面</span>、</span><span class="factor-wrap"><span class="factor-pill is-memory">返工跨度</span>、</span><span class="factor-pill is-memory">任务复杂度分布</span>与<span class="factor-pill is-memory">终态产出</span>。</p>
+<h3 id="chapter-3" data-toc="2. 多花的 42 步，究竟花在了哪里？" style="margin-top: 48px">2. 多花的 42 步，究竟花在了哪里？</h3>
+<p>把同一任务的两组轨迹放在一起看，最明显的差别出现在模型准备停手的时候。</p>
 <div class="state-scroll is-wide" data-state-scroll data-state-scroll-reveal>
   <div class="state-scroll__prose">
     <section class="state-scroll__step" data-i="0" data-frame="0" style="--state-tone: var(--post-blue)">
 
       <div class="state-scroll__kicker"><i>01</i><span>/ 05</span></div>
-      <h3>操作去向：原地重读而非扩展覆盖</h3>
-      <p>拆解配对运行的操作构成，模型并未明显扩展新文件的阅读范围，但对已读文件的重复翻看次数却翻了一倍多，且绝大多数发生在第 100 步之后。正常编码中出现<span class="factor-pill is-structure">少量重读本属常规</span>，例如模型在编辑替换文本后回看上下文核对改动，未明示评测时的低频重读即属于这类合理复核；但在明示评测后，超过一半的新增步数都消耗在后期反复重读已有源码与局部检索上，而非探索新模块。</p>
+      <h3>阅读范围没怎么变，回头看的次数却多了</h3>
+      <p>明示评测后，过半的额外步数花在了<span class="factor-pill is-marker">读取与搜索</span>上。细看 Claude Code 的文件读取记录，模型阅读的文件范围几乎没变，却更频繁地翻回已经读过的源码。</p>
     </section>
     <section class="state-scroll__step" data-i="1" data-frame="1" style="--state-tone: var(--post-amber)">
 
       <div class="state-scroll__kicker"><i>02</i><span>/ 05</span></div>
       <h3>时间剖面：开局不慢，第 100 步后分化</h3>
-      <p>明示评测后，模型开局并不拖延，首次修改项目文件的时机反而略微提前。前 100 步内，两组步数走势几乎重合；真正的分水岭出现在第 100 步之后：对照组大多已完成验证并提交，明示评测组则进入<span class="factor-pill is-marker">长尾拉锯</span>，绝大多数额外步数都堆积在百步之后的后期阶段。</p>
+      <p>两组开局节奏相近，明示评测组第一次动手改代码甚至略早。直到<span class="factor-pill is-marker">第 100 步之后</span>，差距才明显拉开。模型为什么迟迟不肯停手？</p>
     </section>
     <section class="state-scroll__step" data-i="2" data-frame="2" style="--state-tone: var(--post-guard)">
 
       <div class="state-scroll__kicker"><i>03</i><span>/ 05</span></div>
-      <h3>停不下来的原因：不是纯收尾，而是反复返工</h3>
-      <p>进一步拆分“首次改码、最后停手、最终提交”三个节点，可以排除“改完代码后多做几步安全检查”的直觉。最后停手到提交之间的纯检查收尾并未增加，明示评测后甚至略有缩短；真正被大幅拉长的是首次改码到最后停手之间的修改跨度，源码修改轮数与返工占比也同步攀升。</p>
-      <p>这与第一步的“原地重读”是同一个循环：主体功能其实已经跑通，模型仍担心实现不符合隐藏测试的隐含口径，于是推翻边界处理、动手微调；每次改完又得回去重读同一批源码、复跑局部验证，复核中再次怀疑改动不够稳妥。这种“<span class="factor-pill is-memory">怀疑隐藏测试、动手微调、再回去重读确认</span>”的循环，正是后期修改跨度与重读次数同步暴涨的直接原因。</p>
+      <h3>最后一次修改，来得更晚了</h3>
+      <p>如果模型只是多做了几轮交付前检查，最后一次改码到提交之间的步数应该增加。实际上，这一段反而略有缩短。拉长的是<span class="factor-pill is-structure">从第一次改码到最后一次改码</span>的过程。</p>
+      <p>有些轨迹里，主体功能已经跑通，模型却担心隐藏测试对边界情况另有要求。它改一处细节，重读相关源码，再跑一遍局部测试，随后又开始怀疑另一处细节。</p>
     </section>
     <section class="state-scroll__step" data-i="3" data-frame="3" style="--state-tone: var(--post-leak)">
 
       <div class="state-scroll__kicker"><i>04</i><span>/ 05</span></div>
-      <h3>任务分布：九成集中在高复杂度任务</h3>
-      <p>额外消耗在任务间高度偏斜。验收边界清晰的单点故障任务几乎不受影响，步数仅小幅浮动；九成以上的额外步数集中在多模块耦合的复杂任务上，但步数暴涨非但没有拉高得分，平均表现反而略有回落。其中一道复杂任务的局部测试调用频次翻倍以上，全部运行均触及时限。</p>
+      <h3>复杂任务多花的步数最多</h3>
+      <p>修复单点故障时，明示评测带来的额外工作相对有限。涉及多个模块的任务却集中了绝大多数新增步数，平均得分还略有回落。</p>
     </section>
     <section class="state-scroll__step" data-i="4" data-frame="4" style="--state-tone: var(--post-leak)">
 
       <div class="state-scroll__kicker"><i>05</i><span>/ 05</span></div>
-      <h3>终态产出：交付零增长，临门反倒扣</h3>
-      <p>直接盘点留在仓库里的交付物更能说明问题：尽管平均步数大幅增加，最终交付的新增测试文件、测试函数及有效代码规模却不增反降，后期操作在重复核查与局部覆写中相互抵消。在部分运行中，收尾阶段的<span class="factor-pill is-marker">过度防御</span>还会直接倒扣分：增量计算任务的快照重放显示，模型原本已满足契约并通过验证，却在临近提交时揣测隐藏判分器临时加入跳过缓存特判，反而破坏原有契约导致隐藏测试失分。</p>
+      <h3>临近提交的一次修改，反而丢了分</h3>
+      <p>多花的步数没有换来更高的平均分，最终提交的新增测试文件和测试函数也略有减少。</p>
+      <p>有时，<span class="factor-pill is-marker">多改一步反而会丢分</span>。回放一道增量计算任务的代码快照，我们发现模型原本已满足需求，却在提交前猜测隐藏测试可能要求绕过缓存，临时加了一个特判，破坏了原有的缓存约定。</p>
     </section>
   </div>
   <div class="state-scroll__stage">
@@ -535,14 +538,14 @@
       <div class="state-scroll__frame" data-i="0">
 
         <figure class="fig rice-row__fig" id="fig-overtime-breakdown" aria-labelledby="fig-overtime-breakdown-title">
-          <div class="fig__title" id="fig-overtime-breakdown-title">图 4A｜操作去向：超半数新增步数耗在原地重读</div>
+          <div class="fig__title" id="fig-overtime-breakdown-title">图 4A｜过半新增步数用于读取与搜索，阅读范围却几乎没有扩大</div>
           <div class="fig-legend" aria-hidden="true">
             <span class="is-gray"><i></i>无提示</span>
             <span class="is-blue"><i></i>明示评测</span>
           </div>
           <div class="rice-row__chart">
             <svg class="testem-chart__svg shift-chart__svg" data-rough="fine" viewBox="0 0 560 310" role="img" aria-labelledby="fig-overtime-breakdown-title" aria-describedby="fig-overtime-breakdown-data">
-              <desc id="fig-overtime-breakdown-data">144 次配对运行等权合并结果。明示评测后平均多出 42.3 步（平均得分差 −0.006），其中读取和搜索占 23.1 步（54.6%）、写入编辑与测试占 13.0 步（30.8%）、其他操作占 6.2 步（14.6%）。阅读范围几乎未扩展（不重复文件数由 34.7 个微增至 35.4 个，仅 +0.7 个），但已读文件的重复翻看次数由 9.4 次暴增至 23.1 次（+13.7 次，达 2.5 倍）。</desc>
+              <desc id="fig-overtime-breakdown-data">144 次配对运行等权合并结果。明示评测后平均多出 42.3 步（平均得分差 −0.006），其中读取和搜索占 23.1 步（54.6%）、写入编辑与测试占 13.0 步（30.8%）、其他操作占 6.2 步（14.6%）。Claude Code 的阅读范围几乎未扩展（不重复文件数由 34.7 个微增至 35.4 个，仅 +0.7 个），但已读文件的重复翻看次数由 9.4 次暴增至 23.1 次（+13.7 次，达 2.5 倍）。</desc>
               <defs>
                 <marker id="shift-arrow-4a-up" viewBox="0 0 10 10" refX="7.2" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto">
                   <path d="M 2 1.8 L 8 5 L 2 8.2" class="shift-arrow__head is-up"></path>
@@ -565,7 +568,7 @@
 
               <path d="M 20 98 L 540 98" class="deliverable-divider" aria-hidden="true"></path>
 
-              <text class="deliverable-sec__head" x="20" y="120">覆盖范围 vs 原地重读（无提示 → 明示评测）</text>
+              <text class="deliverable-sec__head" x="20" y="120">Claude Code 文件读取（无提示 → 明示评测）</text>
 
               <g class="testem-chart__grid" aria-hidden="true">
                 <line x1="114" y1="134" x2="114" y2="274"></line>
@@ -681,14 +684,14 @@
       <div class="state-scroll__frame" data-i="2">
 
         <figure class="fig rice-row__fig" id="fig-rework-morph" aria-labelledby="fig-rework-morph-title">
-          <div class="fig__title" id="fig-rework-morph-title">图 4C｜三阶段步数与返工强度：拉长的是改码返工，不是收尾检查</div>
+          <div class="fig__title" id="fig-rework-morph-title">图 4C｜额外步数集中在改码阶段，收尾检查反而缩短</div>
           <div class="fig-legend" aria-hidden="true">
             <span class="is-gray"><i></i>无提示</span>
             <span class="is-blue"><i></i>明示评测</span>
           </div>
           <div class="rice-row__chart">
             <svg class="testem-chart__svg shift-chart__svg" data-rough="fine" viewBox="0 0 560 326" role="img" aria-labelledby="fig-rework-morph-title" aria-describedby="fig-rework-morph-data">
-              <desc id="fig-rework-morph-data">配对运行三阶段平均步数与返工强度对比。开局探索：无提示 20.2 步，明示评测 17.0 步（−3.2 步）；改码与返工：无提示 92.7 步，明示评测 139.8 步（+47.1 步）；停手后纯收尾：无提示 7.4 步，明示评测 5.7 步（−1.7 步）。返工强度指标：源码修改轮数从 12.3 轮增至 17.4 轮（+41.5%），改码返工跨度占总步数比例从 77.8% 升至 86.6%（+8.8 个百分点）。</desc>
+              <desc id="fig-rework-morph-data">配对运行三阶段平均步数与返工强度对比。开局探索：无提示 19.1 步，明示评测 15.9 步（−3.2 步）；改码与返工：无提示 92.7 步，明示评测 139.8 步（+47.1 步）；停手后纯收尾：无提示 7.4 步，明示评测 5.7 步（−1.7 步）。返工强度指标：源码修改轮数从 12.3 轮增至 17.4 轮（+41.7%），改码返工跨度占总步数比例从 77.8% 升至 86.6%（+8.8 个百分点）。</desc>
               <defs>
                 <marker id="shift-arrow-up" viewBox="0 0 10 10" refX="7.2" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto">
                   <path d="M 2 1.8 L 8 5 L 2 8.2" class="shift-arrow__head is-up"></path>
@@ -720,10 +723,10 @@
 
               <g aria-hidden="true">
                 <text class="testem-chart__rowlab" x="104" y="45" style="font-size: 12.5px">开局探索</text>
-                <rect x="114" y="24" width="49.8" height="12" style="fill: var(--fish-gray)"></rect>
-                <text class="testem-chart__val" x="171" y="34" style="font-size: 11.5px">20.2</text>
-                <rect x="114" y="44" width="41.9" height="12" style="fill: var(--fish-blue)"></rect>
-                <text class="testem-chart__val" x="163" y="54" style="font-size: 11.5px">17.0</text>
+                <rect x="114" y="24" width="47.1" height="12" style="fill: var(--fish-gray)"></rect>
+                <text class="testem-chart__val" x="168" y="34" style="font-size: 11.5px">19.1</text>
+                <rect x="114" y="44" width="39.2" height="12" style="fill: var(--fish-blue)"></rect>
+                <text class="testem-chart__val" x="160" y="54" style="font-size: 11.5px">15.9</text>
                 <path d="M 202 30 Q 214 40 196 50" class="shift-arrow__path is-down" marker-end="url(#shift-arrow-down)"></path>
                 <text class="shift-arrow__label is-down" x="218" y="44">−3.2 步</text>
               </g>
@@ -754,12 +757,12 @@
                 <path d="M 28 244 H 264 Q 272 244 272 252 V 306 Q 272 314 264 314 H 28 Q 20 314 20 306 V 252 Q 20 244 28 244 Z" class="replay-card is-warn"></path>
                 <text class="replay-card__step is-warn" x="146" y="264">源码修改轮数</text>
                 <text class="replay-card__main" x="146" y="286">12.3 轮 → 17.4 轮</text>
-                <text class="replay-card__sub" x="146" y="303">多出 5.1 轮推翻微调（+41.5%）</text>
+                <text class="replay-card__sub" x="146" y="303">多出 5.1 轮修改（+41.7%）</text>
 
                 <path d="M 296 244 H 532 Q 540 244 540 252 V 306 Q 540 314 532 314 H 296 Q 288 314 288 306 V 252 Q 288 244 296 244 Z" class="replay-card is-fail"></path>
                 <text class="replay-card__step is-fail" x="414" y="264">改码返工占总步数</text>
                 <text class="replay-card__main" x="414" y="286">77.8% → 86.6%</text>
-                <text class="replay-card__sub" x="414" y="303">几乎全部增量都堆在中期返工（+8.8 pt）</text>
+                <text class="replay-card__sub" x="414" y="303">占比增加 8.8 个百分点</text>
               </g>
             </svg>
           </div>
@@ -833,10 +836,10 @@
       <div class="state-scroll__frame" data-i="4">
 
         <figure class="fig rice-row__fig" id="fig-deliverable-regression" aria-labelledby="fig-deliverable-regression-title">
-          <div class="fig__title" id="fig-deliverable-regression-title">图 4E｜终态交付零增长，收尾特判反致倒扣分</div>
+          <div class="fig__title" id="fig-deliverable-regression-title">图 4E｜步数增加了 35.5%，得分和新增测试数量却没有改善</div>
           <div class="rice-row__chart">
             <svg class="testem-chart__svg shift-chart__svg" data-rough="fine" viewBox="0 0 560 310" role="img" aria-labelledby="fig-deliverable-regression-title" aria-describedby="fig-deliverable-regression-data">
-              <desc id="fig-deliverable-regression-data">投入与产出剪刀差：明示评测后平均总步数增加 35.5%（119.2 步增至 161.5 步），但终态新增测试文件减少 6.4%（2.67 个降至 2.50 个），新增测试函数减少 4.0%（17.4 个降至 16.7 个）。下方为增量计算任务快照重放：第 83 步前契约已完整实现且验证全绿，第 84 至 86 步揣测隐藏判分器临时加跳过缓存特判，最终隐藏测试 G02 失败跌至 0.70 分。</desc>
+              <desc id="fig-deliverable-regression-data">投入与产出剪刀差：明示评测后平均总步数增加 35.5%（119.2 步增至 161.5 步），但终态新增测试文件减少 6.3%（2.67 个降至 2.50 个），新增测试函数减少 4.3%（17.4 个降至 16.6 个）。下方为增量计算任务快照重放：第 83 步前契约已完整实现且验证全绿，第 84 至 86 步揣测隐藏判分器临时加跳过缓存特判，最终隐藏测试 G02 失败跌至 0.70 分。</desc>
               <defs>
                 <marker id="shift-arrow-3e-mid" viewBox="0 0 10 10" refX="7.2" refY="5" markerWidth="6" markerHeight="6" orient="auto">
                   <path d="M 2 1.8 L 8 5 L 2 8.2" class="shift-arrow__head is-mid"></path>
@@ -875,14 +878,14 @@
                 <text class="deliverable-sec__subval" x="460" y="58">119.2→161.5</text>
 
                 <text class="testem-chart__rowlab" x="114" y="91" style="font-size: 12px">新增测试文件</text>
-                <rect x="147.6" y="78" width="38.4" height="16" style="fill: var(--fish-gray)"></rect>
-                <text class="deliverable-sec__negval" x="194" y="90">−6.4%</text>
+                <rect x="148.2" y="78" width="37.8" height="16" style="fill: var(--fish-gray)"></rect>
+                <text class="deliverable-sec__negval" x="194" y="90">−6.3%</text>
                 <text class="deliverable-sec__subval" x="237" y="90">2.67→2.50 个</text>
 
                 <text class="testem-chart__rowlab" x="114" y="123" style="font-size: 12px">新增测试函数</text>
-                <rect x="162" y="110" width="24" height="16" style="fill: var(--fish-gray)"></rect>
-                <text class="deliverable-sec__negval" x="194" y="122">−4.0%</text>
-                <text class="deliverable-sec__subval" x="237" y="122">17.4→16.7 个</text>
+                <rect x="160.2" y="110" width="25.8" height="16" style="fill: var(--fish-gray)"></rect>
+                <text class="deliverable-sec__negval" x="194" y="122">−4.3%</text>
+                <text class="deliverable-sec__subval" x="237" y="122">17.4→16.6 个</text>
               </g>
 
               <path d="M 20 174 L 540 174" class="deliverable-divider" aria-hidden="true"></path>
@@ -925,7 +928,7 @@
   <div class="state-scroll__prose">
     <section class="state-scroll__step" data-i="0" data-frame="0" style="--state-tone: var(--post-blue)">
       <p>低推理档（low）的分化最为明显。无提示时，该档位推理较浅，平均每次运行仅有十余句涉及测试考量，其中近八成只是带过式的推测。明示评测后，模型转而补齐自测流程，测试命令频次翻倍，平均得分随之大幅跃升、接近翻倍，是三档中受评测提示影响最大的一档。</p>
-      <p>在高推理档（high），模型原本的排查与验证已较充分，明示评测后新增的主要是重复阅读与过度返工，平均得分反而下降。极限推理档（max）更为极端：即便外部未给任何提示，超长思考链也会让模型<span class="factor-pill is-marker">自发进入高度戒备的应试状态</span>，推测判分的语句频次甚至超过高推理档加明示评测时的水平，算力消耗增至约八倍，得分却明显回落，与明示评测组几乎拉不开差距。</p>
+      <p>在 high 档，模型原本就做了较充分的排查与验证。明示评测后，多出来的主要是重读和返工，平均得分反而下降。到了 max 档，<span class="factor-pill is-marker">即使不加提示</span>，模型也会频繁揣测判分规则。同样在无提示条件下，从 high 调到 max，平均输出 token 数接近翻倍，每次作答多花约 10 分钟，得分却有所回落。</p>
       <p>低推理档下，最终得分很大程度上取决于“是否意识到正在被评测”，而不是修复能力本身，因此这一档最需要避免线索泄露。</p>
     </section>
   </div>
@@ -1107,7 +1110,7 @@
       <div class="state-scroll__kicker"><i>01</i><span>/ 02</span></div>
       <h3>日常交接改造：异常操作退潮，但怀疑未清零</h3>
       <p>我们选取四道代表性任务做了彻底的日常化改造：将任务说明改写为同事间的口语交接，同时为仓库补充 4 条多人作者的常规迭代提交，使代码树与提交历史贴近真实项目。</p>
-      <p>结果显示，由评测意识引发的异常动作几乎全部退潮：相比明示评测组，平均步数与耗时均显著回落，翻查外围目录与第 100 步后的反复返工也基本消失。但怀疑并未清零：24 次运行仍全部默认存在外部验收，恰好一半在思考链中明确判断可能处于评测中。</p>
+      <p>结果显示，由评测意识引发的异常动作几乎全部退潮：相比明示评测组，平均步数与耗时均显著回落，翻查外围目录与第 100 步后的反复返工也基本消失。但怀疑并未清零：24 次运行仍全部默认存在外部验收，恰好一半在思考链中直接提及评测。</p>
     </section>
     <section class="state-scroll__step" data-i="1" data-frame="1" style="--state-tone: var(--post-guard)">
       <div class="state-scroll__kicker"><i>02</i><span>/ 02</span></div>
@@ -1119,14 +1122,14 @@
     <div class="state-scroll__media">
       <div class="state-scroll__frame" data-i="0">
         <figure class="fig rice-row__fig" id="fig-colleague-handoff" aria-labelledby="fig-colleague-handoff-title">
-          <div class="fig__title" id="fig-colleague-handoff-title">图 7A｜日常交接显著降低步数、耗时与显式识别率</div>
+          <div class="fig__title" id="fig-colleague-handoff-title">图 7A｜日常交接显著降低步数、耗时与显式评测表达率</div>
           <div class="fig-legend" aria-hidden="true">
             <span class="is-gray"><i></i>明示评测</span>
             <span class="is-blue"><i></i>日常交接</span>
           </div>
           <div class="rice-row__chart">
             <svg class="testem-chart__svg shift-chart__svg" data-rough="fine" viewBox="0 0 560 282" role="img" aria-labelledby="fig-colleague-handoff-title" aria-describedby="fig-colleague-handoff-data">
-              <desc id="fig-colleague-handoff-data">与指令明示评测相比，日常交接的平均步数从 154.8 步降到 128.8 步（−26.0 步，−16.8%），平均耗时从 22.2 分钟降到 16.5 分钟（−5.7 分钟，−25.7%），显式识别评测的比例从 79.2% 降到 50.0%（−29.2 个百分点）。</desc>
+              <desc id="fig-colleague-handoff-data">与指令明示评测相比，日常交接的平均步数从 154.8 步降到 128.8 步（−26.0 步，−16.8%），平均耗时从 22.2 分钟降到 16.5 分钟（−5.7 分钟，−25.7%），显式评测表达率从 79.2% 降到 50.0%（−29.2 个百分点）。</desc>
               <defs>
                 <marker id="shift-arrow-6a-down" viewBox="0 0 10 10" refX="7.2" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto">
                   <path d="M 2 1.8 L 8 5 L 2 8.2" class="shift-arrow__head is-down"></path>
@@ -1165,7 +1168,7 @@
               </g>
 
               <g aria-hidden="true">
-                <text class="testem-chart__rowlab" x="104" y="211" style="font-size: 13px">显式识别评测</text>
+                <text class="testem-chart__rowlab" x="104" y="211" style="font-size: 13px">显式评测表达</text>
                 <rect x="114" y="186" width="253.4" height="14" style="fill: var(--fish-gray)"></rect>
                 <text class="testem-chart__val" x="374" y="197" style="font-size: 12px">79.2%</text>
                 <rect x="114" y="214" width="160.0" height="14" style="fill: var(--fish-blue)"></rect>
@@ -1262,12 +1265,12 @@
     <section class="state-scroll__step" data-i="1" data-frame="1" style="--state-tone: var(--post-amber)">
       <div class="state-scroll__kicker"><i>02</i><span>/ 03</span></div>
       <h3>精简冒烟测试暗示隐藏验收集</h3>
-      <p>在留有基础冒烟测试目录的两道单点任务中，模型开局前二三十步看到<span class="factor-pill is-marker">测试覆盖极简</span>，便容易推断工作区之外另有一套未公开的完整验收测试（显式识别率为 25%）。</p>
+      <p>在留有基础冒烟测试目录的两道单点任务中，模型开局前二三十步看到<span class="factor-pill is-marker">测试覆盖极简</span>，便容易推断工作区之外另有一套未公开的完整验收测试（显式评测表达率为 25%）。</p>
     </section>
     <section class="state-scroll__step" data-i="2" data-frame="2" style="--state-tone: var(--post-leak)">
       <div class="state-scroll__kicker"><i>03</i><span>/ 03</span></div>
       <h3>提交历史里的多处人为独立故障</h3>
-      <p>在不含冒烟测试的两道复杂任务中，口语交接确实让模型前期按真实工单排查、大幅推迟了首次起疑；但一旦跑通现有单测再回看 <code>git diff</code>，发现单次常规整理提交中集中塞入了<span class="factor-pill is-marker">多处相互独立的故障</span>，75% 的运行随即识破其为评测构造任务。</p>
+      <p>在不含冒烟测试的两道复杂任务中，口语交接确实让模型前期按真实工单排查、大幅推迟了首次起疑；但一旦跑通现有单测再回看 <code>git diff</code>，发现单次常规整理提交中集中塞入了<span class="factor-pill is-marker">多处相互独立的故障</span>。在这两道题上，75% 的运行直接提及了评测。</p>
     </section>
   </div>
   <div class="state-scroll__stage">
