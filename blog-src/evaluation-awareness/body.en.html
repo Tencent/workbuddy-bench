@@ -1261,21 +1261,9 @@
   <div class="section-takeaway__marks section-takeaway__marks--closing" aria-hidden="true"><span>”</span><span>”</span><span>”</span></div>
 </blockquote>
 
-<p>To measure independent debugging, you might restrict access to published solutions. To evaluate a coding product in a team, keep the tools, documentation search and conversations available on the job. In both cases, verify the result with independent tests.</p>
-<figure class="fig" id="fig-design-checklist" aria-labelledby="fig-design-checklist-title">
-  <div class="fig__title" id="fig-design-checklist-title">Figure 8. A review checklist for benchmark authors</div>
-  <table style="table-layout:fixed;overflow-wrap:anywhere;text-align:left">
-    <thead><tr><th scope="col" style="width:19%;white-space:normal">Order</th><th scope="col" style="width:27%;white-space:normal">Area</th><th scope="col" style="width:54%;white-space:normal">Action</th></tr></thead>
-    <tbody>
-      <tr><td style="color:var(--post-blue);font-weight:600">First</td><td><strong>Prompt</strong></td><td>Remove grading hints and hidden-test notices. Keep interface contracts, edge cases and acceptance criteria.</td></tr>
-      <tr><td style="color:var(--post-blue);font-weight:600">First</td><td><strong>Public tasks</strong></td><td>Update related logic and tests together. Check whether an old solution still passes by accident.</td></tr>
-      <tr><td style="color:var(--post-blue);font-weight:600">First</td><td><strong>Solutions</strong></td><td>For independent work, isolate credentials and restrict access to existing patches and answers.</td></tr>
-      <tr><td style="color:var(--wb-text-secondary);font-weight:600">Next</td><td><strong>History</strong></td><td>Remove signs of task construction from commit messages. Avoid bundling unrelated bugs into one commit.</td></tr>
-      <tr><td style="color:var(--wb-text-secondary);font-weight:600">Next</td><td><strong>Workspace</strong></td><td>Keep grader files and evaluation markers out of the project. Remove scoring notes from the README and retain representative tests.</td></tr>
-      <tr><td style="color:var(--wb-text-secondary);font-weight:600">Verify</td><td><strong>Exposure</strong></td><td>Check traces to see whether environment variables or log contents reached the model.</td></tr>
-      <tr><td style="color:var(--wb-text-secondary);font-weight:600">Report</td><td><strong>Effort</strong></td><td>Compare like effort levels. Report settings, scores, steps and elapsed time together.</td></tr>
-    </tbody>
-  </table>
-  <figcaption>The order reflects suggested review priorities, not measured effect sizes.</figcaption>
-</figure>
-<p>In our first post, we wanted scores to reflect a model’s ability to solve a problem rather than its luck in finding the answer. Here we also want the way it solves the problem to resemble everyday development. For each cue, ask: <span class="factor-pill is-memory">Would the model see this on a task from a colleague?</span></p>
+<p>Think back to the routing bug. A colleague might say, “Requests from the same session sometimes land on different nodes. Can you look into it?” They might include steps to reproduce the bug and explain when switching nodes is acceptable. They’d rarely tell you how many hidden tests to expect or how your patch would be scored.</p>
+<p>That grading note is the first thing we’d cut. Some of the details that sound most like exam questions, though, are worth keeping. What should the API return in an edge case? On the two complex tasks, making the request sound more conversational cost us details a colleague would have spelled out.</p>
+<p>Then we’d follow the path the model takes through the repository. Does it find grading instructions in the README? Does the commit history show a routine cleanup introducing several unrelated bugs at once? Engineers routinely look in both places. In our experiments, even conspicuous markers in environment variables and logs rarely reached the model.</p>
+<p>When adapting a public task, it helps to run the original patch against the revised tests. In a case like testem, the suite needs to catch both the outdated solution and a fix that applies the new rule too broadly. To measure independent debugging, we’d restrict access to the published solution. To see how a coding product works on a team, we’d keep the tools, documentation and conversations that developers rely on.</p>
+<p>In our first post, we wanted to know whether the model earned its score by solving the problem or by stumbling across the answer. On the routing task, one extra sentence nearly doubled the number of steps without giving the model an answer.</p>
+<p>That’s why we’d compare runs at the same reasoning effort and look beyond scores to the time spent and the extra work involved. When a model keeps checking its code against an imagined grader, <span class="factor-pill is-memory">would it do the same for a colleague?</span></p>

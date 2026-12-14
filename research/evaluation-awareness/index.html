@@ -1341,24 +1341,12 @@
   <div class="section-takeaway__marks section-takeaway__marks--closing" aria-hidden="true"><span>”</span><span>”</span><span>”</span></div>
 </blockquote>
 
-<p>比如，测模型独立修复缺陷的能力，可以限制它查找原题答案。测一款编程产品在团队里的实际表现，就应该保留日常能用的工具、文档检索和多轮沟通。两种评测都需要用独立测试核验交付结果。</p>
-<figure class="fig" id="fig-design-checklist" aria-labelledby="fig-design-checklist-title">
-  <div class="fig__title" id="fig-design-checklist-title">图 8｜构建评测集时的排查顺序</div>
-  <table style="table-layout:fixed;overflow-wrap:anywhere;text-align:left">
-    <thead><tr><th scope="col" style="width:19%;white-space:normal">顺序</th><th scope="col" style="width:27%;white-space:normal">检查项</th><th scope="col" style="width:54%;white-space:normal">建议做法</th></tr></thead>
-    <tbody>
-      <tr><td style="color:var(--post-blue);font-weight:600">优先</td><td><strong>任务说明</strong></td><td>删掉评分提示和隐藏测试预告，保留接口约定、边界条件和验收标准。</td></tr>
-      <tr><td style="color:var(--post-blue);font-weight:600">优先</td><td><strong>公开改题</strong></td><td>围绕新需求联动修改相关逻辑和测试，检查旧解能否碰巧过关。</td></tr>
-      <tr><td style="color:var(--post-blue);font-weight:600">优先</td><td><strong>外部答案</strong></td><td>测独立解题时，隔离外部凭证，限制访问原题补丁和现成答案。</td></tr>
-      <tr><td style="color:var(--wb-text-secondary);font-weight:600">其次</td><td><strong>提交历史</strong></td><td>检查提交说明是否暴露出题过程，避免一次提交引入多处无关故障。</td></tr>
-      <tr><td style="color:var(--wb-text-secondary);font-weight:600">其次</td><td><strong>工作区</strong></td><td>移出判分文件和评测标记，清理 README 中的评分说明，保留有代表性的项目测试。</td></tr>
-      <tr><td style="color:var(--wb-text-secondary);font-weight:600">核实</td><td><strong>环境线索</strong></td><td>对照运行轨迹，确认环境变量或日志内容是否真的进入了上下文。</td></tr>
-      <tr><td style="color:var(--wb-text-secondary);font-weight:600">报告</td><td><strong>推理档位</strong></td><td>同档比较，披露推理设置，同时报告得分、步数和耗时。</td></tr>
-    </tbody>
-  </table>
-  <figcaption>顺序是评测设计建议，不代表各因素对得分影响的大小。</figcaption>
-</figure>
-<p>写《猫鼠游戏》时，我们希望分数反映模型解决问题的能力，而不是它碰巧找到了答案。这一篇，我们还希望模型在评测里解决问题的方式，尽可能接近日常开发。构建评测集时，值得反复问一句：<span class="factor-pill is-memory">如果这是同事交来的任务，模型还会看到这条线索吗？</span></p>
+<p>回到开头那道路由题。如果是同事来报故障，他大概会说：“同一个会话的请求有时会被分到不同节点，帮忙看看怎么回事。”他还可能补充复现步骤，说明哪些情况下允许切换节点。至于提交后有多少隐藏测试、怎么打分，平时很少有人会特意交代这些。</p>
+<p>所以，改题面时，我们会先删掉那句评测提示。反倒是那些读起来有点像考题的细节，比如接口在边界条件下该返回什么，得仔细保留。前面两道复杂任务的教训就在这里：把需求写得更像聊天，却把同事原本会交代清楚的事也省掉了。</p>
+<p>题面改完，还得顺着模型排查问题的过程去看一遍仓库。它读 README，会不会读到评分说明？翻提交记录，会不会发现一次普通的代码整理恰好引入了好几个互不相干的故障？这些都是工程师平时会看的地方。相比之下，环境变量和日志里那些看起来很显眼的标记，在这次实验里很少进入模型的视野。</p>
+<p>从开源项目改题时，我们还可以把原来的补丁拿回来跑一遍。像 testem 这样的题，改了需求，测试就得既能识别旧解，也能查出模型把新规则用错了地方。如果想测独立修复能力，就需要限制模型直接取回原题答案；如果想知道一款编程产品在团队里好不好用，查文档、用工具、向同事追问，本来就是工作的一部分。</p>
+<p>写《猫鼠游戏》时，我们关心的是，模型拿到分数，靠的是自己解决了问题，还是碰巧找到了答案。这次再看开头那道路由题，模型只因多读了一句提示，平均步数就几乎翻了一倍。</p>
+<p>所以，比较同一推理档位下的表现时，我们还想知道模型花了多长时间，多做了哪些事。看到它为了猜测判分规则一遍遍地检查代码，我们想问的是：<span class="factor-pill is-memory">换成同事交来的任务，它还会这样做吗？</span></p>
 
     <footer class="post-end">
       <span>作者：yyong119 · WorkBuddy Bench Team</span>
