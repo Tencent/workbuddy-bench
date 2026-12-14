@@ -15,5 +15,9 @@
   "authors": [
     "yyong119"
   ],
-  "inline_toc": false
+  "inline_toc": false,
+  "en": {
+    "title": "The Imaginary Grader: What Gives a Coding Benchmark Away?",
+    "summary": "Across five public benchmarks and 546 controlled runs, we traced how coding agents spot an evaluation and when that suspicion changes their scores, step counts and compute costs."
+  }
 }

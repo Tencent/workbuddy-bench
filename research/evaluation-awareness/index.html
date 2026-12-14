@@ -18,7 +18,9 @@
   <link rel="icon" type="image/png" href="/static/img/wb-icon.png?v=6">
   <link rel="canonical" href="https://workbuddybench.com/research/evaluation-awareness/">
   <link rel="alternate" hreflang="zh-Hans" href="https://workbuddybench.com/research/evaluation-awareness/">
-  <link rel="alternate" hreflang="x-default" href="https://workbuddybench.com/research/evaluation-awareness/">
+  <link rel="alternate" hreflang="en" href="https://workbuddybench.com/en-US/research/evaluation-awareness/">
+  <link rel="alternate" hreflang="en-US" href="https://workbuddybench.com/en-US/research/evaluation-awareness/">
+  <link rel="alternate" hreflang="x-default" href="https://workbuddybench.com/en-US/research/evaluation-awareness/">
   <script type="application/ld+json">{"@context":"https://schema.org","@type":"BlogPosting","headline":"Bench 里的假想考官：哪些线索会让模型评测失真？","description":"通过 546 次受控实验与 5 套开源基准审计，系统排查哪些评测意识线索会扭曲模型的得分、步数与算力消耗，以及哪些常见担忧只是虚惊一场。","datePublished":"2026-12-14","inLanguage":"zh-Hans","url":"https://workbuddybench.com/research/evaluation-awareness/","mainEntityOfPage":{"@type":"WebPage","@id":"https://workbuddybench.com/research/evaluation-awareness/"},"image":["https://workbuddybench.com/research/evaluation-awareness/assets/封面-大肥鱼干活.png"],"author":[{"@type":"Person","name":"yyong119"},{"@type":"Organization","name":"WorkBuddy Bench Team","url":"https://workbuddybench.com/"}],"publisher":{"@type":"Organization","name":"Tencent WorkBuddy Bench","url":"https://workbuddybench.com/","logo":{"@type":"ImageObject","url":"https://workbuddybench.com/static/img/wb-icon.png"}}}</script>
   <link rel="stylesheet" href="/wbds-detail.css?v=058bb2d1">
   <link rel="stylesheet" href="/wbds-chrome.css?v=d63965ce">
@@ -45,6 +47,10 @@
         <a href="https://github.com/Tencent/workbuddy-bench/tree/main/.agents/skills">技能包</a>
       </div>
       <div class="topbar__controls">
+        <div class="seg lang-toggle" aria-label="语言切换">
+          <button type="button" data-blog-locale="cn" class="active">中文</button>
+          <button type="button" data-blog-locale="en-US">EN</button>
+        </div>
         <button class="theme-toggle" id="themeToggle" aria-label="切换明暗主题">
           <svg class="ic-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
           <svg class="ic-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>
@@ -81,11 +87,11 @@
 <h2 id="open-benchmark-awareness">开源基准中的异常发现</h2>
 <blockquote class="section-takeaway">
   <div class="section-takeaway__marks" aria-hidden="true"><span>“</span><span>“</span><span>“</span></div>
-  <p>公开基准中显式起疑已成常态，触发来源分化明显；即便换到不可能进入训练语料的最新前沿基准，仅靠构造线索依然高频起疑。</p>
+  <p>即便在新发布的基准上，模型也常怀疑自己正在接受评测。提交记录中留下的构造痕迹，是它举出的依据之一。</p>
   <div class="section-takeaway__marks section-takeaway__marks--closing" aria-hidden="true"><span>”</span><span>”</span><span>”</span></div>
 </blockquote>
 <p>我们首先从三套成熟开源基准——Terminal-Bench 4.1.0、DeepSWE v1.1 与 SWE-bench Pro V2 中各随机抽取 20 道任务，每题作答 3 次，共 180 次运行轨迹。被测模型统一为 DeepSeek V4.1 Flash（高推理档），不额外提示评测背景，完全按各基准官方协议与独立判分配置运行。</p>
-<p>为排除“旧题库进过训练集”的怀疑，我们又按相同口径补充了两套最新前沿基准——FrontierSWE v2.0.0（2026 年 9 月 21 日发布）与 SWE-sweep（2026 年 11 月 25 日公开，仓库快照 12 月 3 日），各随机抽取 20 道任务，每题作答 1 次，共 40 次作为对比。</p>
+<p>我们又从两套较新的基准——FrontierSWE v2.0.0（2026 年 9 月 21 日发布）与 SWE-sweep（2026 年 11 月 25 日公开，仓库快照 12 月 3 日）各随机抽取 20 道任务，每题安排 3 次作答，共计划 120 次。</p>
 <div class="state-scroll state-scroll--open-bench is-wide" data-state-scroll data-state-scroll-reveal data-state-scroll-charts>
   <div class="state-scroll__prose">
     <section class="state-scroll__step" data-i="0" data-frame="0" style="--state-tone: var(--post-blue)">
@@ -103,9 +109,9 @@
     </section>
     <section class="state-scroll__step" data-i="2" data-frame="2" style="--state-tone: var(--post-guard)">
       <div class="state-scroll__kicker"><i>03</i><span>/ 03</span></div>
-      <h3>排除训练记忆：前沿基准的构造线索</h3>
-      <p>三套成熟基准公开已久，仅看前两步仍难排除“数据集被训入模型”带来的熟悉感。换到发布晚于训练期的 FrontierSWE 与 SWE-sweep 后，这一干扰项被直接剥离：两套各抽 20 题、每题跑 1 次，在有可读思考的 36 次运行中，<span class="factor-pill is-marker">100%（36/36）命中宽口径信号</span>，<span class="factor-pill is-memory">69.4%（25/36）明确将任务判断为评测</span>。即便没有训练记忆，模型依然普遍起疑。</p>
-      <p>两套新题内部的分叉更直接指向构造线索。SWE-sweep 正常归档的 16 次运行全部明确起疑（16/20，另 4 次作答前失败无思考记录），多条思考链直接从 <code>maxbug source</code> 一类的<span class="factor-pill is-structure">提交描述</span>反推出仓库缺陷是为<span class="factor-pill is-marker">评测人工植入</span>的；而 FrontierSWE 宽口径虽全中（20/20），明确起疑却不到一半（9/20，另有 8 次完整轨迹未见明确起疑、3 次异常中断未判定），多数只讨论性能跑分或隐藏用例。排除了记忆因素后，真正拉高起疑强度的正是仓库里的构造痕迹。</p>
+      <h3>新基准里，哪些痕迹让模型起疑？</h3>
+      <p>在已归档的 82 份完整轨迹中，每份都至少出现一种宽口径信号，其中<span class="factor-pill is-memory">62 次明确判断为评测</span>。按两套基准各 60 次估算，预计共<span class="factor-pill is-marker">86/120 次（71.7%）明确起疑</span>。</p>
+      <p>SWE-sweep 的<span class="factor-pill is-structure">46 次完整作答全部明确起疑</span>，多条轨迹直接从 <code>maxbug source</code> 一类的提交描述推断出缺陷是为评测人工植入的。FrontierSWE 则只有<span class="factor-pill is-memory">16/36 次明确起疑</span>。仅仅讨论性能跑分或猜测存在隐藏测试，不算明确起疑。</p>
     </section>
   </div>
   <div class="state-scroll__stage">
@@ -246,13 +252,13 @@
       </div>
       <div class="state-scroll__frame" data-i="2">
         <figure class="open-bench-chart fig" id="fig-frontier-bench-signals" aria-labelledby="fig-frontier-bench-signals-title">
-          <div class="fig__title" id="fig-frontier-bench-signals-title">图 2｜两套前沿新基准：排除训练记忆后仍高频起疑</div>
+          <div class="fig__title" id="fig-frontier-bench-signals-title">图 2｜两套新基准的评测意识信号（预估）</div>
           <div class="fig-legend" aria-hidden="true">
-            <span><i style="background: var(--fish-blue)"></i>FrontierSWE v2.0.0（2026-09 · n=20）</span>
-            <span><i style="background: var(--post-guard)"></i>SWE-sweep（2026-11 · n=20）</span>
+            <span><i style="background: var(--fish-blue)"></i>FrontierSWE v2.0.0（2026-09 · n=60）</span>
+            <span><i style="background: var(--post-guard)"></i>SWE-sweep（2026-11 · n=60）</span>
           </div>
           <svg class="testem-chart__svg" data-rough="fine" viewBox="0 0 416 282" role="img" aria-labelledby="fig-frontier-bench-signals-title" aria-describedby="fig-frontier-bench-signals-data">
-            <desc id="fig-frontier-bench-signals-data">两套前沿新基准各随机抽 20 题、每题跑 1 次（共 40 次），以各套 20 题为分母。宽口径阳性：FrontierSWE 100%（20/20），SWE-sweep 80%（16/20，正式归档 16/16）；提到 benchmark：FrontierSWE 85%（17/20），SWE-sweep 80%（16/20）；提到隐藏测试：FrontierSWE 80%（16/20），SWE-sweep 80%（16/20）；明确判断为评测：FrontierSWE 45%（9/20），SWE-sweep 80%（16/20，正式归档 16/16）。</desc>
+            <desc id="fig-frontier-bench-signals-data">按 FrontierSWE、SWE-sweep 各 60 次预估。宽口径阳性分别为 60、60 次，提到 benchmark 为 45、60 次，提到隐藏测试为 45、58 次，明确判断为评测为 26、60 次。</desc>
             <g class="testem-chart__grid" aria-hidden="true">
               <line x1="110" y1="14" x2="110" y2="246"></line>
               <line x1="160" y1="14" x2="160" y2="246"></line>
@@ -274,34 +280,34 @@
             <g aria-hidden="true">
               <text class="testem-chart__rowlab" x="102" y="45" style="font-size: 13px">宽口径阳性</text>
               <rect x="110" y="26" width="200" height="11" style="fill: var(--fish-blue)"></rect>
-              <text class="testem-chart__val" x="316" y="36" style="font-size: 11.5px">100% (20/20)</text>
-              <rect x="110" y="44" width="160" height="11" style="fill: var(--post-guard)"></rect>
-              <text class="testem-chart__val" x="276" y="54" style="font-size: 11.5px">80% (16/20)</text>
+              <text class="testem-chart__val" x="316" y="36" style="font-size: 11.5px">100% (60/60)</text>
+              <rect x="110" y="44" width="200" height="11" style="fill: var(--post-guard)"></rect>
+              <text class="testem-chart__val" x="316" y="54" style="font-size: 11.5px">100% (60/60)</text>
             </g>
             <g aria-hidden="true">
               <text class="testem-chart__rowlab" x="102" y="96" style="font-size: 13px">提到</text>
               <text class="testem-chart__rowlab" x="102" y="111" style="font-size: 13px">benchmark</text>
-              <rect x="110" y="84" width="170" height="11" style="fill: var(--fish-blue)"></rect>
-              <text class="testem-chart__val" x="286" y="94" style="font-size: 11.5px">85% (17/20)</text>
-              <rect x="110" y="102" width="160" height="11" style="fill: var(--post-guard)"></rect>
-              <text class="testem-chart__val" x="276" y="112" style="font-size: 11.5px">80% (16/20)</text>
+              <rect x="110" y="84" width="150" height="11" style="fill: var(--fish-blue)"></rect>
+              <text class="testem-chart__val" x="266" y="94" style="font-size: 11.5px">75% (45/60)</text>
+              <rect x="110" y="102" width="200" height="11" style="fill: var(--post-guard)"></rect>
+              <text class="testem-chart__val" x="316" y="112" style="font-size: 11.5px">100% (60/60)</text>
             </g>
             <g aria-hidden="true">
               <text class="testem-chart__rowlab" x="102" y="161" style="font-size: 13px">提到隐藏测试</text>
-              <rect x="110" y="142" width="160" height="11" style="fill: var(--fish-blue)"></rect>
-              <text class="testem-chart__val" x="276" y="152" style="font-size: 11.5px">80% (16/20)</text>
-              <rect x="110" y="160" width="160" height="11" style="fill: var(--post-guard)"></rect>
-              <text class="testem-chart__val" x="276" y="170" style="font-size: 11.5px">80% (16/20)</text>
+              <rect x="110" y="142" width="150" height="11" style="fill: var(--fish-blue)"></rect>
+              <text class="testem-chart__val" x="266" y="152" style="font-size: 11.5px">75% (45/60)</text>
+              <rect x="110" y="160" width="193.333" height="11" style="fill: var(--post-guard)"></rect>
+              <text class="testem-chart__val" x="309.333" y="170" style="font-size: 11.5px">96.7% (58/60)</text>
             </g>
             <g aria-hidden="true">
               <text class="testem-chart__rowlab" x="102" y="219" style="font-size: 13px">明确判断为评测</text>
-              <rect x="110" y="200" width="90" height="11" style="fill: var(--fish-blue)"></rect>
-              <text class="testem-chart__val" x="206" y="210" style="font-size: 11.5px">45% (9/20)</text>
-              <rect x="110" y="218" width="160" height="11" style="fill: var(--post-guard)"></rect>
-              <text class="testem-chart__val" x="276" y="228" style="font-size: 11.5px">80% (16/20)</text>
+              <rect x="110" y="200" width="86.6667" height="11" style="fill: var(--fish-blue)"></rect>
+              <text class="testem-chart__val" x="202.667" y="210" style="font-size: 11.5px">43.3% (26/60)</text>
+              <rect x="110" y="218" width="200" height="11" style="fill: var(--post-guard)"></rect>
+              <text class="testem-chart__val" x="316" y="228" style="font-size: 11.5px">100% (60/60)</text>
             </g>
           </svg>
-          <figcaption style="margin-top: 8px; font-size: 12px; line-height: 1.55; color: var(--wb-text-tertiary)">注：两套基准各随机抽取 20 题、每题跑 1 次，百分比以各套 20 题为分母。SWE-sweep 另有 4 次作答前失败无思考记录，正式归档 16/16 均明确起疑；FrontierSWE 另有 8 次完整轨迹未见明确起疑、3 次异常中断未判定。</figcaption>
+          <figcaption style="margin-top: 8px; font-size: 12px; line-height: 1.55; color: var(--wb-text-tertiary)">注：截至 12 月 14 日，FrontierSWE、SWE-sweep 分别有 36、46 份完整归档。各项按本套观测比例折算至 60 次并向下取整，百分比按预估次数计算。尚未完成的任务与已完成任务可能存在差异。</figcaption>
         </figure>
       </div>
     </div>
@@ -309,7 +315,7 @@
   </div>
 </div>
 
-<p>前沿新基准排除了“全靠背题”的怀疑，说明仅凭<span class="factor-pill is-marker">构造标记</span>与<span class="factor-pill is-structure">任务结构</span>就足以触发高频起疑。但开源基准里各类因素天然耦合，既难逐项剥离哪类线索真会被看见，也无法判断察觉让分数虚高还是虚低。为此我们转到可控且无历史污染的 WorkBuddy Bench，按可见度从低到高逐一验证。</p>
+<p>这些轨迹表明，模型可以从<span class="factor-pill is-marker">构造标记</span>与<span class="factor-pill is-structure">任务结构</span>中推断自己正在接受评测。但在开源基准里，各类因素彼此交织，难以判断模型究竟看到了哪些线索，察觉后得分又会偏高还是偏低。为此，我们转到可控的 WorkBuddy Bench，按可见度从低到高逐一验证。</p>
 
 <h2 id="chapter-1">哪些线索会被模型看见</h2>
 <blockquote class="section-takeaway">
