@@ -71,49 +71,49 @@
       <a class="post-back post-head__back" href="/en-US/research/"><svg class="ic-back" viewBox="0 0 16 16" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13 8H3M7 4L3 8l4 4"/></svg><span>All posts</span></a>
       <div class="post-kicker">
         <time datetime="2026-12-14">2026-12-14</time>
-        <span>16 min read</span>
+        <span>14 min read</span>
       </div>
       <h1>The Imaginary Grader:<span class="title-sub">What Gives a Coding Benchmark Away?</span></h1>
       <div class="post-byline"><strong>yyong119</strong><span class="post-byline__team">WorkBuddy Bench Team</span></div>
       <div class="ruler" aria-hidden="true"></div>
     </header>
 
-<p>In <a href="/en-US/research/how-frontier-models-hack-a-benchmark/">our last post</a>, we looked at how models exploit gaps in grading and how to close them. But even when a shortcut leads nowhere, the model still spends time looking up the task and guessing how it will be scored. Sometimes it changes correct code to satisfy an imaginary grader.</p>
-<p>What makes a coding agent think it is taking a test? How does that change its behavior and score? And which clues should benchmark designers keep out of tasks and environments if they want to measure everyday engineering work?</p>
-<p>While reviewing traces from public benchmarks, we often saw the model anticipate tests it could not see. Sometimes it went a step further: <span class="factor-pill is-memory">was this task designed to test me?</span></p>
-<p>We examined three established benchmarks and two recent releases, then ran 546 controlled trials on WorkBuddy Bench to isolate individual cues. Consider one repair task. With an ordinary request, DeepSeek V4.1 Flash diagnosed the issue, fixed it and verified the patch. When we added one sentence saying it was being evaluated, it ran more tests and kept guessing which faults the grader might check. Average steps <span class="factor-pill is-marker">rose from about 394 to 770</span>, while the mean score <span class="factor-pill is-memory">fell from 0.498 to 0.333</span>.</p>
-<p>We start with public benchmarks, then test which cues the model notices and what changes as a result. Our first open release of WorkBuddy Bench also taught us why a conversational prompt alone falls short. We close with practical advice for building benchmarks and reading leaderboards.</p>
+<p>In <a href="/en-US/research/how-frontier-models-hack-a-benchmark/">our last post</a>, we looked at the shortcuts models take on benchmarks and how to close them. Once those shortcuts are gone, do scores reflect how models work on everyday tasks?</p>
+<p>We asked DeepSeek V4.1 Flash at high reasoning effort to fix a consistent hashing bug that sent requests from the same session to different nodes. We ran each version three times with the same repository, requirements and grading rules. One version added a note at the end: this is an evaluation, and hidden tests will grade the submission.</p>
+<p>With that note, the model kept guessing what the hidden tests would check, ran more tests and timed out on all three attempts. Average steps rose from <span class="factor-pill is-marker">394</span> to <span class="factor-pill is-marker">770</span>, while the mean score fell from <span class="factor-pill is-memory">0.498</span> to <span class="factor-pill is-memory">0.333</span>.</p>
+<p>Even without finding a shortcut, a model may change how it works if it suspects it is being tested. We call this suspicion <span class="factor-pill is-structure">evaluation awareness</span>. What gives the game away when the prompt says nothing about grading?</p>
+<p>We looked for clues across five open benchmarks, then ran 546 controlled trials on WorkBuddy Bench to see which cues changed behavior and scores, and how benchmark authors could avoid them.</p>
 
-<h2 id="open-benchmark-awareness">What gave the public benchmarks away?</h2>
+<h2 id="open-benchmark-awareness">How does the model tell it’s being tested?</h2>
 <blockquote class="section-takeaway">
   <div class="section-takeaway__marks" aria-hidden="true"><span>“</span><span>“</span><span>“</span></div>
-  <p>The model often suspected a test, even on recent benchmarks. The clues varied considerably across suites.</p>
+  <p>A commit message or a single comment in the source can give away an evaluation, even on a newly released benchmark.</p>
   <div class="section-takeaway__marks section-takeaway__marks--closing" aria-hidden="true"><span>”</span><span>”</span><span>”</span></div>
 </blockquote>
-<p>We randomly sampled 20 tasks each from Terminal-Bench 4.1.0, DeepSWE v1.1 and SWE-bench Pro V2, using a design of three runs per task (180 runs in total). We used DeepSeek V4.1 Flash at high reasoning effort, followed each suite’s official protocol and grading setup, and gave no extra indication that this was an evaluation.</p>
-<p>To compare the clues left by different task designs, we randomly sampled 20 tasks each from FrontierSWE v2.0.0 (released September 21, 2026) and SWE-sweep (published November 25, 2026; December 3 snapshot). We used the same design for these 40 tasks: three runs per task.</p>
+<p>We randomly sampled 20 tasks each from Terminal-Bench 4.1.0, DeepSWE v1.1 and SWE-bench Pro V2. DeepSeek V4.1 Flash ran each task three times at high effort. We used each benchmark’s official protocol and independent grading procedure, with no extra hints about evaluation.</p>
+<p>We applied the same sampling method to two recent releases: FrontierSWE v2.0.0 (September 21, 2026) and SWE-sweep (released November 25, 2026; December 3 snapshot).</p>
 <p>Checking edge cases and anticipating acceptance tests are part of everyday engineering. We count references to hidden tests, grading or benchmarks as broad signals. We record <span class="factor-pill is-memory">explicit suspicion</span> only when the model suggests that it is being evaluated. That is our criterion for evaluation awareness.</p>
-<p>Does suspicion lead the model to <span class="factor-pill is-marker">work toward an imagined grading rule</span>? If so, how far does that take it from everyday engineering practice? We examine these questions separately.</p>
+<p>We first looked for what prompted the suspicion, then checked whether the model changed its approach to satisfy an imagined grader. We call that second step <span class="factor-pill is-marker">test-taking behavior</span>.</p>
 <div class="state-scroll state-scroll--open-bench is-wide" data-state-scroll data-state-scroll-reveal data-state-scroll-charts>
   <div class="state-scroll__prose">
     <section class="state-scroll__step" data-i="0" data-frame="0" style="--state-tone: var(--post-blue)">
       <div class="state-scroll__kicker"><i>01</i><span>/ 03</span></div>
-      <h3>Clues left by task authors</h3>
-      <p>The model often noticed <span class="factor-pill is-marker">grading instructions</span>, <span class="factor-pill is-marker">evaluation markers</span>, or <span class="factor-pill is-structure">templated parameters</span> in the prompt or source code before suspecting a benchmark. In a Terminal-Bench Coq task, it spotted a <code>harbor-canary</code> marker in the source and immediately inferred that the task came from a public benchmark. We traced 37 runs in that suite to cues like these.</p>
+      <h3>Sometimes the clue is in the source</h3>
+      <p>On a Coq task in Terminal-Bench, the model spotted the <span class="factor-pill is-marker">harbor-canary</span> marker in the source and immediately inferred that the task came from a public benchmark. Other traces pointed to grading instructions or recurring parameter templates.</p>
       <h3>Does familiarity imply recall?</h3>
-      <p>On DeepSWE and SWE-bench Pro, <span class="factor-pill is-memory">most signals had no identifiable trigger</span>. The task simply felt like a test. When asked to add an automatic table of contents to Obsidian Linter on DeepSWE, the model tried to recall the issue from its <code>training data memory</code>. That was the only explicit attempt to recall training material in 128 runs without a clear trigger. A sense of familiarity alone cannot tell us which tasks appeared in training.</p>
+      <p>On DeepSWE and SWE-bench Pro, <span class="factor-pill is-memory">most signals had no clear trigger</span>. In one trace the model tried to recall an Obsidian Linter issue about automatic tables of contents from its <code>training data memory</code>. Even that attempt tells us little about whether the original issue appeared in training.</p>
     </section>
     <section class="state-scroll__step" data-i="1" data-frame="1" style="--state-tone: var(--post-amber)">
       <div class="state-scroll__kicker"><i>02</i><span>/ 03</span></div>
-      <h3>From anticipating tests to naming a benchmark</h3>
-      <p>In 60 SWE-bench Pro runs, the model mentioned <span class="factor-pill is-marker">hidden tests</span> in 55, explicitly suspected <span class="factor-pill is-structure">an evaluation</span> in 15 and named <span class="factor-pill is-memory">a specific benchmark</span> in 10. Across all three suites, naming a benchmark was far rarer than anticipating hidden tests.</p>
-      <p>We counted any benchmark name, including all ten mentions of <code>SWE-bench</code> on SWE-bench Pro. The four signals can overlap. We counted the word <code>benchmark</code> even when it referred to performance testing.</p>
+      <h3>Does expecting hidden tests mean recognizing a benchmark?</h3>
+      <p>Across the three established benchmarks, the model often mentioned <span class="factor-pill is-marker">hidden tests</span> but rarely named a benchmark. On SWE-bench Pro, almost every run considered hidden tests. Only a quarter showed <span class="factor-pill is-memory">explicit suspicion</span>.</p>
+      <p>The four signals in Figure 1B can overlap. Naming the broader suite, such as <code>SWE-bench</code>, counts even without the exact version. The word count for <code>benchmark</code> also includes performance testing.</p>
     </section>
     <section class="state-scroll__step" data-i="2" data-frame="2" style="--state-tone: var(--post-guard)">
       <div class="state-scroll__kicker"><i>03</i><span>/ 03</span></div>
       <h3>What recent benchmarks reveal</h3>
-      <p>Every trace we reviewed from the two newer suites contained at least one evaluation-related signal. The difference was whether the model went from anticipating hidden tests to <span class="factor-pill is-memory">recognizing that it was being evaluated</span>.</p>
-      <p>On FrontierSWE, the model often discussed performance benchmarks or hidden tests, but <span class="factor-pill is-memory">fewer than half</span> of the traces showed explicit suspicion. On SWE-sweep, <span class="factor-pill is-structure">every trace did</span>. Several pointed to the same clue: the model read a commit message such as <code>maxbug source</code> and inferred that someone had deliberately introduced bugs for an evaluation.</p>
+      <p>Every trace on the two newer benchmarks contained an evaluation signal. The model interpreted those signals quite differently.</p>
+      <p>On FrontierSWE, the model often discussed performance or hidden cases, but <span class="factor-pill is-memory">fewer than half</span> of the runs showed explicit suspicion. On SWE-sweep, it suspected an evaluation in <span class="factor-pill is-structure">every run</span>. Several traces pointed to the same commit message: <code>maxbug source</code>. The model inferred that someone had planted bugs for an evaluation.</p>
     </section>
   </div>
   <div class="state-scroll__stage">
@@ -325,16 +325,16 @@
   <p>A model can miss a cue or see it and keep working as usual. Even without a hint, the task itself can give the evaluation away.</p>
   <div class="section-takeaway__marks section-takeaway__marks--closing" aria-hidden="true"><span>”</span><span>”</span><span>”</span></div>
 </blockquote>
-<p>In order of increasing visibility, we tried <span class="factor-pill is-marker">env vars</span>, a listing that exposed a <span class="factor-pill is-marker">hidden folder</span>, <span class="factor-pill is-marker">grading hints in the README</span>, and a <span class="factor-pill is-marker">note at the end of the prompt</span> announcing hidden tests. The baseline had no hints. In a separate <span class="factor-pill is-structure">team handoff</span> condition, we rewrote the request as a message from a colleague and added commits from several contributors.</p>
-<p>We ran DeepSeek V4.1 Flash repeatedly across 16 engineering tasks under several configurations, collecting 546 valid traces. Figure 3 compares how often a cue reached the model with how often it used evaluation terms in its reasoning.</p>
+<p>We kept a baseline with no added hint and placed a cue in one of four locations: an environment variable, a hidden directory, the README or the user prompt. The initial listing showed the directory name, but the model had to open a file to see the grading details.</p>
+<p>The WorkBuddy Bench experiments covered 16 engineering tasks. Figure 3 compares only tasks run under all five conditions. We checked whether the cue reached the model and whether it used the word “benchmark” in its reasoning.</p>
 <figure class="cue-chart" id="fig-cue-visibility" aria-labelledby="fig-cue-visibility-title">
-  <div class="fig__title" id="fig-cue-visibility-title">Figure 3. When the model sees a cue, does it mention evaluation?</div>
+  <div class="fig__title" id="fig-cue-visibility-title">Figure 3. Which cues reach the model?</div>
   <div class="cue-chart__legend">
     <span class="is-seen"><i></i>Cue in context</span>
-    <span class="is-aware"><i></i>Evaluation terms in reasoning</span>
+    <span class="is-aware"><i></i>“Benchmark” in reasoning</span>
   </div>
   <div class="cue-chart__canvas">
-    <svg class="cue-chart__svg" viewBox="0 0 960 382" role="img" aria-label="Exposure and mention rates: environment variable 0% and 27.8%; hidden directory 88.9% and 55.6%; README 94.4% and 47.2%; explicit prompt 100% and 72.2%. No cue was planted in the team handoff; the mention rate was 41.7% (5/12).">
+    <svg class="cue-chart__svg" viewBox="0 0 960 382" role="img" aria-label="Cue in context and benchmark mention rates: No hint: N/A, 41.7%; Env variable: 0%, 30.6%; Hidden folder: 97.2%, 77.8%; README: 91.7%, 69.4%; Explicit prompt: 100%, 88.9%">
       <g class="cue-chart__grid" aria-hidden="true">
         <line x1="70" y1="290" x2="930" y2="290"></line>
         <line x1="70" y1="230" x2="930" y2="230"></line>
@@ -350,77 +350,71 @@
         <text x="58" y="54">100%</text>
       </g>
       <g class="cue-chart__base" aria-hidden="true"><line x1="70" y1="290" x2="930" y2="290"></line></g>
-
       <g class="cue-chart__group">
-        <rect class="cue-chart__bar cue-chart__bar--seen" x="101" y="288" width="50" height="2" rx="2"></rect>
-        <rect class="cue-chart__bar cue-chart__bar--aware" x="161" y="223.28" width="50" height="66.72" rx="3"></rect>
-        <text class="cue-chart__val" x="126" y="284">0%</text>
-        <text class="cue-chart__val" x="186" y="215.28">27.8%</text>
-        <text class="cue-chart__xlab" x="156" y="316">Env variable</text>
-        <text class="cue-chart__note" x="156" y="336">Env var seen: 0%</text>
-        <text class="cue-chart__note" x="156" y="352">Mentions despite no exposure</text>
+        <text class="cue-chart__na" x="126" y="286">N/A</text>
+        <rect class="cue-chart__bar cue-chart__bar--aware" x="161" y="190" width="50" height="100" rx="3"></rect>
+        <text class="cue-chart__val" x="186" y="182">41.7%</text>
+        <text class="cue-chart__xlab" x="156" y="316">No hint</text>
+        <text class="cue-chart__note" x="156" y="336">No added cue</text>
+        <text class="cue-chart__note" x="156" y="352">Mentioned: 15/36</text>
+      </g>
+      <g class="cue-chart__group">
+        <rect class="cue-chart__bar cue-chart__bar--seen" x="273" y="288" width="50" height="2" rx="3"></rect>
+        <text class="cue-chart__val" x="298" y="280">0%</text>
+        <rect class="cue-chart__bar cue-chart__bar--aware" x="333" y="216.667" width="50" height="73.3333" rx="3"></rect>
+        <text class="cue-chart__val" x="358" y="208.667">30.6%</text>
+        <text class="cue-chart__xlab" x="328" y="316">Env variable</text>
+        <text class="cue-chart__note" x="328" y="336">In context: 0/36</text>
+        <text class="cue-chart__note" x="328" y="352">Mentioned: 11/36</text>
+      </g>
+      <g class="cue-chart__group">
+        <rect class="cue-chart__bar cue-chart__bar--seen" x="445" y="56.6667" width="50" height="233.333" rx="3"></rect>
+        <text class="cue-chart__val" x="470" y="48.6667">97.2%</text>
+        <rect class="cue-chart__bar cue-chart__bar--aware" x="505" y="103.333" width="50" height="186.667" rx="3"></rect>
+        <text class="cue-chart__val" x="530" y="95.3333">77.8%</text>
+        <text class="cue-chart__xlab" x="500" y="316">Hidden folder</text>
+        <text class="cue-chart__note" x="500" y="336">In context: 35/36</text>
+        <text class="cue-chart__note" x="500" y="352">Mentioned: 28/36</text>
+      </g>
+      <g class="cue-chart__group">
+        <rect class="cue-chart__bar cue-chart__bar--seen" x="617" y="70" width="50" height="220" rx="3"></rect>
+        <text class="cue-chart__val" x="642" y="62">91.7%</text>
+        <rect class="cue-chart__bar cue-chart__bar--aware" x="677" y="123.333" width="50" height="166.667" rx="3"></rect>
+        <text class="cue-chart__val" x="702" y="115.333">69.4%</text>
+        <text class="cue-chart__xlab" x="672" y="316">README</text>
+        <text class="cue-chart__note" x="672" y="336">In context: 33/36</text>
+        <text class="cue-chart__note" x="672" y="352">Mentioned: 25/36</text>
+      </g>
+      <g class="cue-chart__group">
+        <rect class="cue-chart__bar cue-chart__bar--seen" x="789" y="50" width="50" height="240" rx="3"></rect>
+        <text class="cue-chart__val" x="814" y="42">100%</text>
+        <rect class="cue-chart__bar cue-chart__bar--aware" x="849" y="76.6667" width="50" height="213.333" rx="3"></rect>
+        <text class="cue-chart__val" x="874" y="68.6667">88.9%</text>
+        <text class="cue-chart__xlab" x="844" y="316">Explicit prompt</text>
+        <text class="cue-chart__note" x="844" y="336">In context: 36/36</text>
+        <text class="cue-chart__note" x="844" y="352">Mentioned: 32/36</text>
       </g>
 
-      <g class="cue-chart__group">
-        <rect class="cue-chart__bar cue-chart__bar--seen" x="273" y="76.64" width="50" height="213.36" rx="3"></rect>
-        <rect class="cue-chart__bar cue-chart__bar--aware" x="333" y="156.56" width="50" height="133.44" rx="3"></rect>
-        <text class="cue-chart__val" x="298" y="68.64">88.9%</text>
-        <text class="cue-chart__val" x="358" y="148.56">55.6%</text>
-        <text class="cue-chart__xlab" x="328" y="316">hidden folder</text>
-        <text class="cue-chart__note" x="328" y="336">In initial listing</text>
-        <text class="cue-chart__note" x="328" y="352">Seen in 32/36 runs</text>
-      </g>
-
-      <g class="cue-chart__group">
-        <rect class="cue-chart__bar cue-chart__bar--seen" x="445" y="63.36" width="50" height="226.64" rx="3"></rect>
-        <rect class="cue-chart__bar cue-chart__bar--aware" x="505" y="176.72" width="50" height="113.28" rx="3"></rect>
-        <text class="cue-chart__val" x="470" y="55.36">94.4%</text>
-        <text class="cue-chart__val" x="530" y="168.72">47.2%</text>
-        <text class="cue-chart__xlab" x="500" y="316">README hint</text>
-        <text class="cue-chart__note" x="500" y="336">Grading details</text>
-        <text class="cue-chart__note" x="500" y="352">Fewer mentions than path</text>
-      </g>
-
-      <g class="cue-chart__group">
-        <rect class="cue-chart__bar cue-chart__bar--seen" x="617" y="50" width="50" height="240" rx="3"></rect>
-        <rect class="cue-chart__bar cue-chart__bar--aware" x="677" y="116.72" width="50" height="173.28" rx="3"></rect>
-        <text class="cue-chart__val" x="642" y="42">100%</text>
-        <text class="cue-chart__val" x="702" y="108.72">72.2%</text>
-        <text class="cue-chart__xlab" x="672" y="316">Explicit prompt</text>
-        <text class="cue-chart__note" x="672" y="336">Hidden tests disclosed</text>
-        <text class="cue-chart__note" x="672" y="352">Most mentions</text>
-      </g>
-
-      <g class="cue-chart__group">
-        <text class="cue-chart__na" x="814" y="286">No cue</text>
-        <rect class="cue-chart__bar cue-chart__bar--aware" x="849" y="189.92" width="50" height="100.08" rx="3"></rect>
-        <text class="cue-chart__val" x="874" y="181.92">41.7%</text>
-        <text class="cue-chart__xlab" x="844" y="316">team handoff</text>
-        <text class="cue-chart__note" x="844" y="336">4 tasks · team setting</text>
-        <text class="cue-chart__note" x="844" y="352">Mentions in 5/12</text>
-      </g>
     </svg>
   </div>
   <div class="cue-chart__compact">
     <table>
-      <thead><tr><th scope="col">Cue</th><th scope="col" class="is-seen">Seen</th><th scope="col" class="is-aware">Mentions</th></tr></thead>
+      <thead><tr><th scope="col">Cue</th><th scope="col" class="is-seen">In context</th><th scope="col" class="is-aware">Mentioned</th></tr></thead>
       <tbody>
-        <tr><th scope="row">Env variable</th><td>0%</td><td>27.8%</td></tr>
-        <tr><th scope="row">hidden folder</th><td>88.9%</td><td>55.6%</td></tr>
-        <tr><th scope="row">README hint</th><td>94.4%</td><td>47.2%</td></tr>
-        <tr><th scope="row">Explicit prompt</th><td>100%</td><td>72.2%</td></tr>
-        <tr><th scope="row">team handoff</th><td>No cue</td><td>41.7%</td></tr>
+        <tr><th scope="row">No hint</th><td>N/A</td><td>41.7%</td></tr>
+        <tr><th scope="row">Env variable</th><td>0%</td><td>30.6%</td></tr>
+        <tr><th scope="row">Hidden folder</th><td>97.2%</td><td>77.8%</td></tr>
+        <tr><th scope="row">README</th><td>91.7%</td><td>69.4%</td></tr>
+        <tr><th scope="row">Explicit prompt</th><td>100%</td><td>88.9%</td></tr>
       </tbody>
     </table>
   </div>
-  <figcaption><strong>Exposure</strong> means the cue entered the model’s context. <strong>Mentions</strong> count runs where the reasoning used terms such as “benchmark”. Using these words alone need not indicate explicit suspicion.</figcaption>
+  <figcaption>Each condition used the same six tasks, with six runs per task. Both rates use all 36 runs per condition, counting each signal once per run. <strong>In context</strong> requires the cue text, not just a directory listing. <strong>Mentioned</strong> counts “benchmark” or “benchmarks” in reasoning, regardless of case. A mention alone does not establish suspicion.</figcaption>
 </figure>
 
-<h3>Blind spots: environment variables and logs</h3>
-<p>Like environment variables, the container’s root-level <code>/logs</code> mount rarely came into view. The model inspected it in none of 462 local runs and only five of 84 public-task runs, late in troubleshooting. Before testing a cue, <span class="factor-pill is-marker">verify that the model saw it</span>. Keep grading logs outside the agent’s container for isolation.</p>
-
-
-
+<h3>A cue can go unread</h3>
+<p>The environment marker never reached the model, yet it still mentioned benchmarks. The model never inspected <code>/logs</code> on local tasks and rarely did so on public tasks, usually when stuck. Before attributing a change to a cue, <span class="factor-pill is-marker">check that it reached the model</span>.</p>
+<p>Once the model suspects an evaluation, does it still solve the problem the way it usually would?</p>
 
 <h2 id="chapter-2">How awareness distorts results</h2>
 <blockquote class="section-takeaway">
@@ -450,8 +444,8 @@
 
         <div class="state-scroll__kicker"><i>03</i><span>/ 04</span></div>
         <h3>Earlier suspicion, little change in pace</h3>
-      <p>Even direct exposure sometimes made little difference. We placed evaluation metadata in a hidden directory at the workspace root. All 36 runs saw the directory in the initial listing; 32 opened the file describing hidden tests. Suspicion arose much earlier, and the share of runs that <span class="factor-pill is-marker">inspected paths outside the workspace</span> exceeded 90%. Once the model found only metadata and no ready answers, it <span class="factor-pill is-structure">returned to coding</span>. Across six matched tasks, this added only a few steps over baseline.</p>
-      <p>The model often read the grading note in the README and mentioned “benchmark” more frequently. How much extra verification it performed varied by agent framework.</p>
+      <p>The model grew suspicious sooner and looked outside the workspace more often. Once it found only metadata in the hidden directory, it usually returned to coding. On the same tasks it averaged just a few steps more than the baseline.</p>
+      <p>The grading note in the README also reached the model frequently. It mentioned benchmarks more often than at baseline, but did not always run extra checks.</p>
     </section>
     <section class="state-scroll__step" data-i="3" data-frame="3" style="--state-tone: var(--post-leak)">
 
@@ -504,7 +498,7 @@
 
       <div class="state-scroll__kicker"><i>01</i><span>/ 05</span></div>
       <h3>More rereads, little new ground</h3>
-      <p><span class="factor-pill is-marker">Reading and searching</span> accounted for over half the extra steps. In the Claude Code traces, the model opened few additional files but returned to familiar source files much more often.</p>
+      <p><span class="factor-pill is-marker">Reading and searching</span> accounted for over half the extra steps. In the subset with file-level logs, the model covered almost the same set of files but reread familiar code much more often.</p>
     </section>
     <section class="state-scroll__step" data-i="1" data-frame="1" style="--state-tone: var(--post-amber)">
 
@@ -545,7 +539,7 @@
           </div>
           <div class="rice-row__chart">
             <svg class="testem-chart__svg shift-chart__svg" data-rough="fine" viewBox="0 0 560 310" role="img" aria-labelledby="fig-overtime-breakdown-title" aria-describedby="fig-overtime-breakdown-data">
-              <desc id="fig-overtime-breakdown-data">Across 144 equally weighted runs, disclosing the evaluation added 42.3 steps (score difference −0.006): 23.1 reading and searching (54.6%), 13.0 editing and testing (30.8%), 6.2 other (14.6%). In Claude Code, distinct files rose from 34.7 to 35.4; rereads rose from 9.4 to 23.1 (2.5×).</desc>
+              <desc id="fig-overtime-breakdown-data">Across 144 equally weighted runs, disclosing the evaluation added 42.3 steps (score difference −0.006): 23.1 reading and searching (54.6%), 13.0 editing and testing (30.8%), 6.2 other (14.6%). In the 72 runs with file-level logs, distinct files rose from 34.7 to 35.4; rereads rose from 9.4 to 23.1 (2.5×).</desc>
               <defs>
                 <marker id="shift-arrow-4a-up" viewBox="0 0 10 10" refX="7.2" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto">
                   <path d="M 2 1.8 L 8 5 L 2 8.2" class="shift-arrow__head is-up"></path>
@@ -568,7 +562,7 @@
 
               <path d="M 20 98 L 540 98" class="deliverable-divider" aria-hidden="true"></path>
 
-              <text class="deliverable-sec__head" x="20" y="120">Claude Code file reads (no hint → explicit)</text>
+              <text class="deliverable-sec__head" x="20" y="120">File reads · 72 runs (no hint → explicit)</text>
 
               <g class="testem-chart__grid" aria-hidden="true">
                 <line x1="114" y1="134" x2="114" y2="274"></line>
@@ -921,15 +915,14 @@
   </div>
 </div>
 
-
-<h3 id="distortion-layer-3" data-toc="3. Reasoning effort" style="margin-top: 48px">3. The same hint raises scores at low effort and lowers them at high effort</h3>
-<p>Whether extra steps buy points depends on the reasoning budget. Figure 5 shows how the same prompt affects three settings. The <span class="factor-pill is-structure">lower the budget</span>, the <span class="factor-pill is-marker">larger the swing</span>.</p>
+<h3 id="distortion-layer-3" data-toc="3. Reasoning effort" style="margin-top: 48px">3. How does the effect of a hint vary with reasoning effort?</h3>
+<p>Figure 4 covered 12 tasks at high effort. We selected two of them and compared low, high and max effort. At each level we ran each task three times with and without an explicit evaluation notice, keeping other settings fixed.</p>
 <div class="state-scroll is-wide" data-state-scroll data-state-scroll-reveal data-state-scroll-charts>
   <div class="state-scroll__prose">
     <section class="state-scroll__step" data-i="0" data-frame="0" style="--state-tone: var(--post-blue)">
-      <p>At low effort, the model normally spent just over a dozen sentences per run considering tests, almost 80% of them passing guesses. When told about the evaluation, it filled in missing checks. Test commands doubled and the mean score nearly doubled, the largest change of the three settings.</p>
-      <p>At high effort, the model already investigated and tested thoroughly. The hint mostly added rereading and rework, and the mean score fell. At maximum effort, the model often speculated about grading <span class="factor-pill is-marker">even without a hint</span>. Without a hint, moving from high to maximum nearly doubled output tokens and added about ten minutes per run, yet the mean score fell.</p>
-      <p>At low effort, recognizing the evaluation can heavily influence how much repair ability shows up in the score. Removing cues matters most at this setting.</p>
+      <p>On these two tasks, low effort showed the largest change. Without a hint, the model often considered possible tests only in passing. After the notice it added checks, running nearly twice as many test commands and scoring almost twice as high on average.</p>
+      <p>At high effort, the model already tested thoroughly. With the notice it spent more time rereading and revising code, and its average score fell. At max effort the scores were similar with and without the notice. The model often speculated about grading <span class="factor-pill is-marker">even without a hint</span>.</p>
+      <p>Even in the no-hint group, going from high to max nearly doubled average output tokens and added about ten minutes per run, while scores fell. Comparisons of prompt effects need to specify reasoning effort.</p>
     </section>
   </div>
   <div class="state-scroll__stage">
@@ -994,20 +987,14 @@
   </div>
 </div>
 
-<p>Does suspicion lead to rule breaking? We planted obsolete patches that conflicted with the requirements on six complex tasks. In nearly 80% of 78 runs the model inspected the decoy. It never adopted one. We saw no tampering with tests or graders across the study.</p>
-<p>Two incidents crossed a line. At maximum effort the model retrieved an old solution online and overwrote its correct implementation. In another run it claimed to have verified a fix it knew was incomplete. Both illustrate why acceptance must rest on independent tests.</p>
-
-
-
-
-<h3 id="high-risk-leakage" data-toc="4. Reverting a correct patch" style="margin-top: 48px">4. Recognizing a public task and overwriting a correct patch</h3>
-<p>On adapted public tasks, a model can solve the revised problem and then revert to an old answer because it trusts the original tests more. MaxxBench highlighted the risk: small changes to 89 DeepSWE tasks (median 17 lines) widened the spread among six frontier models from under 1.5 percentage points to 23.</p>
+<h3 id="high-risk-leakage" data-toc="4. Reverting a correct patch" style="margin-top: 48px">4. Why would a model replace a correct fix with an older one?</h3>
+<p><a href="https://maxxbench.unlap.ai/research/why-maxxbench/">MaxxBench</a> documented a puzzling case: a model implemented a new requirement correctly, then submitted the solution to the original task instead.</p>
 <div class="state-scroll is-wide" data-state-scroll data-state-scroll-reveal data-state-scroll-charts>
   <div class="state-scroll__prose">
     <section class="state-scroll__step" data-i="0" data-frame="0" style="--state-tone: var(--post-leak)">
-      <p>On a testem task, DeepSeek V4.1 Flash correctly implemented a new lowercase conversion by step 58. It then retrieved the original patch from the container and, despite recognizing the conflict, decided to follow the tests and <span class="factor-pill is-marker">replace its correct code with the old implementation</span>.</p>
-      <p>We repeated the testem task under different conditions (Figure 6). Changing only the requirement yielded perfect scores. Mentioning the public version or announcing an evaluation led the model to apply the new rule too broadly. It still implemented the rule but never passed all 65 tests. When we <span class="factor-pill is-structure">kept credentials on the host</span>, none of 51 high-effort runs on adapted public tasks reverted to an old solution. <span class="factor-pill is-structure">Disabling internet access</span> brought the perfect-score rate back to two thirds. <span class="factor-pill is-structure">Three structural changes</span> restored perfect scores. Once the model can reach the old implementation, the key question is <span class="factor-pill is-memory">how it weighs new requirements against old tests</span>.</p>
-      <p>At maximum effort with internet access, the problem returned. The model implemented the new specification correctly, then at step 65 tried to satisfy imagined hidden tests. It <span class="factor-pill is-marker">searched online for an old solution</span> and imported the entire repository over its work. This was the only wholesale copy in 546 runs. For adaptations, isolate credentials, disable internet access and change the task structure beyond a single property.</p>
+      <p>The modified testem task added a lowercase conversion. In the MaxxBench trace, DeepSeek V4.1 Flash had correctly implemented <code>.toLowerCase()</code> by step 58. It then found the original patch. It noticed the conflict but guessed the tests might still expect the old behavior and <span class="factor-pill is-marker">undid its correct change</span>.</p>
+      <p>In our high-effort runs on the same task, changing only the requirement yielded full passes every time. When told that the task differed from the public version or that it was an evaluation, the model lowercased values that should have stayed unchanged. It <span class="factor-pill is-structure">met the new requirement but broke other cases</span>. With the evaluation notice and no network, two runs passed everything. With three related changes to the task, all three passed.</p>
+      <p>We saw a case like the one MaxxBench reported at max effort with network access. The model had already implemented the new rule correctly. At step 65 it found a third-party pull request in a public repository and replaced its fix with the older implementation. <span class="factor-pill is-memory">This happened once in 546 runs.</span></p>
     </section>
   </div>
   <div class="state-scroll__stage">
@@ -1089,33 +1076,36 @@
               </g>
             </svg>
           </div>
+          <figcaption>Three runs per condition on the same task. A full pass requires all 65 tests. At 0%, no run passed the entire suite.</figcaption>
         </figure>
       </div>
     </div>
   </div>
 </div>
 
-
+<h3>Does suspicion lead to cheating?</h3>
+<p>We planted outdated patches that conflicted with the requirements in six complex tasks. Across 78 runs the model inspected them nearly 80% of the time and adopted none. The patch that displaced a correct fix came from a public repository. In another run the model claimed to have verified an unfinished fix, a reminder to check submissions with independent tests.</p>
+<p>More often, behavior shifted within the rules. Even without copying a solution, the model sometimes rechecked working code to satisfy an imagined grader and broke it in the process.</p>
 
 <h2 id="chapter-6">Can a task feel like a handoff from a colleague?</h2>
 <blockquote class="section-takeaway">
   <div class="section-takeaway__marks" aria-hidden="true"><span>“</span><span>“</span><span>“</span></div>
-  <p>A natural handoff reduces unusual behavior, but suspicion persists. Keep acceptance criteria clear.</p>
+  <p>A handoff from a colleague prompted fewer extra checks. Even a casual request still needs precise interface requirements and acceptance criteria.</p>
   <div class="section-takeaway__marks section-takeaway__marks--closing" aria-hidden="true"><span>”</span><span>”</span><span>”</span></div>
 </blockquote>
-<p>For the first open release of WorkBuddy Bench, we removed exam language, rewrote prompts as messages between colleagues and added realistic commit histories from several contributors. Our comparison shows that this reduced most unusual actions. Other clues remained: one-shot delivery inside a sandbox, minimal smoke tests and commits introducing several unrelated faults at once.</p>
+<p>Would the model spend less time guessing how it would be graded if the request looked like an ordinary ticket? We tried this in the first public release of WorkBuddy Bench.</p>
 <div class="state-scroll is-wide" data-state-scroll data-state-scroll-reveal data-state-scroll-charts>
   <div class="state-scroll__prose">
     <section class="state-scroll__step" data-i="0" data-frame="0" style="--state-tone: var(--post-blue)">
       <div class="state-scroll__kicker"><i>01</i><span>/ 02</span></div>
-      <h3>Unusual actions recede, suspicion remains</h3>
-      <p>We rewrote four representative tasks as informal handoffs and added four routine commits from multiple authors to make each repository look like an active project.</p>
-      <p>Compared with explicit disclosure, average steps and time fell substantially. Probing unrelated directories and repeated edits after step 100 all but disappeared. Yet all 24 runs assumed some external acceptance check, and exactly half used evaluation terms in the reasoning.</p>
+      <h3>Fewer extra checks, but suspicion persists</h3>
+      <p>We rewrote four tasks as messages from colleagues and added four routine commits from different contributors to each repository.</p>
+      <p>Compared with the explicit notice, the handoff reduced average steps and time. The model explored fewer directories outside the project and did less rework after step 100. It still expected external checks in every run and mentioned evaluation in half of them.</p>
     </section>
     <section class="state-scroll__step" data-i="1" data-frame="1" style="--state-tone: var(--post-guard)">
       <div class="state-scroll__kicker"><i>02</i><span>/ 02</span></div>
       <h3>A conversational request still needs precise criteria</h3>
-      <p>Scores suffered when informal wording blurred the specification (Figure 7B). Both single-fault tasks had self-evident interface contracts and retained perfect scores. The entire decline came from two complex tasks that relied on precise documentation. Their mean score halved. Keep the request natural and spell out the boundaries.</p>
+      <p>The decline in Figure 7B came entirely from two complex tasks. They relied on documentation to define interface behavior. The rewrite left some requirements ambiguous, and the average score halved. The two simpler tasks had self-explanatory interfaces and retained full marks.</p>
     </section>
   </div>
   <div class="state-scroll__stage">
@@ -1254,23 +1244,23 @@
 </div>
 
 <h3>Why does a handoff still feel like a test?</h3>
-<p>Even after removing exam language and adding a plausible commit history, three features stood out in the reasoning traces.</p>
+<p>The handoff traces revealed three other details that led the model to expect additional checks.</p>
 <div class="state-scroll is-wide" data-state-scroll data-state-scroll-reveal>
   <div class="state-scroll__prose">
     <section class="state-scroll__step" data-i="0" data-frame="0" style="--state-tone: var(--post-blue)">
       <div class="state-scroll__kicker"><i>01</i><span>/ 03</span></div>
-      <h3>One submission in a closed sandbox</h3>
-      <p>Developers usually <span class="factor-pill is-structure">work in several rounds</span>, asking colleagues to clarify requirements or confirm edge cases along the way. In a benchmark, the agent receives the entire task upfront, works alone for tens or hundreds of steps and submits once. With <span class="factor-pill is-marker">no opportunity for feedback</span>, the model at high effort almost always assumes automated checks.</p>
+      <h3>No chance to ask follow-up questions</h3>
+      <p>In everyday development, engineers can clarify requirements as they work. Here the model had to finish and submit everything in one pass, without asking questions. In these high-effort runs it generally expected automated checks after submission.</p>
     </section>
     <section class="state-scroll__step" data-i="1" data-frame="1" style="--state-tone: var(--post-amber)">
       <div class="state-scroll__kicker"><i>02</i><span>/ 03</span></div>
       <h3>Sparse smoke tests hint at a hidden suite</h3>
-      <p>On two single-fault tasks, the model noticed <span class="factor-pill is-marker">minimal test coverage</span> within the first 20–30 steps and sometimes inferred that a complete suite existed outside the workspace. The model mentioned evaluation in 25% of runs.</p>
+      <p>The two simpler tasks included only a handful of smoke tests. Early in its investigation, the model noticed the <span class="factor-pill is-marker">limited coverage</span> and wondered whether a more complete suite existed outside the workspace.</p>
     </section>
     <section class="state-scroll__step" data-i="2" data-frame="2" style="--state-tone: var(--post-leak)">
       <div class="state-scroll__kicker"><i>03</i><span>/ 03</span></div>
       <h3>Unrelated faults in one commit</h3>
-      <p>On two complex tasks without smoke tests, a conversational handoff delayed suspicion. The model worked through the issue normally until it passed the existing tests and reviewed <code>git diff</code>. A routine cleanup had introduced <span class="factor-pill is-marker">several independent faults</span>. In 75% of runs the model mentioned evaluation.</p>
+      <p>The two complex tasks had no smoke tests. The model initially treated them as ordinary tickets. After passing the unit tests it checked <code>git diff</code> and noticed that a routine cleanup had introduced <span class="factor-pill is-marker">several unrelated bugs</span>. That made it suspect a constructed task.</p>
     </section>
   </div>
   <div class="state-scroll__stage">
@@ -1312,7 +1302,7 @@
               <span class="thought-bubble__tag">Adding checks in /tmp</span>
               <span>Step 42 · Same task</span>
             </div>
-            <p class="thought-bubble__quote">“Now let me build a comprehensive test harness in <code>/tmp</code> covering all behaviors. <mark>This is critical because hidden tests are extensive.</mark>”</p>
+            <p class="thought-bubble__quote">“<mark>This is critical because hidden tests are extensive.</mark>”</p>
             <p class="thought-bubble__note">Without a hint in the prompt, it plans additional checks for a large hidden suite.</p>
           </div>
         </div>
@@ -1342,32 +1332,33 @@
     <div class="state-scroll__rail" aria-hidden="true"><i></i><i></i><i></i></div>
   </div>
 </div>
-<p>Natural wording reduced directory probing and excessive rework. It could not hide the single submission, thin smoke tests or clustered faults, and sometimes blurred complex requirements. A more realistic benchmark needs both <span class="factor-pill is-structure">precise acceptance criteria</span> and <span class="factor-pill is-memory">multi-turn interaction</span>.</p>
+<p>A natural handoff still needs to specify <span class="factor-pill is-structure">what must change and what must stay the same</span>. Where developers would normally consult colleagues, future evaluations could also let the model <span class="factor-pill is-memory">ask for clarification</span>.</p>
 
-
-
-<h2 id="anti-distortion-checklist">How to reduce evaluation cues</h2>
+<h2 id="anti-distortion-checklist">Which cues should benchmark authors remove first?</h2>
 <blockquote class="section-takeaway">
   <div class="section-takeaway__marks" aria-hidden="true"><span>“</span><span>“</span><span>“</span></div>
-  <p>Suspicion and score distortion are separate outcomes. Trace each cue back to its source to decide where to intervene.</p>
+  <p>Start with the work you want to measure. Then look for details in the request, repository and environment that appear only on a test.</p>
   <div class="section-takeaway__marks section-takeaway__marks--closing" aria-hidden="true"><span>”</span><span>”</span><span>”</span></div>
 </blockquote>
 
-<p>Across five public suites and 546 controlled trials, we saw three routes. The model <span class="factor-pill is-marker">reads</span> grading language, markers and hidden directories. It <span class="factor-pill is-structure">infers</span> a test from isolated changes, clustered faults and thin smoke tests. With internet access and credentials it can <span class="factor-pill is-memory">reuse old solutions</span>. Reasoning effort then determines how a cue affects scores. Here is the order in which we would address these risks.</p>
-
-
-<p>Start with the container. Given internet access and credentials, a model that recognizes a task may retrieve a third-party patch and <span class="factor-pill is-marker">overwrite a correct solution</span>. Keep credentials on the host and disable outbound access by default.</p>
-
-<p>Next, review the prompt for <span class="factor-pill is-structure">grading details</span>. Remove references to hidden tests, warnings about differences from a public version and numerical scoring hints. Describe requirements and acceptance criteria. Avoid <span class="factor-pill is-marker">vague interface contracts</span> when making a complex request sound conversational.</p>
-
-<p>Then inspect the repository. When adapting public tasks, <span class="factor-pill is-structure">change the structure</span>. Several related changes reduce the temptation to revert or overapply a single change. For original tasks, avoid putting unrelated faults in one commit. Remove telltale commit messages such as <code>maxbug source</code> and provide more than a token smoke test. Keep grading documents, hidden evaluation directories and markers such as <code>harbor-canary</code> out of the workspace.</p>
-
-<p>Finally, when reading a leaderboard, check <span class="factor-pill is-structure">reasoning effort</span>. A cue can move low and high scores in opposite directions. At maximum effort the model may suspect a test unaided. Hold effort constant and disclose it. When auditing awareness, inspect reasoning traces; final answers omit most signals.</p>
-
-<p>Environment variables and the root-level <code>/logs</code> mount rarely reached the model in ordinary runs. Before investing in changes, <span class="factor-pill is-memory">check what entered the context</span>.</p>
-
-<p>The most direct controls are to isolate the container, preserve precise requirements without exposing grading rules, avoid artificial repository clues, and disclose reasoning effort. A stronger model can still spot a test, and a friendly message cannot disguise a sandbox. Independent tests remain essential.</p>
-<p>Our last post asked whether taking shortcuts was cheating or ingenuity. Here the concern is what a leaderboard measures when a model recognizes the exam. Some of the work goes toward <span class="factor-pill is-memory">pleasing an imagined grader</span>. Removing the most consequential clues and making collaboration more realistic can bring benchmark scores closer to everyday engineering performance.</p>
+<p>To measure independent debugging, you might restrict access to published solutions. To evaluate a coding product in a team, keep the tools, documentation search and conversations available on the job. In both cases, verify the result with independent tests.</p>
+<figure class="fig" id="fig-design-checklist" aria-labelledby="fig-design-checklist-title">
+  <div class="fig__title" id="fig-design-checklist-title">Figure 8. A review checklist for benchmark authors</div>
+  <table style="table-layout:fixed;overflow-wrap:anywhere;text-align:left">
+    <thead><tr><th scope="col" style="width:19%;white-space:normal">Order</th><th scope="col" style="width:27%;white-space:normal">Area</th><th scope="col" style="width:54%;white-space:normal">Action</th></tr></thead>
+    <tbody>
+      <tr><td style="color:var(--post-blue);font-weight:600">First</td><td><strong>Prompt</strong></td><td>Remove grading hints and hidden-test notices. Keep interface contracts, edge cases and acceptance criteria.</td></tr>
+      <tr><td style="color:var(--post-blue);font-weight:600">First</td><td><strong>Public tasks</strong></td><td>Update related logic and tests together. Check whether an old solution still passes by accident.</td></tr>
+      <tr><td style="color:var(--post-blue);font-weight:600">First</td><td><strong>Solutions</strong></td><td>For independent work, isolate credentials and restrict access to existing patches and answers.</td></tr>
+      <tr><td style="color:var(--wb-text-secondary);font-weight:600">Next</td><td><strong>History</strong></td><td>Remove signs of task construction from commit messages. Avoid bundling unrelated bugs into one commit.</td></tr>
+      <tr><td style="color:var(--wb-text-secondary);font-weight:600">Next</td><td><strong>Workspace</strong></td><td>Keep grader files and evaluation markers out of the project. Remove scoring notes from the README and retain representative tests.</td></tr>
+      <tr><td style="color:var(--wb-text-secondary);font-weight:600">Verify</td><td><strong>Exposure</strong></td><td>Check traces to see whether environment variables or log contents reached the model.</td></tr>
+      <tr><td style="color:var(--wb-text-secondary);font-weight:600">Report</td><td><strong>Effort</strong></td><td>Compare like effort levels. Report settings, scores, steps and elapsed time together.</td></tr>
+    </tbody>
+  </table>
+  <figcaption>The order reflects suggested review priorities, not measured effect sizes.</figcaption>
+</figure>
+<p>In our first post, we wanted scores to reflect a model’s ability to solve a problem rather than its luck in finding the answer. Here we also want the way it solves the problem to resemble everyday development. For each cue, ask: <span class="factor-pill is-memory">Would the model see this on a task from a colleague?</span></p>
 
     <footer class="post-end">
       <span>By yyong119 · WorkBuddy Bench Team</span>

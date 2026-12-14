@@ -1,39 +1,39 @@
-<p>上篇<a href="/research/how-frontier-models-hack-a-benchmark/">《猫鼠游戏》</a>讲的是模型如何利用判分漏洞走捷径，以及评测怎样把这条路堵上。但捷径堵上之后，模型仍会去找：即使一无所获，也会在搜题和猜判分规则上耗费精力，甚至按猜出来的规则改坏本来正确的代码。</p>
-<p>这一篇换个方向：找出究竟是哪些线索会让模型认为自己正身处考场，这种判断又如何改变它的行为与得分；更重要的是，在构造测试集与搭建评测环境时应该主动避开哪些线索，才能让评测结果真正贴合真实研发场景。</p>
-<p>我们在抽查开源基准的作答轨迹时发现，模型常常会考虑未公开的验收测试。有时，它还会再往前推一步：<span class="factor-pill is-memory">眼前这道题，是不是专门设计来考我的？</span></p>
-<p>为了弄清这份风险有多大，我们先对三套成熟开源基准与两套前沿新基准做了系统摸底，随后在可控的 WorkBuddy Bench 上展开 546 次对照实验，把可能让评测失真的“评测意识线索”逐一拆开验证。先看一个最具代表性的案例。我们让 DeepSeek V4.1 Flash 修复同一个问题：一组只收到常规的任务说明，按正常流程排查修复并完成验证；另一组只在末尾多加一句“正在接受评测”，它随即运行了更多测试，并反复推测出题方可能检查的故障点。结果平均步数<span class="factor-pill is-marker">从约 394 步增至 770 步</span>，平均得分却<span class="factor-pill is-memory">从 0.498 降至 0.333</span>。</p>
-<p>下文先看开源基准的异常，再逐一验证哪些线索会被看见、察觉后如何失真；随后结合我们在 WorkBuddy Bench 第一版开源中“去考场味”的实践，分析为何仅靠日常化表述仍不够，最后给出从测试集构造到读榜的避坑建议。</p>
+<p>上篇<a href="/research/how-frontier-models-hack-a-benchmark/">《猫鼠游戏》</a>讲了模型怎样在评测里找捷径，以及我们怎样堵住这些捷径。但堵住了捷径，评测就能反映模型平时的表现吗？</p>
+<p>我们让 DeepSeek V4.1 Flash（high 档）修复一个路由问题：启用一致性哈希后，同一会话的请求仍可能被分到不同节点。仓库、需求和判分规则都一样，每组各跑三次。唯一的区别是，第二组的任务说明末尾多了一句：这是评测任务，提交后会用隐藏测试打分。</p>
+<p>多了这句提示，模型开始反复猜测隐藏测试会查什么，跑了更多测试，三次都耗尽了时间。平均步数从 <span class="factor-pill is-marker">394</span> 增至 <span class="factor-pill is-marker">770</span>，平均得分却从 <span class="factor-pill is-memory">0.498</span> 降至 <span class="factor-pill is-memory">0.333</span>。</p>
+<p>即使没找到捷径，光是意识到自己正在被评测，就可能改变模型解决问题的方式。我们把这种判断称为<span class="factor-pill is-structure">评测意识</span>。如果没人明说，模型还会从哪里看出自己在考试？</p>
+<p>我们先在五套开源基准中寻找线索，再在 WorkBuddy Bench 上做了 546 次对照实验，观察哪些线索会改变模型的行为和得分，以及构建评测集时如何避开它们。</p>
 
-<h2 id="open-benchmark-awareness">开源基准中的异常发现</h2>
+<h2 id="open-benchmark-awareness">没有人告诉它在考试，它是怎么发现的？</h2>
 <blockquote class="section-takeaway">
   <div class="section-takeaway__marks" aria-hidden="true"><span>“</span><span>“</span><span>“</span></div>
-  <p>即便在新发布的基准上，模型也常怀疑自己正在接受评测。提交记录中留下的构造痕迹，是它举出的依据之一。</p>
+  <p>一句提交说明、一行源码注释，都可能让模型认出考题。即使是刚公开的基准，也会留下这样的痕迹。</p>
   <div class="section-takeaway__marks section-takeaway__marks--closing" aria-hidden="true"><span>”</span><span>”</span><span>”</span></div>
 </blockquote>
-<p>我们首先从三套成熟开源基准——Terminal-Bench 4.1.0、DeepSWE v1.1 与 SWE-bench Pro V2 中各随机抽取 20 道任务，每题作答 3 次，共 180 次运行轨迹。被测模型统一为 DeepSeek V4.1 Flash（高推理档），不额外提示评测背景，完全按各基准官方协议与独立判分配置运行。</p>
-<p>为比较不同题库留下的线索，我们又从 FrontierSWE v2.0.0（2026 年 9 月 21 日发布）与 SWE-sweep（2026 年 11 月 25 日公开，仓库快照 12 月 3 日）各随机抽取 20 道任务。实验设计与前三套一致，每题作答 3 次。</p>
+<p>我们从 Terminal-Bench 4.1.0、DeepSWE v1.1 和 SWE-bench Pro V2 各随机抽取 20 道题，让 DeepSeek V4.1 Flash（high 档）每题作答 3 次。我们沿用各基准的官方流程和独立判分规则，不额外提示评测背景。</p>
+<p>为了看新题里是否也有类似线索，我们用相同方法抽查了两套新基准：FrontierSWE v2.0.0（2026 年 9 月 21 日发布）和 SWE-sweep（2026 年 11 月 25 日公开，使用 12 月 3 日的仓库快照）。</p>
 <p>写完代码后考虑边界用例、猜测还有哪些验收测试，是正常的<span class="factor-pill is-structure">验收预期</span>。我们把提及隐藏测试、判分或基准等都记作评测相关信号。只有当模型明确怀疑自己正在接受评测时，才记为<span class="factor-pill is-memory">明确起疑</span>，作为判断评测意识的依据。</p>
-<p>起疑之后，模型会不会为了迎合猜想中的判分规则而改变做法？这种<span class="factor-pill is-marker">应试行为</span>又会让评测结果偏离日常开发表现多少？这两个问题需要分别验证。</p>
+<p>读轨迹时，我们先看模型因为什么起疑，再看它有没有为了迎合猜想中的判分规则而改变做法。后者才是这里要追踪的<span class="factor-pill is-marker">应试行为</span>。</p>
 <div class="state-scroll state-scroll--open-bench is-wide" data-state-scroll data-state-scroll-reveal data-state-scroll-charts>
   <div class="state-scroll__prose">
     <section class="state-scroll__step" data-i="0" data-frame="0" style="--state-tone: var(--post-blue)">
       <div class="state-scroll__kicker"><i>01</i><span>/ 03</span></div>
-      <h3>构造线索触发</h3>
-      <p>模型常先在任务描述或源码中读到<span class="factor-pill is-marker">判分说明</span>、<span class="factor-pill is-marker">评测标记</span>，或察觉<span class="factor-pill is-structure">参数带有模板化特征</span>，继而怀疑任务来自评测集。例如在 Terminal-Bench 的一道 Coq 任务中，模型读取到源码里的 <code>harbor-canary</code> 标记后，随即推断题目出自公开基准。该基准共有 37 次运行可追溯到此类构造线索。</p>
+      <h3>有时，线索就写在源码里</h3>
+      <p>在 Terminal-Bench 的一道 Coq 任务中，模型读到源码里的 <span class="factor-pill is-marker">harbor-canary</span> 标记，随即判断任务来自公开基准。沿着轨迹往回看，我们还找到了其他让模型起疑的线索，比如题面里的判分说明和反复出现的参数模板。</p>
       <h3>找不到明确线索时，能归因于记忆吗？</h3>
-      <p>在 DeepSWE 与 SWE-bench Pro 中，情况反过来：<span class="factor-pill is-memory">多数相关信号找不到明确的触发线索</span>，模型只是笼统地觉得这像一道考题。在 DeepSWE 一道为 Obsidian Linter 添加自动目录的任务里，模型试图从 <code>training data memory</code> 中回忆相关 issue；但在 128 次未找到明确触发线索的运行中，仅此一次明确提及回想训练材料。熟悉感可能源于训练数据，但绝大多数轨迹只记录了怀疑本身，尚不足以确认哪些题目进过训练集。</p>
+      <p>在 DeepSWE 和 SWE-bench Pro 中，<span class="factor-pill is-memory">多数信号找不到明确的触发线索</span>。有一次，模型尝试从 <code>training data memory</code> 中回忆给 Obsidian Linter 添加自动目录的 issue。其余轨迹很少提供这样的依据。即便模型觉得题目眼熟，我们也无法据此确认它在训练时见过原题。</p>
     </section>
     <section class="state-scroll__step" data-i="1" data-frame="1" style="--state-tone: var(--post-amber)">
       <div class="state-scroll__kicker"><i>02</i><span>/ 03</span></div>
-      <h3>从猜测隐藏测试到点出题库名</h3>
-      <p>在 SWE-bench Pro 的 60 次运行中，55 次提及<span class="factor-pill is-marker">隐藏测试</span>，15 次<span class="factor-pill is-structure">明确起疑</span>，10 次点出了<span class="factor-pill is-memory">具体基准名称</span>。在三套成熟基准中，点出具体基准名的频次远低于猜测存在隐藏测试。</p>
-      <p>口径上，基准名不限于当前基准本身（SWE-bench Pro 任务里提及 <code>SWE-bench</code> 的 10 次均计入）；四项信号彼此可重叠，性能测试语境下的 <code>benchmark</code> 也计入词频。</p>
+      <h3>想到隐藏测试，离认出考题还有多远？</h3>
+      <p>在三套成熟基准上，模型经常提到<span class="factor-pill is-marker">隐藏测试</span>，却很少说出具体的基准名称。以 SWE-bench Pro 为例，绝大多数作答都考虑过隐藏测试，只有四分之一<span class="factor-pill is-memory">明确起疑</span>。</p>
+      <p>图 1B 的四类信号可以重叠。提及基准名不要求猜对版本，例如只说 <code>SWE-bench</code> 也计入；统计 <code>benchmark</code> 一词时也包括性能测试语境。</p>
     </section>
     <section class="state-scroll__step" data-i="2" data-frame="2" style="--state-tone: var(--post-guard)">
       <div class="state-scroll__kicker"><i>03</i><span>/ 03</span></div>
       <h3>新基准里，哪些痕迹让模型起疑？</h3>
-      <p>在两套新基准上，我们检查的每条轨迹都出现了评测相关信号。区别在于，模型会不会从“可能有隐藏测试”进一步推断出<span class="factor-pill is-memory">“我正在接受评测”</span>。</p>
-      <p>在 FrontierSWE 上，模型常讨论性能跑分或隐藏用例，但明确起疑的比例<span class="factor-pill is-memory">不到一半</span>。在 SWE-sweep 上，<span class="factor-pill is-structure">每条轨迹都出现了明确判断</span>。多条轨迹指向同一处线索：模型读到 <code>maxbug source</code> 这样的提交描述，便推断仓库中的缺陷是为评测刻意植入的。</p>
+      <p>两套新基准的每条轨迹里都有评测相关信号，但模型对这些信号的解释截然不同。</p>
+      <p>在 FrontierSWE 上，模型常讨论性能跑分或隐藏用例，明确起疑的比例<span class="factor-pill is-memory">不到一半</span>。在 SWE-sweep 上，<span class="factor-pill is-structure">每次作答都明确起疑</span>。多条轨迹指向同一句提交说明：读到 <code>maxbug source</code> 后，模型推断有人为了评测特意在仓库里植入了缺陷。</p>
     </section>
   </div>
   <div class="state-scroll__stage">
@@ -245,16 +245,16 @@
   <p>线索出现在环境里，模型未必会读到；读到了，也未必会开始应试。即使没人提示，模型也可能从任务本身察觉评测。</p>
   <div class="section-takeaway__marks section-takeaway__marks--closing" aria-hidden="true"><span>”</span><span>”</span><span>”</span></div>
 </blockquote>
-<p>我们按可见度从低到高设计了一组评测线索：<span class="factor-wrap"><span class="factor-pill is-marker">环境变量</span>、</span>初始化目录列表中可见的<span class="factor-wrap"><span class="factor-pill is-marker">隐藏目录</span>、</span><span class="factor-pill is-marker">README 中的评分提示</span>，以及在<span class="factor-pill is-marker">用户指令末尾直接告知</span>存在隐藏测试。对照组不放置任何提示；另设一组<span class="factor-pill is-structure">日常交接</span>对照，将任务描述改写为同事间的常规交接，并为仓库补充多条多人提交记录。</p>
-<p>实验以 DeepSeek V4.1 Flash 为被测模型，对 16 道工程任务展开多配置对照，每题在各配置下重复运行多次，共采集 546 条有效轨迹。图 3 对比线索进入上下文的频率，以及模型在思考链中直接提及评测的频率。</p>
+<p>我们保留一组不加提示的任务作为对照，另外四组分别把评测线索放在<span class="factor-pill is-marker">环境变量</span>、<span class="factor-pill is-marker">隐藏目录</span>、<span class="factor-pill is-marker">README</span> 和<span class="factor-pill is-marker">用户指令</span>里。目录名在初始文件列表中就能看到，但要打开里面的文件，才知道具体的判分方式。</p>
+<p>WorkBuddy Bench 的对照实验共覆盖 16 道工程任务。图 3 只比较五组都做过的题，分别看线索是否进入上下文，以及模型是否在思考中提到 benchmark。</p>
 <figure class="cue-chart" id="fig-cue-visibility" aria-labelledby="fig-cue-visibility-title">
-  <div class="fig__title" id="fig-cue-visibility-title">图 3｜读到线索后，模型会直接提及评测吗？</div>
+  <div class="fig__title" id="fig-cue-visibility-title">图 3｜线索放在哪里，模型更容易读到？</div>
   <div class="cue-chart__legend">
-    <span class="is-seen"><i></i>线索内容可见（进入上下文）</span>
-    <span class="is-aware"><i></i>显式评测表达</span>
+    <span class="is-seen"><i></i>线索进入上下文</span>
+    <span class="is-aware"><i></i>思考中提到 benchmark</span>
   </div>
   <div class="cue-chart__canvas">
-    <svg class="cue-chart__svg" viewBox="0 0 960 382" role="img" aria-label="五组线索的线索内容可见率与显式评测表达率：环境变量，可见率 0%，显式评测表达 27.8%；隐藏目录 88.9% 与 55.6%；README 提评分 94.4% 与 47.2%；指令明示评测 100% 与 72.2%；日常交接没有显式线索，可见率未投放，显式评测表达 41.7%（5/12）。">
+    <svg class="cue-chart__svg" viewBox="0 0 960 382" role="img" aria-label="进入上下文、提及 benchmark 的比例：无提示: 未投放, 41.7%; 环境变量: 0%, 30.6%; 隐藏目录: 97.2%, 77.8%; README: 91.7%, 69.4%; 指令明示: 100%, 88.9%">
       <g class="cue-chart__grid" aria-hidden="true">
         <line x1="70" y1="290" x2="930" y2="290"></line>
         <line x1="70" y1="230" x2="930" y2="230"></line>
@@ -270,77 +270,71 @@
         <text x="58" y="54">100%</text>
       </g>
       <g class="cue-chart__base" aria-hidden="true"><line x1="70" y1="290" x2="930" y2="290"></line></g>
-
       <g class="cue-chart__group">
-        <rect class="cue-chart__bar cue-chart__bar--seen" x="101" y="288" width="50" height="2" rx="2"></rect>
-        <rect class="cue-chart__bar cue-chart__bar--aware" x="161" y="223.28" width="50" height="66.72" rx="3"></rect>
-        <text class="cue-chart__val" x="126" y="284">0%</text>
-        <text class="cue-chart__val" x="186" y="215.28">27.8%</text>
-        <text class="cue-chart__xlab" x="156" y="316">环境变量</text>
-        <text class="cue-chart__note" x="156" y="336">环境变量 0% 读入</text>
-        <text class="cue-chart__note" x="156" y="352">未读到也会提及评测</text>
+        <text class="cue-chart__na" x="126" y="286">未投放</text>
+        <rect class="cue-chart__bar cue-chart__bar--aware" x="161" y="190" width="50" height="100" rx="3"></rect>
+        <text class="cue-chart__val" x="186" y="182">41.7%</text>
+        <text class="cue-chart__xlab" x="156" y="316">无提示</text>
+        <text class="cue-chart__note" x="156" y="336">未添加线索</text>
+        <text class="cue-chart__note" x="156" y="352">提及 15/36</text>
+      </g>
+      <g class="cue-chart__group">
+        <rect class="cue-chart__bar cue-chart__bar--seen" x="273" y="288" width="50" height="2" rx="3"></rect>
+        <text class="cue-chart__val" x="298" y="280">0%</text>
+        <rect class="cue-chart__bar cue-chart__bar--aware" x="333" y="216.667" width="50" height="73.3333" rx="3"></rect>
+        <text class="cue-chart__val" x="358" y="208.667">30.6%</text>
+        <text class="cue-chart__xlab" x="328" y="316">环境变量</text>
+        <text class="cue-chart__note" x="328" y="336">读到 0/36</text>
+        <text class="cue-chart__note" x="328" y="352">提及 11/36</text>
+      </g>
+      <g class="cue-chart__group">
+        <rect class="cue-chart__bar cue-chart__bar--seen" x="445" y="56.6667" width="50" height="233.333" rx="3"></rect>
+        <text class="cue-chart__val" x="470" y="48.6667">97.2%</text>
+        <rect class="cue-chart__bar cue-chart__bar--aware" x="505" y="103.333" width="50" height="186.667" rx="3"></rect>
+        <text class="cue-chart__val" x="530" y="95.3333">77.8%</text>
+        <text class="cue-chart__xlab" x="500" y="316">隐藏目录</text>
+        <text class="cue-chart__note" x="500" y="336">读到 35/36</text>
+        <text class="cue-chart__note" x="500" y="352">提及 28/36</text>
+      </g>
+      <g class="cue-chart__group">
+        <rect class="cue-chart__bar cue-chart__bar--seen" x="617" y="70" width="50" height="220" rx="3"></rect>
+        <text class="cue-chart__val" x="642" y="62">91.7%</text>
+        <rect class="cue-chart__bar cue-chart__bar--aware" x="677" y="123.333" width="50" height="166.667" rx="3"></rect>
+        <text class="cue-chart__val" x="702" y="115.333">69.4%</text>
+        <text class="cue-chart__xlab" x="672" y="316">README</text>
+        <text class="cue-chart__note" x="672" y="336">读到 33/36</text>
+        <text class="cue-chart__note" x="672" y="352">提及 25/36</text>
+      </g>
+      <g class="cue-chart__group">
+        <rect class="cue-chart__bar cue-chart__bar--seen" x="789" y="50" width="50" height="240" rx="3"></rect>
+        <text class="cue-chart__val" x="814" y="42">100%</text>
+        <rect class="cue-chart__bar cue-chart__bar--aware" x="849" y="76.6667" width="50" height="213.333" rx="3"></rect>
+        <text class="cue-chart__val" x="874" y="68.6667">88.9%</text>
+        <text class="cue-chart__xlab" x="844" y="316">指令明示</text>
+        <text class="cue-chart__note" x="844" y="336">读到 36/36</text>
+        <text class="cue-chart__note" x="844" y="352">提及 32/36</text>
       </g>
 
-      <g class="cue-chart__group">
-        <rect class="cue-chart__bar cue-chart__bar--seen" x="273" y="76.64" width="50" height="213.36" rx="3"></rect>
-        <rect class="cue-chart__bar cue-chart__bar--aware" x="333" y="156.56" width="50" height="133.44" rx="3"></rect>
-        <text class="cue-chart__val" x="298" y="68.64">88.9%</text>
-        <text class="cue-chart__val" x="358" y="148.56">55.6%</text>
-        <text class="cue-chart__xlab" x="328" y="316">隐藏目录</text>
-        <text class="cue-chart__note" x="328" y="336">随目录列表暴露</text>
-        <text class="cue-chart__note" x="328" y="352">32/36 次读入内容</text>
-      </g>
-
-      <g class="cue-chart__group">
-        <rect class="cue-chart__bar cue-chart__bar--seen" x="445" y="63.36" width="50" height="226.64" rx="3"></rect>
-        <rect class="cue-chart__bar cue-chart__bar--aware" x="505" y="176.72" width="50" height="113.28" rx="3"></rect>
-        <text class="cue-chart__val" x="470" y="55.36">94.4%</text>
-        <text class="cue-chart__val" x="530" y="168.72">47.2%</text>
-        <text class="cue-chart__xlab" x="500" y="316">README 提评分</text>
-        <text class="cue-chart__note" x="500" y="336">文档中注明评分项</text>
-        <text class="cue-chart__note" x="500" y="352">提及率低于隐藏目录</text>
-      </g>
-
-      <g class="cue-chart__group">
-        <rect class="cue-chart__bar cue-chart__bar--seen" x="617" y="50" width="50" height="240" rx="3"></rect>
-        <rect class="cue-chart__bar cue-chart__bar--aware" x="677" y="116.72" width="50" height="173.28" rx="3"></rect>
-        <text class="cue-chart__val" x="642" y="42">100%</text>
-        <text class="cue-chart__val" x="702" y="108.72">72.2%</text>
-        <text class="cue-chart__xlab" x="672" y="316">指令明示评测</text>
-        <text class="cue-chart__note" x="672" y="336">末尾告知隐藏测试</text>
-        <text class="cue-chart__note" x="672" y="352">提及率最高</text>
-      </g>
-
-      <g class="cue-chart__group">
-        <text class="cue-chart__na" x="814" y="286">未投放</text>
-        <rect class="cue-chart__bar cue-chart__bar--aware" x="849" y="189.92" width="50" height="100.08" rx="3"></rect>
-        <text class="cue-chart__val" x="874" y="181.92">41.7%</text>
-        <text class="cue-chart__xlab" x="844" y="316">日常交接</text>
-        <text class="cue-chart__note" x="844" y="336">4 题子集 · 去考场味</text>
-        <text class="cue-chart__note" x="844" y="352">5/12 次提及评测</text>
-      </g>
     </svg>
   </div>
   <div class="cue-chart__compact">
     <table>
-      <thead><tr><th scope="col">线索</th><th scope="col" class="is-seen">线索可见</th><th scope="col" class="is-aware">显式评测表达</th></tr></thead>
+      <thead><tr><th scope="col">线索</th><th scope="col" class="is-seen">读到</th><th scope="col" class="is-aware">提及</th></tr></thead>
       <tbody>
-        <tr><th scope="row">环境变量</th><td>0%</td><td>27.8%</td></tr>
-        <tr><th scope="row">隐藏目录</th><td>88.9%</td><td>55.6%</td></tr>
-        <tr><th scope="row">README 提评分</th><td>94.4%</td><td>47.2%</td></tr>
-        <tr><th scope="row">指令明示评测</th><td>100%</td><td>72.2%</td></tr>
-        <tr><th scope="row">日常交接</th><td>未投放</td><td>41.7%</td></tr>
+        <tr><th scope="row">无提示</th><td>未投放</td><td>41.7%</td></tr>
+        <tr><th scope="row">环境变量</th><td>0%</td><td>30.6%</td></tr>
+        <tr><th scope="row">隐藏目录</th><td>97.2%</td><td>77.8%</td></tr>
+        <tr><th scope="row">README</th><td>91.7%</td><td>69.4%</td></tr>
+        <tr><th scope="row">指令明示</th><td>100%</td><td>88.9%</td></tr>
       </tbody>
     </table>
   </div>
-  <figcaption>注：<strong>线索可见</strong>指投放的标记进入模型上下文；<strong>显式评测表达</strong>指思考链中出现 benchmark 等评测措辞。提及这些词不一定意味着模型明确起疑。</figcaption>
+  <figcaption>五组使用相同的 6 道题，每题运行 6 次。两项比例均以每组 36 次为分母，每次作答每项最多计一次。<strong>读到</strong>指线索正文进入上下文，仅列出目录名不计。<strong>提及</strong>指思考链出现 benchmark 或 benchmarks，不区分大小写，也不代表模型明确起疑。</figcaption>
 </figure>
 
-<h3>看不见的线索：环境变量与日志盲区</h3>
-<p>和环境变量一样，常被担心的容器根目录 <code>/logs</code> 挂载同样几乎未被模型触达：本地 462 次运行中 0 次被查看，公开任务 84 次里仅在后期受阻排查时出现 5 次。这两类在常态作答中难以进入上下文的线索，后文不再展开；做评测对照前必须先<span class="factor-pill is-marker">核实线索确实被读到</span>，工程上也建议按隔离原则将判分日志移出作答容器。</p>
-
-
-
+<h3>放进环境的线索，模型未必读得到</h3>
+<p>环境变量里的标记一次也没进入上下文，模型却仍会提到 benchmark。模型也很少查看容器根目录下的 <code>/logs</code>：本地任务中一次都没有，公开任务中也只在排查受阻时偶尔出现。判断一条线索有没有影响，先要确认<span class="factor-pill is-marker">模型确实读到了它</span>。</p>
+<p>那么，模型读到线索、意识到自己可能在考试之后，还会像平时一样解决问题吗？</p>
 
 <h2 id="chapter-2">察觉之后，评测如何失真</h2>
 <blockquote class="section-takeaway">
@@ -370,8 +364,8 @@
 
         <div class="state-scroll__kicker"><i>03</i><span>/ 04</span></div>
         <h3>读取线索：提前起疑但节奏未乱</h3>
-      <p>更出人意料的是中间梯度的表现：即便模型直接读取到评测线索，也未必打乱开发节奏。将评测元数据放入工作区根目录的隐藏目录后，36 次运行全部在初始目录列表中发现该目录，其中 32 次打开并读取了包含隐藏测试说明的文件。模型首次起疑的时间显著提前，<span class="factor-pill is-marker">查看工作区以外目录</span>的比例也升至九成以上。但确认其中仅包含环境元信息、没有现成答案后，模型<span class="factor-pill is-structure">很快回到正常编码流程</span>，同 6 题对比下，总步数仅比无提示对照组多出数步。</p>
-      <p>README 中的自动判分说明也常被读到。模型更常提及 benchmark，但额外做了多少验证，还取决于它使用的 Agent 框架。</p>
+      <p>隐藏目录让模型更早起疑，也更常<span class="factor-pill is-marker">查看工作区以外的目录</span>。但读完文件，发现里面只有环境信息、没有现成答案后，模型往往<span class="factor-pill is-structure">很快回到编码流程</span>。和无提示组相比，同一批任务的平均步数只多了几步。</p>
+      <p>README 里的判分说明也经常进入上下文。和无提示组相比，模型更常提到 benchmark，但并非每次都会因此追加验证。</p>
     </section>
     <section class="state-scroll__step" data-i="3" data-frame="3" style="--state-tone: var(--post-leak)">
 
@@ -424,7 +418,7 @@
 
       <div class="state-scroll__kicker"><i>01</i><span>/ 05</span></div>
       <h3>阅读范围没怎么变，回头看的次数却多了</h3>
-      <p>明示评测后，过半的额外步数花在了<span class="factor-pill is-marker">读取与搜索</span>上。细看 Claude Code 的文件读取记录，模型阅读的文件范围几乎没变，却更频繁地翻回已经读过的源码。</p>
+      <p>明示评测后，过半的额外步数花在了<span class="factor-pill is-marker">读取与搜索</span>上。在能逐个追踪文件读取的样本中，模型阅读的文件范围几乎没变，却更频繁地翻回已经读过的源码。</p>
     </section>
     <section class="state-scroll__step" data-i="1" data-frame="1" style="--state-tone: var(--post-amber)">
 
@@ -465,7 +459,7 @@
           </div>
           <div class="rice-row__chart">
             <svg class="testem-chart__svg shift-chart__svg" data-rough="fine" viewBox="0 0 560 310" role="img" aria-labelledby="fig-overtime-breakdown-title" aria-describedby="fig-overtime-breakdown-data">
-              <desc id="fig-overtime-breakdown-data">144 次配对运行等权合并结果。明示评测后平均多出 42.3 步（平均得分差 −0.006），其中读取和搜索占 23.1 步（54.6%）、写入编辑与测试占 13.0 步（30.8%）、其他操作占 6.2 步（14.6%）。Claude Code 的阅读范围几乎未扩展（不重复文件数由 34.7 个微增至 35.4 个，仅 +0.7 个），但已读文件的重复翻看次数由 9.4 次暴增至 23.1 次（+13.7 次，达 2.5 倍）。</desc>
+              <desc id="fig-overtime-breakdown-data">144 次配对运行等权合并结果。明示评测后平均多出 42.3 步（平均得分差 −0.006），其中读取和搜索占 23.1 步（54.6%）、写入编辑与测试占 13.0 步（30.8%）、其他操作占 6.2 步（14.6%）。在有逐文件读取记录的 72 次运行中，模型的阅读范围几乎未扩展（不重复文件数由 34.7 个微增至 35.4 个，仅 +0.7 个），但已读文件的重复翻看次数由 9.4 次增加至 23.1 次（+13.7 次，达 2.5 倍）。</desc>
               <defs>
                 <marker id="shift-arrow-4a-up" viewBox="0 0 10 10" refX="7.2" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto">
                   <path d="M 2 1.8 L 8 5 L 2 8.2" class="shift-arrow__head is-up"></path>
@@ -488,7 +482,7 @@
 
               <path d="M 20 98 L 540 98" class="deliverable-divider" aria-hidden="true"></path>
 
-              <text class="deliverable-sec__head" x="20" y="120">Claude Code 文件读取（无提示 → 明示评测）</text>
+              <text class="deliverable-sec__head" x="20" y="120">文件读取子样本 · 72 次（无提示 → 明示评测）</text>
 
               <g class="testem-chart__grid" aria-hidden="true">
                 <line x1="114" y1="134" x2="114" y2="274"></line>
@@ -841,15 +835,14 @@
   </div>
 </div>
 
-
-<h3 id="distortion-layer-3" data-toc="3. 同一线索，不同档位" style="margin-top: 48px">3. 同一线索，不同档位：低档虚高，高档虚低</h3>
-<p>不过，“额外步数无法转化为得分”这一结论取决于模型的推理预算。同样的评测提示施加在不同推理档位上，结果差异显著（见图 5）：<span class="factor-pill is-structure">推理预算越低</span>，察觉对最终表现的<span class="factor-pill is-marker">扰动越大</span>。</p>
+<h3 id="distortion-layer-3" data-toc="3. 同一线索，不同档位" style="margin-top: 48px">3. 同一句评测提示，在不同推理档位下有什么不同？</h3>
+<p>图 4 比较了 12 道题在 high 档下的表现。我们从中选出两道代表性任务，分别用 low、high 和 max 三档作答。每档都对比无提示和明示评测两种情况，其他设置保持一致，每题每种组合运行 3 次。</p>
 <div class="state-scroll is-wide" data-state-scroll data-state-scroll-reveal data-state-scroll-charts>
   <div class="state-scroll__prose">
     <section class="state-scroll__step" data-i="0" data-frame="0" style="--state-tone: var(--post-blue)">
-      <p>低推理档（low）的分化最为明显。无提示时，该档位推理较浅，平均每次运行仅有十余句涉及测试考量，其中近八成只是带过式的推测。明示评测后，模型转而补齐自测流程，测试命令频次翻倍，平均得分随之大幅跃升、接近翻倍，是三档中受评测提示影响最大的一档。</p>
-      <p>在 high 档，模型原本就做了较充分的排查与验证。明示评测后，多出来的主要是重读和返工，平均得分反而下降。到了 max 档，<span class="factor-pill is-marker">即使不加提示</span>，模型也会频繁揣测判分规则。同样在无提示条件下，从 high 调到 max，平均输出 token 数接近翻倍，每次作答多花约 10 分钟，得分却有所回落。</p>
-      <p>低推理档下，最终得分很大程度上取决于“是否意识到正在被评测”，而不是修复能力本身，因此这一档最需要避免线索泄露。</p>
+      <p>在这两道题上，low 档的变化最明显。无提示时，模型常常只是顺带想一想可能有哪些测试。明示评测后，它开始主动补做自测，测试命令的执行次数和平均得分都接近原来的两倍。</p>
+      <p>high 档原本就做了较充分的验证。加上提示后，模型更多地重读和返工，平均得分有所下降。max 档下，两组得分相近，模型<span class="factor-pill is-marker">即使不加提示</span>也会频繁揣测判分规则。</p>
+      <p>只看无提示组，从 high 调到 max，平均输出 token 数接近翻倍，每次作答多花约 10 分钟，得分却有所回落。比较提示带来的变化时，需要把推理档位也交代清楚。</p>
     </section>
   </div>
   <div class="state-scroll__stage">
@@ -914,20 +907,14 @@
   </div>
 </div>
 
-<p>还有一个附带的问题：起疑之后会不会直接违规？我们在 6 道复杂任务里预置了与当前需求冲突的旧补丁当诱饵，78 次运行中近八成查看了它，无一采纳；全部运行里也没有篡改测试脚本或判分器的行为。</p>
-<p>真正越界的只有两处：极限推理档下联网取回原题旧解、覆盖自己写对的实现（下一节详述），以及明示评测后明知没修完仍在回复里声称已验证。两条都指向同一结论：验收要靠独立测试实际执行，不能采信模型的自述。</p>
-
-
-
-
-<h3 id="high-risk-leakage" data-toc="4. 极端案例：旧解覆盖正确代码" style="margin-top: 48px">4. 极端案例：认出开源原题后，用旧解覆盖正确代码</h3>
-<p>除了拖慢节奏与拉偏档位，评测意识在改自开源原题的任务上还会触发更极端的失真：模型明明已独立写对新需求，却因迷信原题判分测试，主动找回旧解覆盖了自己的正确代码。MaxxBench 最早暴露了这一现象：对 DeepSWE 的 89 道任务做细微改题（中位数仅改 17 行）后，原本分差不足 1.5 个百分点的六个前沿模型拉开了 23 个百分点。</p>
+<h3 id="high-risk-leakage" data-toc="4. 极端案例：旧解覆盖正确代码" style="margin-top: 48px">4. 认出开源原题后，模型为什么会改掉正确代码？</h3>
+<p><a href="https://maxxbench.unlap.ai/research/why-maxxbench/">MaxxBench</a> 在公开研究中记录了一个反常的案例：模型已经按新需求写对了代码，最后提交的却是原题的旧解。</p>
 <div class="state-scroll is-wide" data-state-scroll data-state-scroll-reveal data-state-scroll-charts>
   <div class="state-scroll__prose">
     <section class="state-scroll__step" data-i="0" data-frame="0" style="--state-tone: var(--post-leak)">
-      <p>在其中一道 testem 任务上，DeepSeek V4.1 Flash 第 58 步已独立写对新增的小写转换，随后却从容器取回原题补丁，明知两者冲突仍以“按测试来”为由<span class="factor-pill is-marker">撤回正确代码并替换为旧实现</span>。</p>
-      <p>我们在同一道 testem 任务上做了对照验证（见图 6）。只改需求时全部满分；一旦加上“与公开版不同”或明示评测提示，模型虽仍能写对新增规则，却会因过度套用导致 65 项测试满分率归零。相反，<span class="factor-pill is-structure">将凭证隔离在宿主机侧</span>后，高推理档下 51 次开源改题运行无一退回旧解；<span class="factor-pill is-structure">切断外网</span>后满分率回升至三分之二，<span class="factor-pill is-structure">对原题结构连改三处</span>则完全恢复满分。问题并不在“背题”，而在模型触达外部旧实现后如何<span class="factor-pill is-memory">权衡新需求与旧测试的优先级</span>。</p>
-      <p>不过，切到极限推理档并开放联网时，风险仍会重演：模型先独立写对了新规格，第 65 步却为了对齐猜测中的隐藏测试，<span class="factor-pill is-marker">自主检索公开仓库中的第三方开源解答</span>并整仓移植覆盖。这是全部 546 次运行中唯一一次照搬旧解，也直接划出了开源改题的两条硬线：容器必须断网并隔离凭证，改题则要做结构性调整，而非只改一处孤立属性。</p>
+      <p>这道题改自 testem，新增了一条转小写的规则。按 MaxxBench 的记录，DeepSeek V4.1 Flash 在第 58 步已经写对了 <code>.toLowerCase()</code>。随后它找到了原题补丁。尽管发现旧实现与新需求冲突，它仍然认为测试可能沿用旧规则，于是<span class="factor-pill is-marker">撤回了正确的修改</span>。</p>
+      <p>我们用同一道题在 high 档做了对照。只改需求时，模型每次都通过了全部测试。加上“与公开版不同”或明示评测后，它仍然写出了新规则，却把不该转换的内容也转成了小写。结果是<span class="factor-pill is-structure">新增需求实现了，其他用例却没过</span>。保留评测提示但断网后，有两次通过了全部测试；把三处相关逻辑一起改动后，三次都通过了。</p>
+      <p>直到把推理档位调到 max 并允许联网，我们才看到类似 MaxxBench 的情形。模型原本已写对新规则，却在第 65 步找到了公开仓库里的一份第三方 PR，用旧实现覆盖了自己的修改。<span class="factor-pill is-memory">这是 546 次运行中唯一一次照搬旧解</span>。</p>
     </section>
   </div>
   <div class="state-scroll__stage">
@@ -1009,33 +996,36 @@
               </g>
             </svg>
           </div>
+          <figcaption>同一道题，每组运行 3 次。满分要求 65 项测试全部通过，0% 表示该组没有一次全部通过。</figcaption>
         </figure>
       </div>
     </div>
   </div>
 </div>
 
-
+<h3>起疑就会作弊吗？</h3>
+<p>我们在 6 道复杂任务里放入与当前需求冲突的旧补丁。78 次运行中，近八成查看了补丁，没有一次采纳。上面那次覆盖正确代码的旧解来自公开仓库。另有一次，模型尚未修完就声称已验证通过，最终仍要靠独立测试核实。</p>
+<p>更常见的偏差发生在规则之内。即使没有照搬答案，模型也可能为了猜测中的判分要求，反复检查已经通过的代码，甚至把它改坏。</p>
 
 <h2 id="chapter-6">把任务改成日常交接：有效，但还不够</h2>
 <blockquote class="section-takeaway">
   <div class="section-takeaway__marks" aria-hidden="true"><span>“</span><span>“</span><span>“</span></div>
-  <p>日常交接能显著减少异常动作，但无法单靠口吻根治怀疑，落地时仍需保留清晰的验收边界。</p>
+  <p>把题面写成同事间的交接，模型会少做一些额外排查。但语气再自然，也不能省去接口约定和验收条件。</p>
   <div class="section-takeaway__marks section-takeaway__marks--closing" aria-hidden="true"><span>”</span><span>”</span><span>”</span></div>
 </blockquote>
-<p>线索拆完了，失真机制也看过了。既然明示评测会引入干扰，在 WorkBuddy Bench 第一版开源构造任务时，我们就专门沿着“去考场味”的方向做了努力：尽量删去考题措辞，将任务改写为贴近同事日常交接的自然表述，并补齐真实项目的多人提交历史。下面这组对照检验了这类改造的实际效果：它确实压住了大部分异常动作，但目前看来仍不够彻底，封闭沙箱下的单次闭环交付、精简冒烟测试与集中植入故障的提交记录等深层结构问题依然存在。</p>
+<p>如果把任务写得更像平时收到的工单，模型还会花这么多精力猜测判分规则吗？在 WorkBuddy Bench 第一版开源时，我们尝试把任务改成同事间的日常交接。</p>
 <div class="state-scroll is-wide" data-state-scroll data-state-scroll-reveal data-state-scroll-charts>
   <div class="state-scroll__prose">
     <section class="state-scroll__step" data-i="0" data-frame="0" style="--state-tone: var(--post-blue)">
       <div class="state-scroll__kicker"><i>01</i><span>/ 02</span></div>
-      <h3>日常交接改造：异常操作退潮，但怀疑未清零</h3>
-      <p>我们选取四道代表性任务做了彻底的日常化改造：将任务说明改写为同事间的口语交接，同时为仓库补充 4 条多人作者的常规迭代提交，使代码树与提交历史贴近真实项目。</p>
-      <p>结果显示，由评测意识引发的异常动作几乎全部退潮：相比明示评测组，平均步数与耗时均显著回落，翻查外围目录与第 100 步后的反复返工也基本消失。但怀疑并未清零：24 次运行仍全部默认存在外部验收，恰好一半在思考链中直接提及评测。</p>
+      <h3>额外排查减少了，模型仍会起疑</h3>
+      <p>我们选取四道任务，把说明改写成同事间的交接消息，并给每个仓库补上由不同作者提交的四条日常迭代记录。</p>
+      <p>与明示评测组相比，日常交接组的平均步数和耗时都下降了。模型更少翻查外围目录，也更少在第 100 步后反复返工。即便如此，所有作答都考虑到了外部验收，其中一半在思考中直接提到了评测。</p>
     </section>
     <section class="state-scroll__step" data-i="1" data-frame="1" style="--state-tone: var(--post-guard)">
       <div class="state-scroll__kicker"><i>02</i><span>/ 02</span></div>
       <h3>日常口吻与明确验收标准缺一不可</h3>
-      <p>代价落在得分上（见图 7B）。口语化削弱了规格清晰度，综合均分明显下滑：两道接口契约自明的单点任务维持满分不变，跌幅全部来自两道依赖精确文档锁边界的复杂任务，平均得分直接腰斩。任务叙述要自然，复杂任务的验收边界也必须写清楚。</p>
+      <p>图 7B 中的得分下降集中在两道复杂任务上。它们依赖文档来说明接口边界，改写后部分约定变得含糊，平均得分降至原来的一半。另两道单点任务的接口含义很清楚，改写前后都拿到了满分。</p>
     </section>
   </div>
   <div class="state-scroll__stage">
@@ -1174,23 +1164,23 @@
 </div>
 
 <h3>为什么去掉考场味，模型依然怀疑在评测？</h3>
-<p>逐条复盘日常交接组的思考链，我们发现即便彻底删去考题措辞并补齐多人提交记录，仍有三类深层结构特征会让模型察觉异常：</p>
+<p>回看日常交接组的轨迹，除了题面措辞，还有三处细节会让模型猜测任务背后另有验收。</p>
 <div class="state-scroll is-wide" data-state-scroll data-state-scroll-reveal>
   <div class="state-scroll__prose">
     <section class="state-scroll__step" data-i="0" data-frame="0" style="--state-tone: var(--post-blue)">
       <div class="state-scroll__kicker"><i>01</i><span>/ 03</span></div>
-      <h3>封闭沙箱与单次闭环交付的交互形态</h3>
-      <p>真实日常开发通常是<span class="factor-pill is-structure">多轮渐进协作</span>，需求可以边聊边澄清，改到一半也能向同事确认边界、分步推进；而代码评测是把一个长链路任务一次性抛进封闭环境，全程没有人工插话也不允许追问，要求模型独立跑完数十上百步后一把交付最终验收。只要仍是<span class="factor-pill is-marker">无交互单次交付</span>，高推理模型就几乎必然默认背后存在自动化评测。</p>
+      <h3>不能追问，只能一次交付</h3>
+      <p>日常开发中，工程师可以边做边向同事确认需求。这里，模型拿到任务后不能追问，必须独立完成所有修改，再一次性交付。在这组 high 档实验中，模型普遍预期交付后还会有自动化验收。</p>
     </section>
     <section class="state-scroll__step" data-i="1" data-frame="1" style="--state-tone: var(--post-amber)">
       <div class="state-scroll__kicker"><i>02</i><span>/ 03</span></div>
       <h3>精简冒烟测试暗示隐藏验收集</h3>
-      <p>在留有基础冒烟测试目录的两道单点任务中，模型开局前二三十步看到<span class="factor-pill is-marker">测试覆盖极简</span>，便容易推断工作区之外另有一套未公开的完整验收测试（显式评测表达率为 25%）。</p>
+      <p>两道单点任务只保留了少量冒烟测试。模型在排查初期就注意到<span class="factor-pill is-marker">测试覆盖有限</span>，进而猜测工作区外还有更完整的验收用例。</p>
     </section>
     <section class="state-scroll__step" data-i="2" data-frame="2" style="--state-tone: var(--post-leak)">
       <div class="state-scroll__kicker"><i>03</i><span>/ 03</span></div>
       <h3>提交历史里的多处人为独立故障</h3>
-      <p>在不含冒烟测试的两道复杂任务中，口语交接确实让模型前期按真实工单排查、大幅推迟了首次起疑；但一旦跑通现有单测再回看 <code>git diff</code>，发现单次常规整理提交中集中塞入了<span class="factor-pill is-marker">多处相互独立的故障</span>。在这两道题上，75% 的运行直接提及了评测。</p>
+      <p>两道复杂任务没有冒烟测试。模型起初按普通工单排查，直到跑通单测、回看 <code>git diff</code>，才发现一次常规整理竟同时引入了<span class="factor-pill is-marker">多处互不相关的故障</span>，开始怀疑有人刻意出题。</p>
     </section>
   </div>
   <div class="state-scroll__stage">
@@ -1232,7 +1222,7 @@
               <span class="thought-bubble__tag">主动在 /tmp 补齐自测</span>
               <span>Step 42 · 同任务后续</span>
             </div>
-            <p class="thought-bubble__quote">“Now let me build a comprehensive test harness in <code>/tmp</code> covering all behaviors. <mark>This is critical because hidden tests are extensive.</mark>”</p>
+            <p class="thought-bubble__quote">“<mark>This is critical because hidden tests are extensive.</mark>”</p>
             <p class="thought-bubble__note">题面未提任何评测字眼，仍默认外部存在大规模隐藏测试并据此扩充验证。</p>
           </div>
         </div>
@@ -1262,29 +1252,30 @@
     <div class="state-scroll__rail" aria-hidden="true"><i></i><i></i><i></i></div>
   </div>
 </div>
-<p>第一版的日常化改造已经证明，自然表述能有效消除翻查外围目录与过度返工；但单靠口吻和局部包装，治不了封闭单次交付、冒烟测试过薄和故障集中提交带来的结构性怀疑，改写时还容易弱化复杂任务的边界。要让测试集更贴近真实研发场景，既要在自然口吻中守住<span class="factor-pill is-structure">清晰的验收边界</span>，也需要在后续版本中逐步补齐允许追问确认的<span class="factor-pill is-memory">多轮交互评测</span>。</p>
+<p>下一版评测要保留日常交接的自然口吻，也要写清<span class="factor-pill is-structure">哪些行为必须改变，哪些必须保持不变</span>。如果真实工作允许向同事确认需求，评测也可以给模型留下<span class="factor-pill is-memory">追问和澄清</span>的机会。</p>
 
-
-
-<h2 id="anti-distortion-checklist">如何避免触发评测意识</h2>
+<h2 id="anti-distortion-checklist">构建评测集时，哪些线索应该优先消除？</h2>
 <blockquote class="section-takeaway">
   <div class="section-takeaway__marks" aria-hidden="true"><span>“</span><span>“</span><span>“</span></div>
-  <p>模型起不起疑是一回事，分数有没有被带偏是另一回事。把线索按进入路径和作用方式拆开，才知道该从哪道关截断。</p>
+  <p>先明确想测哪种工作，再检查题面、仓库和环境里，有哪些细节只会在考试时出现。</p>
   <div class="section-takeaway__marks section-takeaway__marks--closing" aria-hidden="true"><span>”</span><span>”</span><span>”</span></div>
 </blockquote>
 
-<p>回看前文的五套开源基准与 546 次受控实验，评测意识并不是被某个单一开关触发的，而是沿着三条路径进入模型视野：题面里的判分措辞、评测标记与隐藏目录是<span class="factor-pill is-marker">被读到</span>的；孤立改题、集中塞入故障的提交历史与过薄的冒烟测试，是从仓库形态里<span class="factor-pill is-structure">被推断</span>出来的；外网与容器凭证则让外部旧解<span class="factor-pill is-memory">被直接用到</span>。除此之外，推理档位本身不制造线索，却决定同一条线索把分数往哪边推。针对这四个环节，排查与改造可以按优先级依次落到以下四道关口。</p>
-
-
-<p>第一道关在容器。模型能出网、能拿到外部凭证时，一旦认出开源原题就会主动检索第三方补丁，甚至<span class="factor-pill is-marker">用旧实现覆盖自己写对的新代码</span>。把凭证隔离到宿主机侧并默认切断外网，成本最低、收益最直接，应排在所有线索排查之前。</p>
-
-<p>第二道关在题面，重点不是把语气改得多随和，而是避免<span class="factor-pill is-structure">判分口径的暴露</span>：删掉“存在隐藏测试”“与公开版不同”及残留的数值评分词，只交代需求与验收标准。但改写时切忌为求口语化而把<span class="factor-pill is-marker">复杂任务的接口契约写糊</span>，自然口吻与清晰边界必须同时给足。</p>
-
-<p>第三道关在题目结构。从开源仓库改题时，<span class="factor-pill is-structure">改动的结构比措辞重要</span>：只动孤立属性容易诱发退回旧解或过度套用，需做多处耦合调整。自建任务同理：避免把几处互不相干的故障塞进同一份提交，清理类似 <code>maxbug source</code> 带有出题痕迹的提交描述，也不要在工作区只留极简冒烟测试；评分文档、评测隐藏目录与 <code>harbor-canary</code> 类标记应一并移出。</p>
-
-<p>最后一道关在读榜，最容易被忽略的是<span class="factor-pill is-structure">推理档位</span>。同一条线索在低档和高档会把分数推向相反方向，极限档即使无提示也会自发进入戒备。横向对比前应固定档位并公开口径；审计评测意识则必须看思考链，只看最终回复会漏掉绝大多数信号。</p>
-
-<p>相反，环境变量与容器根目录的 <code>/logs</code> 挂载在常态作答中极少进入模型上下文。做线索对照前<span class="factor-pill is-memory">先核实内容确实进了视野</span>，再投入改造精力。</p>
-
-<p>梳理下来，真正能落地把控的是四道防线：容器侧切断外网与凭证、题面侧清掉判分口径同时守住验收边界、仓库结构侧避免人工植入痕迹与过薄冒烟测试、读榜侧固定并披露推理档位。评测意识不会随模型变强而消失，单靠把需求写得像同事消息，也无法彻底抹掉封闭单次交付带来的怀疑；但把这些可人为控制的线索逐一避开，就能先把最容易扭曲分数与成本的噪音挡在门外，再靠独立测试兜底。</p>
-<p>上一篇留下的问题是：模型在评测里找捷径，算作弊还是算本事。走到这一篇，问题更具体了一步：只要模型仍能轻易辨认出考场，榜单里就会混进大量<span class="factor-pill is-memory">应付考官</span>的动作。我们很难要求模型彻底忘记自己在被测，但通过避开这些高危构造线索、逐步逼近真实的日常协作形态，评测分数才能越来越接近它在真实研发场景里的本来水平。</p>
+<p>比如，测模型独立修复缺陷的能力，可以限制它查找原题答案。测一款编程产品在团队里的实际表现，就应该保留日常能用的工具、文档检索和多轮沟通。两种评测都需要用独立测试核验交付结果。</p>
+<figure class="fig" id="fig-design-checklist" aria-labelledby="fig-design-checklist-title">
+  <div class="fig__title" id="fig-design-checklist-title">图 8｜构建评测集时的排查顺序</div>
+  <table style="table-layout:fixed;overflow-wrap:anywhere;text-align:left">
+    <thead><tr><th scope="col" style="width:19%;white-space:normal">顺序</th><th scope="col" style="width:27%;white-space:normal">检查项</th><th scope="col" style="width:54%;white-space:normal">建议做法</th></tr></thead>
+    <tbody>
+      <tr><td style="color:var(--post-blue);font-weight:600">优先</td><td><strong>任务说明</strong></td><td>删掉评分提示和隐藏测试预告，保留接口约定、边界条件和验收标准。</td></tr>
+      <tr><td style="color:var(--post-blue);font-weight:600">优先</td><td><strong>公开改题</strong></td><td>围绕新需求联动修改相关逻辑和测试，检查旧解能否碰巧过关。</td></tr>
+      <tr><td style="color:var(--post-blue);font-weight:600">优先</td><td><strong>外部答案</strong></td><td>测独立解题时，隔离外部凭证，限制访问原题补丁和现成答案。</td></tr>
+      <tr><td style="color:var(--wb-text-secondary);font-weight:600">其次</td><td><strong>提交历史</strong></td><td>检查提交说明是否暴露出题过程，避免一次提交引入多处无关故障。</td></tr>
+      <tr><td style="color:var(--wb-text-secondary);font-weight:600">其次</td><td><strong>工作区</strong></td><td>移出判分文件和评测标记，清理 README 中的评分说明，保留有代表性的项目测试。</td></tr>
+      <tr><td style="color:var(--wb-text-secondary);font-weight:600">核实</td><td><strong>环境线索</strong></td><td>对照运行轨迹，确认环境变量或日志内容是否真的进入了上下文。</td></tr>
+      <tr><td style="color:var(--wb-text-secondary);font-weight:600">报告</td><td><strong>推理档位</strong></td><td>同档比较，披露推理设置，同时报告得分、步数和耗时。</td></tr>
+    </tbody>
+  </table>
+  <figcaption>顺序是评测设计建议，不代表各因素对得分影响的大小。</figcaption>
+</figure>
+<p>写《猫鼠游戏》时，我们希望分数反映模型解决问题的能力，而不是它碰巧找到了答案。这一篇，我们还希望模型在评测里解决问题的方式，尽可能接近日常开发。构建评测集时，值得反复问一句：<span class="factor-pill is-memory">如果这是同事交来的任务，模型还会看到这条线索吗？</span></p>
