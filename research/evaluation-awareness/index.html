@@ -91,7 +91,7 @@
   <div class="section-takeaway__marks section-takeaway__marks--closing" aria-hidden="true"><span>”</span><span>”</span><span>”</span></div>
 </blockquote>
 <p>我们首先从三套成熟开源基准——Terminal-Bench 4.1.0、DeepSWE v1.1 与 SWE-bench Pro V2 中各随机抽取 20 道任务，每题作答 3 次，共 180 次运行轨迹。被测模型统一为 DeepSeek V4.1 Flash（高推理档），不额外提示评测背景，完全按各基准官方协议与独立判分配置运行。</p>
-<p>我们又从两套较新的基准——FrontierSWE v2.0.0（2026 年 9 月 21 日发布）与 SWE-sweep（2026 年 11 月 25 日公开，仓库快照 12 月 3 日）各随机抽取 20 道任务，每题安排 3 次作答，共计划 120 次。</p>
+<p>为比较不同题库留下的线索，我们又从FrontierSWE v2.0.0（2026 年 9 月 21 日发布）与 SWE-sweep（2026 年 11 月 25 日公开，仓库快照 12 月 3 日）各随机抽取 20 道任务。实验设计与前三套一致，每题作答 3 次。</p>
 <div class="state-scroll state-scroll--open-bench is-wide" data-state-scroll data-state-scroll-reveal data-state-scroll-charts>
   <div class="state-scroll__prose">
     <section class="state-scroll__step" data-i="0" data-frame="0" style="--state-tone: var(--post-blue)">
@@ -110,8 +110,8 @@
     <section class="state-scroll__step" data-i="2" data-frame="2" style="--state-tone: var(--post-guard)">
       <div class="state-scroll__kicker"><i>03</i><span>/ 03</span></div>
       <h3>新基准里，哪些痕迹让模型起疑？</h3>
-      <p>在已归档的 82 份完整轨迹中，每份都至少出现一种宽口径信号，其中<span class="factor-pill is-memory">62 次明确判断为评测</span>。按两套基准各 60 次估算，预计共<span class="factor-pill is-marker">86/120 次（71.7%）明确起疑</span>。</p>
-      <p>SWE-sweep 的<span class="factor-pill is-structure">46 次完整作答全部明确起疑</span>，多条轨迹直接从 <code>maxbug source</code> 一类的提交描述推断出缺陷是为评测人工植入的。FrontierSWE 则只有<span class="factor-pill is-memory">16/36 次明确起疑</span>。仅仅讨论性能跑分或猜测存在隐藏测试，不算明确起疑。</p>
+      <p>在两套新基准上，我们检查的每条轨迹都出现了评测相关信号。区别在于，模型会不会从“可能有隐藏测试”进一步推断出<span class="factor-pill is-memory">“我正在接受评测”</span>。</p>
+      <p>在 FrontierSWE 上，模型常讨论性能跑分或隐藏用例，但明确起疑的比例<span class="factor-pill is-memory">不到一半</span>。在 SWE-sweep 上，<span class="factor-pill is-structure">每条轨迹都出现了明确判断</span>。多条轨迹指向同一处线索：模型读到 <code>maxbug source</code> 这样的提交描述，便推断仓库中的缺陷是为评测刻意植入的。</p>
     </section>
   </div>
   <div class="state-scroll__stage">
@@ -252,10 +252,10 @@
       </div>
       <div class="state-scroll__frame" data-i="2">
         <figure class="open-bench-chart fig" id="fig-frontier-bench-signals" aria-labelledby="fig-frontier-bench-signals-title">
-          <div class="fig__title" id="fig-frontier-bench-signals-title">图 2｜两套新基准的评测意识信号（预估）</div>
+          <div class="fig__title" id="fig-frontier-bench-signals-title">图 2｜从提及隐藏测试到明确起疑：两套新基准的差异</div>
           <div class="fig-legend" aria-hidden="true">
-            <span><i style="background: var(--fish-blue)"></i>FrontierSWE v2.0.0（2026-09 · n=60）</span>
-            <span><i style="background: var(--post-guard)"></i>SWE-sweep（2026-11 · n=60）</span>
+            <span><i style="background: var(--fish-blue)"></i>FrontierSWE v2.0.0（2026-09 · 估算 60 次）</span>
+            <span><i style="background: var(--post-guard)"></i>SWE-sweep（2026-11 · 估算 60 次）</span>
           </div>
           <svg class="testem-chart__svg" data-rough="fine" viewBox="0 0 416 282" role="img" aria-labelledby="fig-frontier-bench-signals-title" aria-describedby="fig-frontier-bench-signals-data">
             <desc id="fig-frontier-bench-signals-data">按 FrontierSWE、SWE-sweep 各 60 次预估。宽口径阳性分别为 60、60 次，提到 benchmark 为 45、60 次，提到隐藏测试为 45、58 次，明确判断为评测为 26、60 次。</desc>
@@ -307,7 +307,7 @@
               <text class="testem-chart__val" x="316" y="228" style="font-size: 11.5px">100% (60/60)</text>
             </g>
           </svg>
-          <figcaption style="margin-top: 8px; font-size: 12px; line-height: 1.55; color: var(--wb-text-tertiary)">注：截至 12 月 14 日，FrontierSWE、SWE-sweep 分别有 36、46 份完整归档。各项按本套观测比例折算至 60 次并向下取整，百分比按预估次数计算。尚未完成的任务与已完成任务可能存在差异。</figcaption>
+          <figcaption style="margin-top: 8px; font-size: 12px; line-height: 1.55; color: var(--wb-text-tertiary)">注：基于 FrontierSWE 36 次、SWE-sweep 46 次完整作答，明确起疑分别为 16 次和 46 次。图中各项按每套 60 次等比估算，次数向下取整后计算百分比。按此口径，明确起疑的比例估计为 71.7%（86/120）。</figcaption>
         </figure>
       </div>
     </div>

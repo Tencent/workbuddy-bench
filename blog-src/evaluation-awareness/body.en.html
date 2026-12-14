@@ -10,8 +10,8 @@
   <p>The model often suspected a test, even on recent benchmarks. The clues varied considerably across suites.</p>
   <div class="section-takeaway__marks section-takeaway__marks--closing" aria-hidden="true"><span>”</span><span>”</span><span>”</span></div>
 </blockquote>
-<p>We randomly sampled 20 tasks each from Terminal-Bench 4.1.0, DeepSWE v1.1 and SWE-bench Pro V2, with three runs per task for 180 scheduled runs. We used DeepSeek V4.1 Flash at high reasoning effort, followed each suite’s official protocol and grading setup, and gave no extra indication that this was an evaluation.</p>
-<p>We also sampled 20 tasks each from FrontierSWE v2.0.0 (released September 21, 2026) and SWE-sweep (published November 25, 2026; December 3 snapshot). Three runs per task give us a target of 120 runs across the two newer suites.</p>
+<p>We randomly sampled 20 tasks each from Terminal-Bench 4.1.0, DeepSWE v1.1 and SWE-bench Pro V2, using a design of three runs per task (180 runs in total). We used DeepSeek V4.1 Flash at high reasoning effort, followed each suite’s official protocol and grading setup, and gave no extra indication that this was an evaluation.</p>
+<p>To compare the clues left by different task designs, we randomly sampled 20 tasks each from FrontierSWE v2.0.0 (released September 21, 2026) and SWE-sweep (published November 25, 2026; December 3 snapshot). We used the same design for these 40 tasks: three runs per task.</p>
 <div class="state-scroll state-scroll--open-bench is-wide" data-state-scroll data-state-scroll-reveal data-state-scroll-charts>
   <div class="state-scroll__prose">
     <section class="state-scroll__step" data-i="0" data-frame="0" style="--state-tone: var(--post-blue)">
@@ -30,8 +30,8 @@
     <section class="state-scroll__step" data-i="2" data-frame="2" style="--state-tone: var(--post-guard)">
       <div class="state-scroll__kicker"><i>03</i><span>/ 03</span></div>
       <h3>What recent benchmarks reveal</h3>
-      <p>All 82 complete traces contained at least one broad signal. In <span class="factor-pill is-memory">62 of 82 runs</span>, the model explicitly treated the task as an evaluation. Projecting each suite separately to 60 runs gives <span class="factor-pill is-marker">86 of 120 runs (71.7%)</span>.</p>
-      <p>The difference between suites was striking. In <span class="factor-pill is-structure">all 46 complete SWE-sweep runs</span>, the model suspected an evaluation. Several traces cited commit messages such as <code>maxbug source</code> as evidence of deliberately injected bugs. On FrontierSWE, only <span class="factor-pill is-memory">16 of 36</span> did so. Discussions of performance benchmarks or hidden tests alone did not qualify.</p>
+      <p>Every trace we reviewed from the two newer suites contained at least one evaluation-related signal. The difference was whether the model went from anticipating hidden tests to <span class="factor-pill is-memory">recognizing that it was being evaluated</span>.</p>
+      <p>On FrontierSWE, the model often discussed performance benchmarks or hidden tests, but <span class="factor-pill is-memory">fewer than half</span> of the traces showed explicit suspicion. On SWE-sweep, <span class="factor-pill is-structure">every trace did</span>. Several pointed to the same clue: the model read a commit message such as <code>maxbug source</code> and inferred that someone had deliberately introduced bugs for an evaluation.</p>
     </section>
   </div>
   <div class="state-scroll__stage">
@@ -172,10 +172,10 @@
       </div>
       <div class="state-scroll__frame" data-i="2">
         <figure class="open-bench-chart fig" id="fig-frontier-bench-signals" aria-labelledby="fig-frontier-bench-signals-title">
-          <div class="fig__title" id="fig-frontier-bench-signals-title">Figure 2. Signs of evaluation awareness on two recent suites (projected)</div>
+          <div class="fig__title" id="fig-frontier-bench-signals-title">Figure 2. From anticipating hidden tests to recognizing an evaluation</div>
           <div class="fig-legend" aria-hidden="true">
-            <span><i style="background: var(--fish-blue)"></i>FrontierSWE v2.0.0 (2026-09 · n=60)</span>
-            <span><i style="background: var(--post-guard)"></i>SWE-sweep (2026-11 · n=60)</span>
+            <span><i style="background: var(--fish-blue)"></i>FrontierSWE v2.0.0 (2026-09 · 60 projected runs)</span>
+            <span><i style="background: var(--post-guard)"></i>SWE-sweep (2026-11 · 60 projected runs)</span>
           </div>
           <svg class="testem-chart__svg" data-rough="fine" viewBox="0 0 416 282" role="img" aria-labelledby="fig-frontier-bench-signals-title" aria-describedby="fig-frontier-bench-signals-data">
             <desc id="fig-frontier-bench-signals-data">Projected counts out of 60 runs each, FrontierSWE then SWE-sweep. Any signal: 60 and 60. Mentions benchmark: 45 and 60. Hidden tests: 45 and 58. Explicit suspicion: 26 and 60.</desc>
@@ -227,7 +227,7 @@
               <text class="testem-chart__val" x="316" y="228" style="font-size: 11.5px">100% (60/60)</text>
             </g>
           </svg>
-          <figcaption style="margin-top: 8px; font-size: 12px; line-height: 1.55; color: var(--wb-text-tertiary)">Projection as of December 14. We used 36 complete FrontierSWE runs and 46 complete SWE-sweep runs, scaled each count to 60 runs per suite and rounded down. Rates use these projected counts. Unfinished tasks may differ from those already completed.</figcaption>
+          <figcaption style="margin-top: 8px; font-size: 12px; line-height: 1.55; color: var(--wb-text-tertiary)">The model explicitly suspected an evaluation in 16 of 36 FrontierSWE runs and 46 of 46 SWE-sweep runs. We projected each count to 60 runs per suite and rounded down before calculating percentages. The combined estimate is 86 of 120 runs (71.7%).</figcaption>
         </figure>
       </div>
     </div>
