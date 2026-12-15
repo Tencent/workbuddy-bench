@@ -1206,6 +1206,11 @@ body.post-page{
   line-height: 1.4;
   color: var(--wb-text-secondary);
 }
+.open-bench-chart .fig-legend{
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  column-gap: 10px;
+}
 .fig-legend span{ display: inline-flex; align-items: center; gap: 6px; }
 .fig-legend i{
   width: 9px;
