@@ -298,6 +298,17 @@ def render_post(meta: dict, lang: str, body: str, langs: list[str], minutes: int
     head_by = f'<strong>{esc(people)}</strong><span class="post-byline__team">{esc(team)}</span>' if people else f"<strong>{esc(team)}</strong>"
     back_label = t["back"].removeprefix("← ")
     links, scripts = assets(CSS, JS)
+    if "data-state-scroll" in body:
+        # Reserve the final layout while parsing and let the browser restore scroll instantly.
+        links += """
+  <script>
+    document.documentElement.classList.add('state-pending');
+    window.addEventListener('pageshow', function () {
+      requestAnimationFrame(function () { document.documentElement.classList.remove('state-pending'); });
+    }, { once: true });
+  </script>"""
+        scroll = (SRC / "state-scroll.js").read_text(encoding="utf-8")
+        scripts = f"  <script>\n{scroll}  </script>\n{scripts}"
     robots = '\n  <meta name="robots" content="noindex">' if not meta.get("listed", True) else ""
     raster = meta.get("cover") and not meta["cover"].endswith(".svg")
     if raster:

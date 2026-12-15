@@ -1779,14 +1779,17 @@ body.state-pin-live .site-footer{
   .state-scroll__rail{ display: none; }
 }
 
-/* Keep both chart frames readable when the scroll behavior is unavailable. */
-.state-scroll[data-state-scroll-charts]:not(.is-ready) .state-scroll__stage{ position: static; }
-.state-scroll[data-state-scroll-charts]:not(.is-ready) .state-scroll__media{ display: block; }
-.state-scroll[data-state-scroll-charts]:not(.is-ready) .state-scroll__frame{ opacity: 1; }
-.state-scroll[data-state-scroll-charts]:not(.is-ready) .state-scroll__frame + .state-scroll__frame{ margin-top: 20px; }
-.state-scroll[data-state-scroll-charts]:not(.is-ready) .state-scroll__step{ opacity: 1; }
-.state-scroll[data-state-scroll-charts]:not(.is-ready) .state-scroll__rail{ display: none; }
+/* Avoid animating from the page top during native scroll restoration. */
+html.state-pending{ scroll-behavior: auto; }
+/* Only expand the charts if script initialization is unavailable. */
+:root:not(.state-pending) .state-scroll[data-state-scroll-charts]:not(.is-ready) .state-scroll__stage{ position: static; }
+:root:not(.state-pending) .state-scroll[data-state-scroll-charts]:not(.is-ready) .state-scroll__media{ display: block; }
+:root:not(.state-pending) .state-scroll[data-state-scroll-charts]:not(.is-ready) .state-scroll__frame{ opacity: 1; }
+:root:not(.state-pending) .state-scroll[data-state-scroll-charts]:not(.is-ready) .state-scroll__frame + .state-scroll__frame{ margin-top: 20px; }
+:root:not(.state-pending) .state-scroll[data-state-scroll-charts]:not(.is-ready) .state-scroll__step{ opacity: 1; }
+:root:not(.state-pending) .state-scroll[data-state-scroll-charts]:not(.is-ready) .state-scroll__rail{ display: none; }
 @media (max-width: 959px){
+  .state-pending .state-scroll[data-state-scroll-charts] .state-scroll__media svg,
   .state-scroll[data-state-scroll-charts].is-ready .state-scroll__media svg{ max-height: 40dvh; }
 }
 @media print{
