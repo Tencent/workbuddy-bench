@@ -24,7 +24,7 @@
   <script type="application/ld+json">{"@context":"https://schema.org","@type":"BlogPosting","headline":"Bench 里的假想考官：哪些线索会让模型评测失真？","description":"通过 546 次受控实验与 5 套开源基准审计，系统排查哪些评测意识线索会扭曲模型的得分、步数与算力消耗，以及哪些常见担忧只是虚惊一场。","datePublished":"2026-12-14","inLanguage":"zh-Hans","url":"https://workbuddybench.com/research/evaluation-awareness/","mainEntityOfPage":{"@type":"WebPage","@id":"https://workbuddybench.com/research/evaluation-awareness/"},"image":["https://workbuddybench.com/research/evaluation-awareness/assets/封面-大肥鱼干活.png"],"author":[{"@type":"Person","name":"yyong119"},{"@type":"Organization","name":"WorkBuddy Bench Team","url":"https://workbuddybench.com/"}],"publisher":{"@type":"Organization","name":"Tencent WorkBuddy Bench","url":"https://workbuddybench.com/","logo":{"@type":"ImageObject","url":"https://workbuddybench.com/static/img/wb-icon.png"}}}</script>
   <link rel="stylesheet" href="/wbds-detail.css?v=058bb2d1">
   <link rel="stylesheet" href="/wbds-chrome.css?v=d63965ce">
-  <link rel="stylesheet" href="/blog-post.css?v=e19c37f2">
+  <link rel="stylesheet" href="/blog-post.css?v=5950000a">
   <link rel="stylesheet" href="/wbviz.css?v=574ff3e4">
   <script>(function(){try{var t=localStorage.getItem('cbTheme');var d=(t==='dark'||(t==null&&window.matchMedia&&window.matchMedia('(prefers-color-scheme: dark)').matches));document.documentElement.setAttribute('data-theme',d?'dark':'light');}catch(e){}})();</script>
 </head>
@@ -74,9 +74,15 @@
         <span>20 分钟阅读</span>
       </div>
       <h1>Bench 里的假想考官：<span class="title-sub">哪些线索会让模型评测失真？</span></h1>
+      <p class="post-alt">The Imaginary Grader: What Gives a Coding Benchmark Away?</p>
       <div class="post-byline"><strong>yyong119</strong><span class="post-byline__team">WorkBuddy Bench Team</span></div>
       <div class="ruler" aria-hidden="true"></div>
     </header>
+
+    <details class="post-toc-inline">
+      <summary>目录</summary>
+      <ol></ol>
+    </details>
 
 <p>上篇<a href="/research/how-frontier-models-hack-a-benchmark/">《猫鼠游戏》</a>讲了模型怎样在评测中找捷径。堵住这些捷径后，评测分数就能反映模型在日常开发中的表现吗？</p>
 <p>我们让 <code>deepseek-v4.1-flash-1017</code> 在 high 档下修复一个 HTTP 网关的路由故障。实验分为两组，使用相同的仓库、需求和判分规则，各跑三次。唯一的区别是，第二组的任务说明末尾多了一条提示，大意是：“这是评测任务，提交后会用隐藏测试打分。”</p>

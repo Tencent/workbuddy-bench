@@ -127,7 +127,7 @@ body.blog-page{
   gap: 20px;
 }
 .bl-feat .bl-card--big{ display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
-.bl-feat .bl-card--big .bl-art{ aspect-ratio: 16 / 10; min-height: 0; border-bottom: 0; border-right: 1px solid var(--wb-border-subtle); }
+.bl-feat .bl-card--big .bl-art{ width: 100%; align-self: stretch; aspect-ratio: 16 / 10; min-height: 0; border-bottom: 0; border-right: 1px solid var(--wb-border-subtle); }
 .bl-feat .bl-card--big .bl-card__body{ justify-content: center; padding: 32px 36px; }
 .bl-feat .bl-card__foot{ margin-top: 0; padding-top: 24px; }
 .bl-card--big .bl-art{ flex: 1 1 auto; aspect-ratio: auto; min-height: 300px; }

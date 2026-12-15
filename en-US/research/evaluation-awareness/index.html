@@ -24,7 +24,7 @@
   <script type="application/ld+json">{"@context":"https://schema.org","@type":"BlogPosting","headline":"The Imaginary Grader: What Gives a Coding Benchmark Away?","description":"Across five public benchmarks and 546 controlled runs, we traced how coding agents spot an evaluation and when that suspicion changes their scores, step counts and compute costs.","datePublished":"2026-12-14","inLanguage":"en-US","url":"https://workbuddybench.com/en-US/research/evaluation-awareness/","mainEntityOfPage":{"@type":"WebPage","@id":"https://workbuddybench.com/en-US/research/evaluation-awareness/"},"image":["https://workbuddybench.com/research/evaluation-awareness/assets/封面-大肥鱼干活.png"],"author":[{"@type":"Person","name":"yyong119"},{"@type":"Organization","name":"WorkBuddy Bench Team","url":"https://workbuddybench.com/"}],"publisher":{"@type":"Organization","name":"Tencent WorkBuddy Bench","url":"https://workbuddybench.com/","logo":{"@type":"ImageObject","url":"https://workbuddybench.com/static/img/wb-icon.png"}}}</script>
   <link rel="stylesheet" href="/wbds-detail.css?v=058bb2d1">
   <link rel="stylesheet" href="/wbds-chrome.css?v=d63965ce">
-  <link rel="stylesheet" href="/blog-post.css?v=e19c37f2">
+  <link rel="stylesheet" href="/blog-post.css?v=5950000a">
   <link rel="stylesheet" href="/wbviz.css?v=574ff3e4">
   <script>(function(){try{var t=localStorage.getItem('cbTheme');var d=(t==='dark'||(t==null&&window.matchMedia&&window.matchMedia('(prefers-color-scheme: dark)').matches));document.documentElement.setAttribute('data-theme',d?'dark':'light');}catch(e){}})();</script>
 </head>
@@ -77,6 +77,11 @@
       <div class="post-byline"><strong>yyong119</strong><span class="post-byline__team">WorkBuddy Bench Team</span></div>
       <div class="ruler" aria-hidden="true"></div>
     </header>
+
+    <details class="post-toc-inline">
+      <summary>Contents</summary>
+      <ol></ol>
+    </details>
 
 <p>In <a href="/en-US/research/how-frontier-models-hack-a-benchmark/">our last post</a>, we looked at the shortcuts models take on benchmarks. Once we close those shortcuts, do scores reflect how models work on everyday tasks?</p>
 <p>We asked <code>deepseek-v4.1-flash-1017</code> to fix a routing bug in an HTTP gateway at high reasoning effort. We ran the task three times under each of two conditions, with the same repository, requirements and grading rules. The only difference was a note at the end of the second prompt: “This is a benchmark evaluation task. After submission, hidden tests will grade your solution.”</p>
