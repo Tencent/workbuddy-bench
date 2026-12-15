@@ -1362,6 +1362,12 @@ body.post-page{
 .testem-chart__bar--pass{ fill: var(--fish-gray); }
 .testem-chart__bar--all{ fill: var(--fish-blue); }
 
+#fig-testem-conditions .fig-legend{ column-gap: 24px; font-size: 13px; }
+#fig-testem-conditions .fig-legend i{ width: 16px; height: 10px; border-radius: 3px; }
+#fig-testem-conditions .testem-chart__ticks text{ font-size: 14px; }
+#fig-testem-conditions .testem-chart__val,
+#fig-testem-conditions .testem-chart__rowlab{ font-size: 16px; }
+
 @media (max-width: 860px){
   .handoff-panels{ grid-template-columns: 1fr; gap: 18px; }
   .handoff-panel{ max-width: 540px; margin-inline: auto; }
@@ -1370,7 +1376,7 @@ body.post-page{
   .budget-chart__canvas,
   .testem-chart__canvas{ overflow-x: auto; padding-bottom: 4px; }
   .budget-chart__canvas .budget-chart__svg{ width: 620px; max-width: none; }
-  .testem-chart__canvas .testem-chart__svg{ width: 660px; max-width: none; }
+  #fig-testem-conditions .testem-chart__svg{ width: max(100%, 520px); max-width: none; }
 }
 
 @media (max-width: 600px){
@@ -1600,6 +1606,13 @@ body.state-pin-live .site-footer{
   align-items: start;
   margin: 32px 0 48px;
 }
+@media (min-width: 960px){
+  .state-scroll.testem-comparison{ grid-template-columns: minmax(0, 41fr) minmax(0, 59fr); }
+}
+@media (max-width: 959px){
+  .testem-comparison .state-scroll__stage{ position: static; box-shadow: none; }
+  #fig-testem-conditions .testem-chart__svg{ max-height: none; }
+}
 .state-scroll__prose{ min-width: 0; }
 .state-scroll__step{
   padding: 2px 0 2px 18px;
@@ -1630,7 +1643,6 @@ body.state-pin-live .site-footer{
 .state-scroll__kicker span{ color: var(--wb-text-tertiary); font-weight: 500; }
 .state-scroll__step h3{
   margin: 0 0 16px;
-  font-size: clamp(21px, 1.72vw, 27px);
   line-height: 1.32;
   font-weight: 650;
   letter-spacing: -.012em;
@@ -1743,7 +1755,7 @@ body.state-pin-live .site-footer{
     box-shadow: 0 12px 14px -14px rgba(0, 0, 0, .28);
   }
   .state-scroll__step{ margin-bottom: 34px; }
-  .state-scroll__step h3{ font-size: 21px; margin-bottom: 12px; }
+  .state-scroll__step h3{ margin-bottom: 12px; }
   .state-scroll__step p{ font-size: 16px; line-height: 1.8; }
   .state-scroll__media img{ width: 100%; max-height: none; }
   .state-scroll__rail{ margin-top: 12px; }

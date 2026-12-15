@@ -281,8 +281,7 @@
       if (!reveal || mq.matches) return;
       var bounds = root.getBoundingClientRect();
       var height = vh();
-      var stickyBottom = (parseFloat(getComputedStyle(stage).top) || 0) + stage.offsetHeight;
-      root.classList.toggle('is-reveal-engaged', bounds.top < height * 0.7 && bounds.bottom > stickyBottom - height * 0.35);
+      root.classList.toggle('is-reveal-engaged', bounds.top < height * 0.95 && bounds.bottom > height * 0.1);
     }
 
     /* 桌面：步骤顶边越过视口 45% 线即成为当前步骤。
