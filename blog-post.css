@@ -23,6 +23,8 @@
   --post-code-bg: #F3F5F6;
   --rough-ink: #2E2A4A;
   --rough-paper: #FFF8EE;
+  --cue-found: #8254BF;
+  --cue-untraced: #BBA2E2;
   --fish-blue: #5F6FC9;
   --fish-blue-mid: #8E9BE0;
   --fish-gray: #A9A4B8;
@@ -38,6 +40,8 @@
   --post-code-bg: #0E1215;
   --rough-ink: #EFE9FF;
   --rough-paper: #121019;
+  --cue-found: #936BD0;
+  --cue-untraced: #D3B9FB;
   --fish-blue: #9FB0FF;
   --fish-blue-mid: #7D8BD8;
   --fish-gray: #C9C4D8;
@@ -1768,6 +1772,23 @@ body.state-pin-live .site-footer{
   .state-scroll__step p{ font-size: 16px; line-height: 1.8; }
   .state-scroll__media img{ width: 100%; max-height: none; }
   .state-scroll__rail{ margin-top: 12px; }
+  /* Tall panels flow directly after their matching text instead of covering it. */
+  .state-scroll.is-inline{ gap: 14px; }
+  .state-scroll.is-inline .state-scroll__prose,
+  .state-scroll.is-inline .state-scroll__stage,
+  .state-scroll.is-inline .state-scroll__media{ display: contents; }
+  .state-scroll.is-inline .state-scroll__rail{ display: none; }
+  .state-scroll.is-inline .state-scroll__step,
+  .state-scroll.is-inline.is-ready .state-scroll__frame{
+    grid-area: auto;
+    order: var(--reading-order);
+    opacity: 1;
+    pointer-events: auto;
+    cursor: auto;
+    margin: 0;
+  }
+  .state-scroll.is-inline .state-scroll__step{ border-left-color: var(--state-tone); }
+  .state-scroll.is-inline .state-scroll__frame{ margin-bottom: 12px; }
   .state-scroll__frame--stack figcaption{ display: none; }
   #fig-paired-outcomes figcaption, #fig-overtime-breakdown figcaption{ display: block; margin-top: 6px; line-height: 1.5; }
 }
