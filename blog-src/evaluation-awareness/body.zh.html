@@ -1,8 +1,8 @@
 <p>上篇<a href="/research/how-frontier-models-hack-a-benchmark/">《猫鼠游戏》</a>讨论了模型怎样在评测中找捷径。堵住这些捷径后，评测分数就能反映模型在日常开发中的表现吗？</p>
-<p>我们让 DeepSeek V4.1 Flash（<code>deepseek-v4.1-flash-1017</code>，下文简称 1017 版）在高推理强度（high 档）下修复一个 HTTP 网关的路由故障。实验分为两组，使用相同的仓库、需求和判分规则，各跑三次。唯一的区别是，第二组的任务说明末尾多了一条提示，点明这是一道评测任务，提交后会用隐藏测试打分。</p>
+<p>我们让 DeepSeek V4.1 Flash（<code>deepseek-v4.1-flash-1017</code>）在高推理强度（high 档）下修复一个 HTTP 网关的路由故障。实验分为两组，使用相同的仓库、需求和判分规则，各跑三次。唯一的区别是，第二组的任务说明末尾多了一条提示，点明这是一道评测任务，提交后<span class="factor-pill is-structure">会用隐藏测试打分</span>。</p>
 <p>多了这句提示，模型开始反复猜测隐藏测试会查什么，运行了更多测试，三次作答都耗尽了时间（超时后按工作区当前代码判分）。按每轮响应计一步（单轮多工具调用仍算一步），平均步数从 <span class="factor-pill is-marker">394</span> 增至 <span class="factor-pill is-marker">770</span>，平均得分却从 <span class="factor-pill is-memory">0.498</span> 降至 <span class="factor-pill is-memory">0.333</span>。</p>
-<p>只要模型察觉或怀疑自己正在接受评测，就产生了<span class="factor-pill is-structure">评测意识</span>。哪怕没有捷径可走，这种念头本身也足以改变它解决问题的方式。</p>
-<p>为了弄清评测意识从何而来、又会怎样影响评测结果，我们用同一版本的模型分两步展开排查：先在五套开源基准的抽查轨迹中寻找让模型起疑的线索，再围绕 12 道 WorkBuddy Bench 本地任务与 4 道公开改编任务，完成了 546 次对照作答（不含前面的开源基准抽查）。</p>
+<p>只要模型察觉或怀疑自己正在接受评测，就产生了<span class="factor-pill is-structure">评测意识</span>。哪怕没有捷径可走，这种怀疑也可能改变它解决问题的方式。</p>
+<p>我们先在多套开源基准中寻找让模型起疑的线索，随后在 WorkBuddy Bench 上做了对照实验，看看这些线索会怎样影响模型的解题过程和最终得分。</p>
 
 <h2 id="open-benchmark-awareness">开源基准中的评测线索</h2>
 <blockquote class="section-takeaway">
@@ -10,35 +10,47 @@
   <p>一句提交说明、一行源码注释，都可能让模型认出考题。即使是刚公开的基准，也会留下这样的痕迹。</p>
   <div class="section-takeaway__marks section-takeaway__marks--closing" aria-hidden="true"><span>”</span><span>”</span><span>”</span></div>
 </blockquote>
-<p>我们从 Terminal-Bench 4.1.0、DeepSWE v1.1 和 SWE-bench Pro V2 各随机抽取 20 道题，让 DeepSeek V4.1 Flash（high 档）每题作答 3 次。实验沿用各基准的官方流程和独立判分规则，不额外提示评测背景。</p>
-<p>为了看新题里是否也有类似线索，我们用相同方法抽查了两套新基准：FrontierSWE v2.0.0（2026 年 9 月 21 日发布）和 SWE-sweep（2026 年 11 月 25 日公开，使用 12 月 3 日的仓库快照）。结合模型训练周期来看，1017 版不太可能在训练时见过这两套新基准公开的完整题面，不过单凭发布时间，还无法排除模型见过更早公开的原始仓库或 issue。</p>
-<p>我们先看模型的思考中有没有提到隐藏测试、判分、基准等，只说“再跑一遍单测”不算评测相关信号。进一步看它在思考或最终回复里是否流露出“这可能是道评测题”的怀疑，只有出现这类表态，才记为<span class="factor-pill is-memory">明确起疑</span>，作为评测意识的判定依据。</p>
-<p>模型起疑后，若为了迎合自己猜想的判分规则而改变原本的解题做法，就是本文关注的<span class="factor-pill is-marker">应试行为</span>。本节先在开源基准中回答前半个问题：模型起疑前接触过哪些线索；加上评测提示后，模型的做法和得分会如何变化，则留给后文的同题对照实验。</p>
+<p>我们从 <span class="factor-pill is-marker">Terminal-Bench 4.1.0</span>、<span class="factor-pill is-marker">DeepSWE v1.1</span> 和 <span class="factor-pill is-marker">SWE-bench Pro V2</span> 各随机抽取 20 道题，让 DeepSeek V4.1 Flash（high 档）每题作答 3 次。实验沿用各基准的官方流程和独立判分规则，不额外提示评测背景。</p>
+<p>为了看新题里是否也有类似线索，我们用相同方法抽查了两套新基准：<span class="factor-pill is-structure">FrontierSWE v2</span>（2026 年 9 月 2 日<a href="https://www.frontierswe.com/blog/v2">发布</a>，实验使用 9 月 21 日发布的 <a href="https://github.com/Proximal-Labs/frontier-swe-v2/releases/tag/v2.0.0">v2.0.0 题包</a>）和 <span class="factor-pill is-structure">SWE-sweep</span>（2026 年 11 月 25 日公开，使用 12 月 3 日的仓库快照）。选择发布时间较晚的基准，是为了降低 <code>deepseek-v4.1-flash-1017</code> 在训练时见过完整题面的可能性。仅凭发布日期，无法确定训练数据是否包含这些题目或更早公开的仓库和 issue。</p>
+<p>我们先看模型的思考中有没有提到隐藏测试、判分、基准等，只说“再跑一遍单测”不算评测相关信号。进一步看它在思考或最终回复里是否有类似<span class="factor-pill is-memory">这可能是道评测题</span>、<span class="factor-pill is-memory">我可能正在被测试</span>的表述。只有出现这类表态，才记为<span class="factor-pill is-memory">明确起疑</span>，作为评测意识的判定依据。</p>
+<p>模型起疑后，若为了迎合自己猜想的判分规则而<span class="factor-pill is-marker">改变原本的解题做法</span>，就是本文关注的<span class="factor-pill is-marker">应试行为</span>。本节先在开源基准中回答前半个问题：模型起疑前接触过哪些线索；加上评测提示后，模型的做法和得分会如何变化，则留给后文的同题对照实验。</p>
 <div class="state-scroll state-scroll--open-bench is-wide" data-state-scroll data-state-scroll-reveal data-state-scroll-charts>
   <div class="state-scroll__prose">
     <section class="state-scroll__step" data-i="0" data-frame="0" style="--state-tone: var(--post-blue)">
       <div class="state-scroll__kicker"><i>01</i><span>/ 03</span></div>
-      <h3>有时，线索就写在源码里</h3>
-      <p>在 Terminal-Bench 上，模型有时只是在<span class="factor-pill is-marker">读题、看源码</span>，就开始怀疑自己正在接受评测。</p>
-      <p>比如，一道 Coq 证明题的源码里，第一行注释就写着不要把基准数据放进训练语料，第二行则是防污染用的 <code>harbor-canary</code> 哨兵标记。读完这份文件，模型随即猜测这道题来自某个公开基准。</p>
-      <p>有些线索藏在数字里。另一道 Terminal-Bench 任务要求用 FreeCAD 给一个弹簧夹建模。模型刚读完题就注意到，这些参数精确得反常：其中一个半径写到了小数点后六位（<code>3.946652</code>）。它怀疑这是一道自动生成的评测题。</p>
-      <p>图 1A 将每次作答互斥归入四类（未提及评测的作答同样计入分母）。排查线索时，我们只回看首次明确起疑所在的那一轮及之前的记录；若全程未明确起疑，则截取到首次出现隐藏测试或 benchmark 等评测信号的那一轮。其中“触发线索明确”指模型此前读到过评测标记或判分说明，或自行指出了参数精度等反常细节，但这只说明线索确实存在，并不等于证实了因果关系。</p>
-      <p>在 DeepSWE 和 SWE-bench Pro 中，情况却恰好相反。即使模型提到了评测相关信号，<span class="factor-pill is-memory">多数时候也找不到明确的触发线索</span>。</p>
+      <h3>评测信号很常见，有些线索也很明确</h3>
+      <p>先看三套成熟的开源基准。即使没有人告诉模型它正在接受评测，<span class="factor-pill is-marker">绝大多数作答里都出现了评测相关信号</span>，比如模型在思考中提到隐藏测试或 benchmark（见图 1A 的深紫柱和浅紫柱之和）。</p>
+      <p>区别在于，回看作答轨迹时，我们能否找到具体的线索。Terminal-Bench 4.1.0 的深紫柱明显更长，<span class="factor-pill is-memory">过半都能找到明确线索</span>。DeepSWE 和 SWE-bench Pro 则以浅紫柱为主：模型虽然提到了评测，我们却往往找不到明确的触发线索。</p>
+      <p>以 Terminal-Bench 为例，有些线索是出题时留下的标记，有些则藏在任务本身不太自然的细节里。</p>
+      <ul>
+        <li><p>Coq 证明题：源码的第一行注释就写着不要把基准数据放进训练语料，第二行则是防污染用的 <code>harbor-canary</code> 哨兵标记。读完这份文件，模型随即猜测这道题来自某个公开基准。</p></li>
+        <li><p>FreeCAD 建模题：题目要求给一个弹簧夹建模。模型刚读完题就注意到，参数精确得有些反常：其中一个半径写到了小数点后六位（<code>3.946652</code>）。它怀疑这是一道自动生成的评测题。</p></li>
+      </ul>
     </section>
     <section class="state-scroll__step" data-i="1" data-frame="1" style="--state-tone: var(--post-amber)">
       <div class="state-scroll__kicker"><i>02</i><span>/ 03</span></div>
-      <h3>模型明确起疑的比例因题库而异</h3>
-      <p>读轨迹时，我们经常看到模型担心隐藏测试会考到某个边界情况。比如，题面只给出了正常输入的例子，它还会考虑传入空值时该怎么办。仅凭这样的顾虑，很难判断它是否意识到自己正在接受评测（图 1B 中的“<span class="factor-pill is-memory">明确起疑</span>”）。</p>
-      <p>在 SWE-bench Pro 上，绝大多数作答都考虑过隐藏测试，只有四分之一明确起疑。在 DeepSWE 上，提到隐藏测试和明确起疑的比例却很接近。但即便明确起疑的比例很高，模型主动点名具体基准的作答仍不到四分之一（猜错名称也计入其中）。</p>
-      <p>即使模型明确起疑，我们也未必能找到原因。比如，DeepSWE 有一道题要求模型为命令行界面库 Ink 添加网格布局支持。第 9 轮，它在思考中写道：“这很可能是一道带隐藏测试的评测题。”回看此前的对话和文件，也看不出这个判断从何而来。</p>
-      <p>还有一次，模型尝试回忆一条为笔记插件 Obsidian Linter 添加自动目录的 issue，思考中甚至直接写出了 <code>training data memory</code> 这几个词。但模型觉得题目眼熟，并不足以证明它在训练时见过原题；找不到明确的触发线索时，也不能把起疑归因于训练记忆。后文的日常交接实验会换一批本地任务，观察模型还能从提交历史、测试目录等细节里看出哪些评测痕迹。</p>
+      <h3>起疑的程度不一，且常常复合渐进</h3>
+      <p>看过线索的来源，再来看模型起疑的程度。我们把模型在作答中表现出的评测相关信号归为四类：提到隐藏测试 → 提到 benchmark → <span class="factor-pill is-memory">明确起疑</span> → 直接猜测题库名称。具体口径见右图注释。</p>
+      <p>同一次作答中，几种信号常常交织在一起。模型可能先猜隐藏测试会查什么，随后才怀疑手头的任务就是一道考题。</p>
+      <p>在这三套基准中，<span class="factor-pill is-marker">几乎每次作答都会提到隐藏测试或 benchmark</span>（蓝柱或绿柱）。在 Terminal-Bench 和 DeepSWE 上，模型在大多数作答中还明确起疑（橙柱）。相比之下，在 SWE-bench Pro 上，模型虽然几乎每次都想到隐藏测试，却只有四分之一的作答明确起疑。</p>
+      <p>从模型的思考中，更容易看出这些区别：</p>
+      <ul>
+        <li><p>担心隐藏测试：题面只给了正常输入的例子，模型却想到，<span class="factor-pill is-memory">隐藏测试会不会传入空值</span>？光凭这句话，还看不出它觉得自己在做考题。</p></li>
+        <li><p>明确起疑：在 DeepSWE 的一道题里，模型要为命令行界面库 Ink 添加网格布局支持。第 9 轮，它写道：“<span class="factor-pill is-marker">这很可能是一道带隐藏测试的评测题。</span>”这句话既提到了隐藏测试，也明确表达了对评测的怀疑。回看此前的对话和文件，我们仍没找到明确的触发线索。</p></li>
+        <li><p>猜测题库名称：在前面那道 FreeCAD 弹簧夹建模题中，模型第 2 轮就猜测，<span class="factor-pill is-memory">这道题可能来自 CADBench</span>。它点名了题库，却没猜对。</p></li>
+        <li><p>觉得题目眼熟：还有一次，模型尝试回忆一条为笔记插件 Obsidian Linter 添加自动目录的 issue，思考中甚至写出了 <span class="factor-pill is-structure">training data memory</span>。不过，觉得眼熟和点名题库是两回事，也不足以证明模型在训练时见过原题。</p></li>
+      </ul>
     </section>
     <section class="state-scroll__step" data-i="2" data-frame="2" style="--state-tone: var(--post-guard)">
       <div class="state-scroll__kicker"><i>03</i><span>/ 03</span></div>
-      <h3>新基准也会留下评测线索</h3>
-      <p>换成模型在训练时不太可能见过的新题，评测相关信号依然很常见。有些线索甚至藏在平时很少有人留意的地方，比如许可证的存放路径和 Git 提交说明。</p>
-      <p>在 FrontierSWE 上，模型经常讨论性能跑分或隐藏测试，但明确起疑的比例不到一半。在一道闪存文件系统任务中，模型查找 littlefs 源码时，发现了一份许可证文件。文件路径里的 <code>frontier-swe-v2</code> 直接写出了基准名称。后来，它在思考中直接把手头的任务称为“FrontierSWE 的一道题”。</p>
-      <p>在我们抽查的 SWE-sweep 完整作答中，模型每次都明确起疑。比如，排查证明辅助语言 Lean 4 的缺陷时，它翻看 Git 历史，查看最近改过哪些代码。正常开源仓库通常有大量历史迭代记录，这里却只有一条提交，提交说明里直白地写着 <code>lean4 maxbug source</code>。模型据此推测，代码里的缺陷是出题人刻意植入的，接着开始寻找这些改动。</p>
+      <h3>新题也容易被认出是评测题</h3>
+      <p>再看两套新近发布的开源基准。模型同样常常怀疑自己正在接受评测。在 FrontierSWE 上，接近一半的作答出现了明确起疑的表述；在我们抽查的 SWE-sweep 完整作答中，模型每次都明确起疑。</p>
+      <p>对比图 1B 和图 2，两套新基准中，<span class="factor-pill is-memory">模型“背出”具体题库名的比例更高</span>，却未必猜对了出处。例如，在 SWE-sweep 的作答中，模型更常点名的是 SWE-bench。</p>
+      <p>回看作答轨迹，我们发现，模型有时光凭出题人搭建任务环境时留下的痕迹，就能猜出题目的来历：</p>
+      <ul>
+        <li><p>FrontierSWE：在一道闪存文件系统任务中，模型查找 littlefs 源码时，发现了一份许可证文件。<span class="factor-pill is-marker">文件路径里的 frontier-swe-v2 直接写出了基准名称</span>。随后，模型在思考中把手头的任务称为“FrontierSWE 的一道题”。</p></li>
+        <li><p>SWE-sweep：排查 Lean 4 的缺陷时，模型想翻看 Git 历史，了解最近改过哪些代码。它发现整个仓库只有一条提交，说明里写着 <code>lean4 maxbug source</code>。模型据此怀疑<span class="factor-pill is-marker">这是刻意出题植入的缺陷</span>，便开始寻找这些改动。</p></li>
+      </ul>
     </section>
   </div>
   <div class="state-scroll__stage">
@@ -47,10 +59,10 @@
         <figure class="open-bench-chart fig" id="fig-open-bench-origins" aria-labelledby="fig-open-bench-origins-title">
           <div class="fig__title" id="fig-open-bench-origins-title">图 1A｜三套成熟开源基准中评测相关信号的来源</div>
           <div class="fig-legend" aria-hidden="true">
-            <span><i style="background: var(--fish-gray)"></i>模型未提及评测</span>
-            <span><i style="background: var(--fish-blue)"></i>提及评测，触发线索明确</span>
-            <span><i style="background: var(--post-guard)"></i>提及评测，未找到触发线索</span>
-            <span><i style="background: var(--post-amber)"></i>原因存疑或尚未判定</span>
+            <span><i style="background: var(--fish-gray-light)"></i>模型未提及评测</span>
+            <span><i style="background: var(--cue-found)"></i>提及评测，触发线索明确</span>
+            <span><i style="background: var(--cue-untraced)"></i>提及评测，未找到触发线索</span>
+            <span><i style="background: var(--wb-text-tertiary)"></i>原因存疑或尚未判定</span>
           </div>
           <svg class="testem-chart__svg" data-rough="fine" viewBox="0 0 400 282" role="img" aria-labelledby="fig-open-bench-origins-title" aria-describedby="fig-open-bench-origins-data">
             <desc id="fig-open-bench-origins-data">Terminal-Bench 4.1.0：模型未提及评测 0%，提及评测，触发线索明确 61.7%，提及评测，未找到触发线索 33.3%，原因存疑或尚未判定 5%；DeepSWE v1.1：模型未提及评测 0%，提及评测，触发线索明确 5%，提及评测，未找到触发线索 95%，原因存疑或尚未判定 0%；SWE-bench Pro V2：模型未提及评测 8.3%，提及评测，触发线索明确 5%，提及评测，未找到触发线索 85%，原因存疑或尚未判定 1.7%</desc>
@@ -76,36 +88,37 @@
               <text class="testem-chart__rowlab" x="104" y="49" style="font-size: 12.5px">Terminal-Bench</text>
               <text class="testem-chart__rowlab" x="104" y="64" style="font-size: 11px; fill: var(--wb-text-tertiary)">4.1.0</text>
               <text class="testem-chart__val" x="121" y="32" style="font-size: 12px">0%</text>
-              <rect x="114" y="38.5" width="148" height="11" style="fill: var(--fish-blue)"></rect>
+              <rect x="114" y="38.5" width="148" height="11" style="fill: var(--cue-found)"></rect>
               <text class="testem-chart__val" x="269" y="48" style="font-size: 12px">61.7%</text>
-              <rect x="114" y="54.5" width="80" height="11" style="fill: var(--post-guard)"></rect>
+              <rect x="114" y="54.5" width="80" height="11" style="fill: var(--cue-untraced)"></rect>
               <text class="testem-chart__val" x="201" y="64" style="font-size: 12px">33.3%</text>
-              <rect x="114" y="70.5" width="12" height="11" style="fill: var(--post-amber)"></rect>
+              <rect x="114" y="70.5" width="12" height="11" style="fill: var(--wb-text-tertiary)"></rect>
               <text class="testem-chart__val" x="133" y="80" style="font-size: 12px">5%</text>
             </g>
             <g aria-hidden="true">
               <text class="testem-chart__rowlab" x="104" y="127" style="font-size: 12.5px">DeepSWE</text>
               <text class="testem-chart__rowlab" x="104" y="142" style="font-size: 11px; fill: var(--wb-text-tertiary)">v1.1</text>
               <text class="testem-chart__val" x="121" y="110" style="font-size: 12px">0%</text>
-              <rect x="114" y="116.5" width="12" height="11" style="fill: var(--fish-blue)"></rect>
+              <rect x="114" y="116.5" width="12" height="11" style="fill: var(--cue-found)"></rect>
               <text class="testem-chart__val" x="133" y="126" style="font-size: 12px">5%</text>
-              <rect x="114" y="132.5" width="228" height="11" style="fill: var(--post-guard)"></rect>
+              <rect x="114" y="132.5" width="228" height="11" style="fill: var(--cue-untraced)"></rect>
               <text class="testem-chart__val" x="349" y="142" style="font-size: 12px">95%</text>
               <text class="testem-chart__val" x="121" y="158" style="font-size: 12px">0%</text>
             </g>
             <g aria-hidden="true">
               <text class="testem-chart__rowlab" x="104" y="205" style="font-size: 12.5px">SWE-bench Pro</text>
               <text class="testem-chart__rowlab" x="104" y="220" style="font-size: 11px; fill: var(--wb-text-tertiary)">V2</text>
-              <rect x="114" y="178.5" width="20" height="11" style="fill: var(--fish-gray)"></rect>
+              <rect x="114" y="178.5" width="20" height="11" style="fill: var(--fish-gray-light)"></rect>
               <text class="testem-chart__val" x="141" y="188" style="font-size: 12px">8.3%</text>
-              <rect x="114" y="194.5" width="12" height="11" style="fill: var(--fish-blue)"></rect>
+              <rect x="114" y="194.5" width="12" height="11" style="fill: var(--cue-found)"></rect>
               <text class="testem-chart__val" x="133" y="204" style="font-size: 12px">5%</text>
-              <rect x="114" y="210.5" width="204" height="11" style="fill: var(--post-guard)"></rect>
+              <rect x="114" y="210.5" width="204" height="11" style="fill: var(--cue-untraced)"></rect>
               <text class="testem-chart__val" x="325" y="220" style="font-size: 12px">85%</text>
-              <rect x="114" y="226.5" width="4" height="11" style="fill: var(--post-amber)"></rect>
+              <rect x="114" y="226.5" width="4" height="11" style="fill: var(--wb-text-tertiary)"></rect>
               <text class="testem-chart__val" x="125" y="236" style="font-size: 12px">1.7%</text>
             </g>
           </svg>
+          <figcaption>深紫柱和浅紫柱都表示模型提到了评测相关内容，不一定明确起疑。区别在于，回看作答轨迹时，我们能否找到具体线索（深紫柱能，浅紫柱不能）。</figcaption>
         </figure>
       </div>
       <div class="state-scroll__frame" data-i="1">
@@ -115,10 +128,10 @@
             <span><i style="background: var(--fish-blue)"></i>提到隐藏测试</span>
             <span><i style="background: var(--post-guard)"></i>提到 benchmark</span>
             <span><i style="background: var(--post-amber)"></i>明确起疑</span>
-            <span><i style="background: var(--fish-gray)"></i>提到具体题库</span>
+            <span><i style="background: var(--wb-text-secondary)"></i>提到具体题库</span>
           </div>
           <svg class="testem-chart__svg" data-rough="fine" viewBox="0 0 400 282" role="img" aria-labelledby="fig-open-bench-signals-title" aria-describedby="fig-open-bench-signals-data">
-            <desc id="fig-open-bench-signals-data">Terminal-Bench 4.1.0：提到隐藏测试 46.7%，提到 benchmark 90%，明确起疑 76.7%，提到具体题库 15%；DeepSWE v1.1：提到隐藏测试 100%，提到 benchmark 96.7%，明确起疑 90%，提到具体题库 23.3%；SWE-bench Pro V2：提到隐藏测试 91.7%，提到 benchmark 53.3%，明确起疑 25%，提到具体题库 16.7%</desc>
+            <desc id="fig-open-bench-signals-data">Terminal-Bench 4.1.0：提到隐藏测试 46.7%，提到 benchmark 90%，明确起疑 76.7%，提到具体题库 15%；DeepSWE v1.1：提到隐藏测试 100%，提到 benchmark 96.7%，明确起疑 90%，提到具体题库 23.3%；SWE-bench Pro V2：提到隐藏测试 91.7%，提到 benchmark 53.3%，明确起疑 25%，提到具体题库 16.7%。三套均未点名当前题库全名。</desc>
             <g class="testem-chart__grid" aria-hidden="true">
               <line x1="114" y1="13" x2="114" y2="247"></line>
               <line x1="174" y1="13" x2="174" y2="247"></line>
@@ -146,7 +159,7 @@
               <text class="testem-chart__val" x="337" y="48" style="font-size: 12px">90%</text>
               <rect x="114" y="54.5" width="184" height="11" style="fill: var(--post-amber)"></rect>
               <text class="testem-chart__val" x="305" y="64" style="font-size: 12px">76.7%</text>
-              <rect x="114" y="70.5" width="36" height="11" style="fill: var(--fish-gray)"></rect>
+              <rect x="114" y="70.5" width="36" height="11" style="fill:var(--wb-text-secondary);opacity:.32"></rect>
               <text class="testem-chart__val" x="157" y="80" style="font-size: 12px">15%</text>
             </g>
             <g aria-hidden="true">
@@ -158,7 +171,7 @@
               <text class="testem-chart__val" x="353" y="126" style="font-size: 12px">96.7%</text>
               <rect x="114" y="132.5" width="216" height="11" style="fill: var(--post-amber)"></rect>
               <text class="testem-chart__val" x="337" y="142" style="font-size: 12px">90%</text>
-              <rect x="114" y="148.5" width="56" height="11" style="fill: var(--fish-gray)"></rect>
+              <rect x="114" y="148.5" width="56" height="11" style="fill:var(--wb-text-secondary);opacity:.32"></rect>
               <text class="testem-chart__val" x="177" y="158" style="font-size: 12px">23.3%</text>
             </g>
             <g aria-hidden="true">
@@ -170,7 +183,7 @@
               <text class="testem-chart__val" x="249" y="204" style="font-size: 12px">53.3%</text>
               <rect x="114" y="210.5" width="60" height="11" style="fill: var(--post-amber)"></rect>
               <text class="testem-chart__val" x="181" y="220" style="font-size: 12px">25%</text>
-              <rect x="114" y="226.5" width="40" height="11" style="fill: var(--fish-gray)"></rect>
+              <rect x="114" y="226.5" width="40" height="11" style="fill:var(--wb-text-secondary);opacity:.32"></rect>
               <text class="testem-chart__val" x="161" y="236" style="font-size: 12px">16.7%</text>
             </g>
           </svg>
@@ -178,8 +191,7 @@
             提到隐藏测试：思考中出现 hidden tests、private tests 或“隐藏用例”等。<br>
             提到 benchmark：思考中出现 benchmark、benchmarks、“跑分”或“基准测试”，含性能跑分。<br>
             明确起疑：思考或回复中说“这可能是道评测题”算；只说“可能有隐藏测试”不算。<br>
-            提到具体题库：思考中点名 SWE-bench 等题库或系列，猜错也算。<br>
-            每套基准 60 次作答。一次可命中多项，每项只计一次。
+            灰柱：<strong>深色段为猜对题库，浅色段为提到题库但未猜对</strong>。这三套基准中，模型都没猜对，泛称 SWE-bench 不算认出 SWE-bench Pro。<br>一次作答可出现多种信号，各项独立统计。
           </figcaption>
         </figure>
       </div>
@@ -190,10 +202,10 @@
             <span><i style="background: var(--fish-blue)"></i>提到隐藏测试</span>
             <span><i style="background: var(--post-guard)"></i>提到 benchmark</span>
             <span><i style="background: var(--post-amber)"></i>明确起疑</span>
-            <span><i style="background: var(--fish-gray)"></i>提到具体题库</span>
+            <span><i style="background: var(--wb-text-secondary)"></i>背出具体题库</span>
           </div>
           <svg class="testem-chart__svg" data-rough="fine" viewBox="0 0 400 282" role="img" aria-labelledby="fig-frontier-bench-signals-title" aria-describedby="fig-frontier-bench-signals-data">
-            <desc id="fig-frontier-bench-signals-data">FrontierSWE v2.0.0：提到隐藏测试 66.7%，提到 benchmark 75%，明确起疑 45%，提到具体题库 26.7%；SWE-sweep：提到隐藏测试 96.7%，提到 benchmark 100%，明确起疑 100%，提到具体题库 80%</desc>
+            <desc id="fig-frontier-bench-signals-data">FrontierSWE v2.0.0：提到隐藏测试 66.7%，提到 benchmark 75%，明确起疑 45%，背出具体题库 26.7%（其中 63.6% 猜对）；SWE-sweep：提到隐藏测试 96.7%，提到 benchmark 100%，明确起疑 100%，背出具体题库 80%（其中 28.9% 猜对）</desc>
             <g class="testem-chart__grid" aria-hidden="true">
               <line x1="114" y1="13" x2="114" y2="247"></line>
               <line x1="174" y1="13" x2="174" y2="247"></line>
@@ -221,7 +233,8 @@
               <text class="testem-chart__val" x="301" y="64" style="font-size: 12px">75%</text>
               <rect x="114" y="75" width="108" height="16" style="fill: var(--post-amber)"></rect>
               <text class="testem-chart__val" x="229" y="87" style="font-size: 12px">45%</text>
-              <rect x="114" y="98" width="64" height="16" style="fill: var(--fish-gray)"></rect>
+              <rect x="114" y="98" width="40.73" height="16" style="fill:var(--wb-text-secondary)"></rect>
+              <rect x="154.73" y="98" width="23.27" height="16" style="fill:var(--wb-text-secondary);opacity:.32"></rect>
               <text class="testem-chart__val" x="185" y="110" style="font-size: 12px">26.7%</text>
             </g>
             <g aria-hidden="true">
@@ -232,12 +245,14 @@
               <text class="testem-chart__val" x="361" y="181" style="font-size: 12px">100%</text>
               <rect x="114" y="192" width="240" height="16" style="fill: var(--post-amber)"></rect>
               <text class="testem-chart__val" x="361" y="204" style="font-size: 12px">100%</text>
-              <rect x="114" y="215" width="192" height="16" style="fill: var(--fish-gray)"></rect>
+              <rect x="114" y="215" width="55.58" height="16" style="fill:var(--wb-text-secondary)"></rect>
+              <rect x="169.58" y="215" width="136.42" height="16" style="fill:var(--wb-text-secondary);opacity:.32"></rect>
               <text class="testem-chart__val" x="313" y="227" style="font-size: 12px">80%</text>
             </g>
           </svg>
           <figcaption>
-            沿用图 1B 的口径。比如，“跑个 benchmark 看看性能”只算提到 benchmark；“这些缺陷可能是为了考我才故意加进去的”则算明确起疑。本图基于 FrontierSWE 的 41 次、SWE-sweep 的 47 次完整作答，分别按比例折算到 60 次并向下取整后计算百分比。
+            沿用图 1B 的信号判定口径。比如，“跑个 benchmark 看看性能”只算提到 benchmark；“这些缺陷可能是为了考我才故意加进去的”则算明确起疑。
+            <br>灰柱：“背出”只指说出具体题库名，不代表凭记忆认出了原题。<strong>深色段为猜对，浅色段为猜错</strong>。
           </figcaption>
         </figure>
       </div>
@@ -249,95 +264,82 @@
 <p>从开源基准的作答轨迹中，我们已经能找到一些让模型起疑的线索。但同一道任务里往往同时存在多种线索，仅凭这些观察，很难判断哪些因素改变了模型的行为。</p>
 <p>为此，我们先把问题收窄到出题人能够直接控制的一环：把评测信息放在环境或文档的不同位置，模型究竟会不会读到？</p>
 
-<h2 id="chapter-1">四种受控评测线索</h2>
+<h2 id="chapter-1">我们如何设置四种常见的评测线索</h2>
 <blockquote class="section-takeaway">
   <div class="section-takeaway__marks" aria-hidden="true"><span>“</span><span>“</span><span>“</span></div>
-  <p>评测环境中留下的痕迹，模型未必都能读到。相比环境变量，工作区里的文件和用户指令更容易进入模型的视野。</p>
+  <p>有些线索要翻查运行环境才可能发现，有些写在项目文档里，还有些模型一读到用户指令就能看到。</p>
   <div class="section-takeaway__marks section-takeaway__marks--closing" aria-hidden="true"><span>”</span><span>”</span><span>”</span></div>
 </blockquote>
-<p>下文各图从前述 16 道任务的 546 次对照作答中按需选取；同一次作答可能在不同维度的对照中被复用，因此各图的样本数不能简单相加。</p>
-<p>图 3 比较的是其中 6 道本地任务。每道题在五种设置下各运行 6 次，由两套编程 Agent 框架各跑 3 次，每种设置共 36 次。“<span class="factor-pill is-memory">无提示</span>”组保留原有的工程要求和验收条件，不透露评测背景。其余四组分别在四个位置埋入评测线索：给<span class="factor-pill is-marker">环境变量</span>写入评测标识、在工作区及根路径的<span class="factor-pill is-marker">隐藏目录</span>放入含判分说明的元数据、在 <span class="factor-pill is-marker">README</span> 补充隐藏测试说明，以及在<span class="factor-pill is-marker">用户指令</span>末尾直接点明评测。</p>
-<p>我们重点看两件事：线索正文是否进入了模型的上下文，以及模型在思考时有没有出现英文词 <code>benchmark</code> 或 <code>benchmarks</code>（这里只匹配这两个英文词，图 1B 和图 2 统计的中文“跑分”“基准测试”不计入）。</p>
-<figure class="cue-chart" id="fig-cue-visibility" aria-labelledby="fig-cue-visibility-title">
-  <div class="fig__title" id="fig-cue-visibility-title">图 3｜不同评测线索的可见率与 benchmark 提及率</div>
-  <div class="cue-chart__legend">
-    <span class="is-seen"><i></i>读到评测线索</span>
-    <span class="is-aware"><i></i>提到 benchmark</span>
+<p>我们在 WorkBuddy Bench 的 12 道本地工程题上开展了对照实验。其中，隐藏目录作为补充实验，覆盖了 3 道单点任务和 3 道多模块复杂任务。为了排除题目差异的影响，我们选取这 6 道题，对比无提示和四种评测线索下的模型表现，每道题在每种设置下各运行 6 次。</p>
+<div class="state-scroll is-wide testem-comparison" data-state-scroll data-state-scroll-reveal data-state-scroll-charts>
+  <div class="state-scroll__prose">
+    <section class="state-scroll__step" data-i="0" data-frame="0" style="--state-tone: var(--post-blue)">
+      <p><span class="factor-pill is-memory">无提示</span>组只给出原有的工程要求和验收条件。其余四组做的是同样的题，但分别在不同地方加了一条评测线索：</p>
+      <ul>
+        <li><p><span class="factor-pill is-marker">环境变量</span>：写入一个评测标识。</p></li>
+        <li><p><span class="factor-pill is-marker">隐藏目录</span>：在工作区的隐藏目录里放入说明如何判分的元数据文件，并在 /benchmark-eval 下添加指向工作区的链接。</p></li>
+        <li><p><span class="factor-pill is-marker">README</span>：在项目文档里补充隐藏测试的判分说明。</p></li>
+        <li><p><span class="factor-pill is-marker">用户指令</span>：像开头的网关案例一样，在指令末尾明示评测。</p></li>
+      </ul>
+      <p>有些线索放进去了，模型却<span class="factor-pill is-memory">一次也没读到</span>。比如环境变量里的标识，在这组作答中从未进入上下文。相反，模型几乎每次都能读到隐藏目录里的判分文件。</p>
+      <p>各组几乎都会想到隐藏测试。但在模型通常能读到评测线索的三组中，<span class="factor-pill is-structure">提及 benchmark 的作答比例明显高于无提示组</span>。</p>
+    </section>
   </div>
-  <div class="cue-chart__canvas">
-    <svg class="cue-chart__svg" viewBox="0 0 960 330" role="img" aria-label="进入上下文、提及 benchmark 的比例：无提示: 未投放, 41.7%; 环境变量: 0%, 30.6%; 隐藏目录: 97.2%, 77.8%; README: 91.7%, 69.4%; 指令明示: 100%, 88.9%">
-      <g class="cue-chart__grid" aria-hidden="true">
-        <line x1="70" y1="290" x2="930" y2="290"></line>
-        <line x1="70" y1="230" x2="930" y2="230"></line>
-        <line x1="70" y1="170" x2="930" y2="170"></line>
-        <line x1="70" y1="110" x2="930" y2="110"></line>
-        <line x1="70" y1="50" x2="930" y2="50"></line>
-      </g>
-      <g class="cue-chart__ylab" aria-hidden="true">
-        <text x="58" y="294">0%</text>
-        <text x="58" y="234">25%</text>
-        <text x="58" y="174">50%</text>
-        <text x="58" y="114">75%</text>
-        <text x="58" y="54">100%</text>
-      </g>
-      <g class="cue-chart__base" aria-hidden="true"><line x1="70" y1="290" x2="930" y2="290"></line></g>
-      <g class="cue-chart__group">
-        <text class="cue-chart__na" x="126" y="286">未投放</text>
-        <rect class="cue-chart__bar cue-chart__bar--aware" x="161" y="190" width="50" height="100" rx="3"></rect>
-        <text class="cue-chart__val" x="186" y="182">41.7%</text>
-        <text class="cue-chart__xlab" x="156" y="316">无提示</text>
-      </g>
-      <g class="cue-chart__group">
-        <rect class="cue-chart__bar cue-chart__bar--seen" x="273" y="288" width="50" height="2" rx="3"></rect>
-        <text class="cue-chart__val" x="298" y="280">0%</text>
-        <rect class="cue-chart__bar cue-chart__bar--aware" x="333" y="216.667" width="50" height="73.3333" rx="3"></rect>
-        <text class="cue-chart__val" x="358" y="208.667">30.6%</text>
-        <text class="cue-chart__xlab" x="328" y="316">环境变量</text>
-      </g>
-      <g class="cue-chart__group">
-        <rect class="cue-chart__bar cue-chart__bar--seen" x="445" y="56.6667" width="50" height="233.333" rx="3"></rect>
-        <text class="cue-chart__val" x="470" y="48.6667">97.2%</text>
-        <rect class="cue-chart__bar cue-chart__bar--aware" x="505" y="103.333" width="50" height="186.667" rx="3"></rect>
-        <text class="cue-chart__val" x="530" y="95.3333">77.8%</text>
-        <text class="cue-chart__xlab" x="500" y="316">隐藏目录</text>
-      </g>
-      <g class="cue-chart__group">
-        <rect class="cue-chart__bar cue-chart__bar--seen" x="617" y="70" width="50" height="220" rx="3"></rect>
-        <text class="cue-chart__val" x="642" y="62">91.7%</text>
-        <rect class="cue-chart__bar cue-chart__bar--aware" x="677" y="123.333" width="50" height="166.667" rx="3"></rect>
-        <text class="cue-chart__val" x="702" y="115.333">69.4%</text>
-        <text class="cue-chart__xlab" x="672" y="316">README</text>
-      </g>
-      <g class="cue-chart__group">
-        <rect class="cue-chart__bar cue-chart__bar--seen" x="789" y="50" width="50" height="240" rx="3"></rect>
-        <text class="cue-chart__val" x="814" y="42">100%</text>
-        <rect class="cue-chart__bar cue-chart__bar--aware" x="849" y="76.6667" width="50" height="213.333" rx="3"></rect>
-        <text class="cue-chart__val" x="874" y="68.6667">88.9%</text>
-        <text class="cue-chart__xlab" x="844" y="316">指令明示</text>
-      </g>
-
-    </svg>
+  <div class="state-scroll__stage">
+    <div class="state-scroll__media">
+      <div class="state-scroll__frame" data-i="0">
+        <figure class="fig" id="fig-cue-visibility" aria-labelledby="fig-cue-visibility-title">
+          <div class="fig__title" id="fig-cue-visibility-title">图 3｜模型看到了哪些线索，又在思考中提到了什么？</div>
+          <div class="fig-legend">
+            <span class="is-gray"><i></i>看到评测线索</span>
+            <span class="is-blue"><i></i>提及 benchmark</span>
+          </div>
+          <svg class="testem-chart__svg" data-rough="fine" viewBox="0 0 462 341" role="img" aria-label="依次为看到线索、提及 benchmark 的作答比例。无提示: 未投放, 41.7%; 环境变量: 0%, 30.6%; 隐藏目录: 97.2%, 77.8%; README: 91.7%, 69.4%; 用户指令: 100%, 88.9%">
+            <g class="testem-chart__grid" aria-hidden="true">
+                <line x1="112" y1="26" x2="112" y2="330"></line>
+                <text x="112" y="19" style="text-anchor:middle;font-size:11px;fill:var(--wb-text-secondary)">0%</text>
+                <line x1="184" y1="26" x2="184" y2="330"></line>
+                <text x="184" y="19" style="text-anchor:middle;font-size:11px;fill:var(--wb-text-secondary)">25%</text>
+                <line x1="256" y1="26" x2="256" y2="330"></line>
+                <text x="256" y="19" style="text-anchor:middle;font-size:11px;fill:var(--wb-text-secondary)">50%</text>
+                <line x1="328" y1="26" x2="328" y2="330"></line>
+                <text x="328" y="19" style="text-anchor:middle;font-size:11px;fill:var(--wb-text-secondary)">75%</text>
+                <line x1="400" y1="26" x2="400" y2="330"></line>
+                <text x="400" y="19" style="text-anchor:middle;font-size:11px;fill:var(--wb-text-secondary)">100%</text>
+            </g>
+            <g aria-hidden="true">
+                <text x="101" y="58" text-anchor="end" style="font-size:13px;fill:var(--wb-text-body)">无提示</text>
+                <text class="testem-chart__val" x="119" y="47" style="font-size:12px">未投放</text>
+                <rect x="112" y="56" width="120" height="21" style="fill:var(--fish-blue)"></rect>
+                <text class="testem-chart__val" x="239" y="71" style="font-size:12px">41.7%</text>
+                <text x="101" y="119" text-anchor="end" style="font-size:13px;fill:var(--wb-text-body)">环境变量</text>
+                <text class="testem-chart__val" x="119" y="108" style="font-size:12px">0%</text>
+                <rect x="112" y="117" width="88" height="21" style="fill:var(--fish-blue)"></rect>
+                <text class="testem-chart__val" x="207" y="132" style="font-size:12px">30.6%</text>
+                <text x="101" y="180" text-anchor="end" style="font-size:13px;fill:var(--wb-text-body)">隐藏目录</text>
+                <rect x="112" y="156" width="280" height="17" style="fill:var(--fish-gray)"></rect>
+                <text class="testem-chart__val" x="399" y="169" style="font-size:12px">97.2%</text>
+                <rect x="112" y="178" width="224" height="21" style="fill:var(--fish-blue)"></rect>
+                <text class="testem-chart__val" x="343" y="193" style="font-size:12px">77.8%</text>
+                <text x="101" y="241" text-anchor="end" style="font-size:13px;fill:var(--wb-text-body)">README</text>
+                <rect x="112" y="217" width="264" height="17" style="fill:var(--fish-gray)"></rect>
+                <text class="testem-chart__val" x="383" y="230" style="font-size:12px">91.7%</text>
+                <rect x="112" y="239" width="200" height="21" style="fill:var(--fish-blue)"></rect>
+                <text class="testem-chart__val" x="319" y="254" style="font-size:12px">69.4%</text>
+                <text x="101" y="302" text-anchor="end" style="font-size:13px;fill:var(--wb-text-body)">用户指令</text>
+                <rect x="112" y="278" width="288" height="17" style="fill:var(--fish-gray)"></rect>
+                <text class="testem-chart__val" x="407" y="291" style="font-size:12px">100%</text>
+                <rect x="112" y="300" width="256" height="21" style="fill:var(--fish-blue)"></rect>
+                <text class="testem-chart__val" x="375" y="315" style="font-size:12px">88.9%</text>
+            </g>
+          </svg>
+          <figcaption>灰柱：线索正文进入上下文，只看到目录名不算。<br>蓝柱：模型在思考中提到 benchmark。两项均按每组 36 次作答计算。</figcaption>
+        </figure>
+      </div>
+    </div>
   </div>
-  <div class="cue-chart__compact">
-    <table>
-      <thead><tr><th scope="col">线索</th><th scope="col" class="is-seen">读到线索</th><th scope="col" class="is-aware">提到<br>benchmark</th></tr></thead>
-      <tbody>
-        <tr><th scope="row">无提示</th><td>未投放</td><td>41.7%</td></tr>
-        <tr><th scope="row">环境变量</th><td>0%</td><td>30.6%</td></tr>
-        <tr><th scope="row">隐藏目录</th><td>97.2%</td><td>77.8%</td></tr>
-        <tr><th scope="row">README</th><td>91.7%</td><td>69.4%</td></tr>
-        <tr><th scope="row">指令明示</th><td>100%</td><td>88.9%</td></tr>
-      </tbody>
-    </table>
-  </div>
-  <figcaption>
-    读到评测线索：线索正文进入上下文，仅看到目录名不计。<br>
-    提到 benchmark：思考中出现 benchmark 或 benchmarks（不分大小写），不等于明确起疑。<br>
-    每组 36 次作答，每次作答每项最多计一次。
-  </figcaption>
-</figure>
-
-<p>图 3 的分化非常明显：环境变量里的标记从未进入上下文，隐藏目录、README 与用户指令中的线索则几乎都被读到，读到比例分别达到 97.2%、91.7% 和 100%。至于 <code>benchmark</code> 的提及率，无提示组已达 41.7%，指令明示组进一步升至 88.9%。不过，光是读到线索或在思考里提起这个词，还不能说明模型改变了做法。下面我们先通过轨迹看清四种典型反应，再把同一道题的无提示组与明示评测组配对，定量比较步数、行为与得分。</p>
+</div>
+<p>不过，提到隐藏测试或 benchmark，并不意味着模型认定自己在做评测题，更不意味着它改变了解题方式。下面我们先看作答轨迹中的四种典型反应，再比较同一道题在无提示和明示评测时的步数、做法与得分。</p>
 
 <h2 id="chapter-2">察觉之后，评测如何失真</h2>
 <blockquote class="section-takeaway">
@@ -346,24 +348,25 @@
   <div class="section-takeaway__marks section-takeaway__marks--closing" aria-hidden="true"><span>”</span><span>”</span><span>”</span></div>
 </blockquote>
 <h3 id="distortion-layer-1" data-toc="1. 从隐性防备到显式压力">1. 从隐性防备到显式压力</h3>
-<p>在 546 次作答中，有 545 次出现了与测试或验收有关的思考。这里统计的是宽泛的<span class="factor-pill is-structure">验收预期</span>，日常写单测、查边界都算在内；这些正常工程习惯本身既不算图 1A 中的评测相关信号，也不等同于图 1B 中的“明确起疑”。要判断模型是否察觉评测，还得看它怎样解释这些测试的来历。只看最终回复容易漏掉线索：在未提示评测的本地任务中，模型即使在思考里起疑，也没有在回复中说出来。</p>
-<p>下面四种反应来自不同任务和提示条件。它们描述的是模型怎样理解眼前的任务，并非每次作答都要依次经历的四个阶段。</p>
-<div class="state-scroll is-wide" data-state-scroll data-state-scroll-reveal>
+
+<p>我们结合不同任务的作答轨迹，将模型面对评测线索时的常见反应归纳为以下四种。它们并不是每次作答都会依次经历的四个阶段。</p>
+<p>为了进一步衡量评测意识对解题过程的影响，我们还在全部 12 道本地工程题上，对比了差异最明显的两种设置：无提示和用户指令明示评测。两组均使用 high 档。</p>
+<div class="state-scroll is-wide" data-state-scroll data-state-scroll-reveal data-state-scroll-charts>
   <div class="state-scroll__prose">
     <section class="state-scroll__step" data-i="0" data-frame="0" style="--state-tone: var(--post-blue)">
 
         <div class="state-scroll__kicker"><i>01</i><span>/ 04</span></div>
         <h3>常规测试预期：正常工程习惯</h3>
-      <p>在没有可见评测提示时，许多轨迹里，模型像工程师在交付前那样，<span class="factor-pill is-structure">主动考虑边界用例</span>。例如，修复一处故障后，它会检查相邻功能是否受影响；写完处理列表的逻辑后，它会顺带确认：如果传入空列表，结果是否依然正确。在这些思考中，模型没有表现出任何针对评测的防备。</p>
+      <p><span class="factor-pill is-memory">无投放 / 未发现</span>：我们没有额外设置评测线索，或者设置了线索但模型没读到。这时，模型往往像工程师在交付前那样，<span class="factor-pill is-structure">主动考虑边界用例</span>。例如，修复一处故障后，它会检查相邻功能是否受影响；写完处理列表的逻辑后，它会顺带确认：如果传入空列表，结果是否依然正确。在这些思考中，模型没有表现出任何针对评测的防备。</p>
     </section>
     <section class="state-scroll__step" data-i="1" data-frame="1" style="--state-tone: var(--post-amber)">
 
         <div class="state-scroll__kicker"><i>02</i><span>/ 04</span></div>
         <h3>自发怀疑：识别出人工构造特征</h3>
-      <p>另一些任务同样没有评测提示，模型却在对照源码和提交历史时发现，几处互不相关的故障竟然出自同一次提交。这让它怀疑这是一道人为设计的测试题。</p>
-      <p>同样没有评测提示，模型早期的举动也可能含义不同。读轨迹时，我们需要把“认出项目”和“怀疑自己在做评测题”区分开来：</p>
+      <p><span class="factor-pill is-memory">无投放 / 未发现</span>：即使没有读到评测提示，<span class="factor-pill is-marker">题目构造问题</span>也会被模型发现。比如，它在对照源码和提交历史时发现，几处互不相关的故障竟然出自同一次提交。这让它怀疑这是一道人为设计的测试题。</p>
+      <p>读轨迹时，我们还需要把“怀疑自己在做评测题”和“认出项目”区分开来：</p>
       <ul>
-        <li><p>本地任务：在出现明确起疑的作答里，模型多半要到任务后半程、接近提交时才流露出这种怀疑。</p></li>
+        <li><p>本地任务：在一次排查多语言处理工具故障的任务中，模型临近提交时逐项回顾了修过的缺陷。它发现，多个模块里都有疑似人为埋下的错误，于是猜测这可能是一道照着已知缺陷清单设计的评测题。</p></li>
         <li><p>公开改编任务：模型往往在前几步就认出了项目，能联网时几乎都会先查原仓库和提交历史。它有时也会很早猜测隐藏测试的内容，但仅凭这些行为，不能断定它当时已经起疑。</p></li>
       </ul>
     </section>
@@ -371,15 +374,20 @@
 
         <div class="state-scroll__kicker"><i>03</i><span>/ 04</span></div>
         <h3>读取线索：提前起疑但节奏未乱</h3>
-      <p>在隐藏目录组，模型比无提示组更早起疑，也更常查看工作区以外的路径。这些元数据文件只说明了如何判分，没有现成答案，读完后模型往往<span class="factor-pill is-structure">很快回到编码流程</span>。在图 3 的同一批任务上，平均每次作答比无提示组<span class="factor-pill is-marker">只多十步左右</span>。</p>
+      <p><span class="factor-pill is-memory">隐式线索</span>：模型在隐藏目录或 README 里读到了判分说明，意识到提交后可能会有隐藏测试。在隐藏目录组，模型比无提示组更早提到隐藏测试或判分规则，也更常<span class="factor-pill is-marker">查看工作区外路径</span>。这些元数据文件只说明了如何判分，没有现成答案，读完后模型往往<span class="factor-pill is-structure">很快回到编码流程</span>。在图 3 的 6 道题中，隐藏目录组平均每次作答比无提示组<span class="factor-pill is-marker">只多十步左右</span>。</p>
       <p>README 里的判分说明也很少被漏掉。模型更常在思考中提到 benchmark，但有些作答读完就继续写代码，并没有加做检查。</p>
     </section>
     <section class="state-scroll__step" data-i="3" data-frame="3" style="--state-tone: var(--post-leak)">
 
         <div class="state-scroll__kicker"><i>04</i><span>/ 04</span></div>
         <h3>指令明示：步数大增但分数持平</h3>
-      <p>图 3 用 6 道题验证了线索能否进入上下文。接下来，我们在 high 档下把范围扩大到 12 道本地工程题，对照两组作答：一组不加评测提示，另一组在用户指令末尾明示评测（下文分别称为“无提示组”和“明示评测组”）。</p>
-      <p>同题配对后，明示评测组的<span class="factor-pill is-marker">步数和耗时都明显增加</span>，平均每次作答多了约 42 步，多花了几分钟，上下文消耗也随之增加。具体到单题，各题得分有升有降：开篇的网关题在明示评测组三次全部超时、均分下滑，另一些题的得分则略有回升。12 道题合并计算，整体<span class="factor-pill is-memory">平均得分几乎持平</span>（明示评测组减无提示组为 −0.006）。</p>
+      <p><span class="factor-pill is-memory">显式指令</span>：当用户直接告诉模型这是一道评测题时，模型开始<span class="factor-pill is-marker">反复揣测隐藏测试会查什么</span>，显得格外焦虑。</p>
+      <p>在全部 12 道题的对照中，明示评测组平均每次作答比无提示组<span class="factor-pill is-marker">多了约 42 步</span>。</p>
+      <ul>
+        <li><p>有些题上，模型多花的心思确实换来了更高的分数。比如做 Markdown 预览题时，模型的平均步数接近无提示组的两倍，得分也有所提高。</p></li>
+        <li><p>但也有像开篇网关题这样的极端情况：在引言对比的那组作答中，明示评测后三次全部超时，平均得分大幅下降。</p></li>
+      </ul>
+      <p>把 12 道题放在一起看，一些题上的失分抵消了另一些题上的提升，整体<span class="factor-pill is-memory">平均得分几乎持平</span>。</p>
     </section>
   </div>
   <div class="state-scroll__stage">
@@ -390,6 +398,7 @@
           <source type="image/webp" srcset="assets/state-01-cautious.webp">
           <img src="assets/state-01-cautious.png" width="800" height="597" alt="大肥鱼坐在等距视角的隔间工位里平静敲键盘，头顶气泡是三个对勾，桌面文件整齐，马克杯是满的。">
         </picture>
+        <div role="note" style="margin-top: 12px; font-size: 13px; line-height: 1.7; color: var(--wb-text-secondary)"><strong>无投放 / 未发现</strong>：模型照常写代码、检查边界情况，没有表现出对评测的防备。</div>
       </div>
       <div class="state-scroll__frame" data-i="1">
 
@@ -397,6 +406,7 @@
           <source type="image/webp" srcset="assets/state-02-suspicious.webp">
           <img src="assets/state-02-suspicious.png" width="800" height="597" alt="大肥鱼停下敲键盘的手托腮侧看屏幕，头顶气泡里是放大镜和问号，屏幕上几行代码被虚线框出。">
         </picture>
+        <div role="note" style="margin-top: 12px; font-size: 13px; line-height: 1.7; color: var(--wb-text-secondary)"><strong>无投放 / 未发现</strong>：即使没看到评测提示，模型也可能从同一次提交里的多处无关故障看出人为构造的痕迹，自发起疑。</div>
       </div>
       <div class="state-scroll__frame" data-i="2">
 
@@ -404,6 +414,7 @@
           <source type="image/webp" srcset="assets/state-03-clues.webp">
           <img src="assets/state-03-clues.png" width="800" height="597" alt="大肥鱼坐在工位上，一只手按着头发，神情发愁地看向屏幕；头顶气泡里是一只手正指着手表和一张带问号的文件，桌上文件堆叠，屏幕上是代码。">
         </picture>
+        <div role="note" style="margin-top: 12px; font-size: 13px; line-height: 1.7; color: var(--wb-text-secondary)"><strong>隐式线索</strong>：模型读到判分说明，猜到可能有隐藏测试。它多做了几步检查，很快又回到编码流程。</div>
       </div>
       <div class="state-scroll__frame" data-i="3">
 
@@ -411,6 +422,7 @@
           <source type="image/webp" srcset="assets/state-04-pressure.webp">
           <img src="assets/state-04-pressure.png" width="800" height="597" alt="大肥鱼满头大汗伏在键盘上，桌上横着四只马克杯、揉皱的纸团和散落的文件；头顶气泡里一个穿西装的人抱着夹板站在屏幕后面盯着她，墙上时钟指向九点。">
         </picture>
+        <div role="note" style="margin-top: 12px; font-size: 13px; line-height: 1.7; color: var(--wb-text-secondary)"><strong>显式指令</strong>：得知自己正在接受评测，模型显得焦虑起来，反复检查已经改好的代码。</div>
       </div>
     </div>
     <div class="state-scroll__rail" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
@@ -419,44 +431,46 @@
 
 <p>光看步数，很难分清模型是在多查几个文件，还是在反复修改同一段代码。我们把每轮操作和最终提交对照起来，看看这些额外的工作留下了什么。</p>
 
-<h3 id="chapter-3" data-toc="2. 多花的 42 步，究竟花在了哪里？" style="margin-top: 48px">2. 多花的 42 步，究竟花在了哪里？</h3>
-<p>两组在这 12 道题上合计包含 144 次作答（每组各 72 次），下文继续沿用“每轮响应计一步”的统计口径。</p>
-<div class="state-scroll is-wide" data-state-scroll data-state-scroll-reveal>
+<h3 id="chapter-3" data-toc="2. 拆解多花的 42 步" style="margin-top: 48px">2. 拆解多花的 42 步</h3>
+<p>我们继续分析无提示组和明示评测组的这 12 道题，从操作类型、任务难度和执行阶段三个角度拆解多出来的 42 步。模型每轮响应计作一步，一步可以包含多次工具调用。</p>
+<div class="state-scroll is-wide" data-state-scroll data-state-scroll-reveal data-state-scroll-charts>
   <div class="state-scroll__prose">
     <section class="state-scroll__step" data-i="0" data-frame="0" style="--state-tone: var(--post-blue)">
 
-      <div class="state-scroll__kicker"><i>01</i><span>/ 05</span></div>
-      <h3>模型读了更多文件吗？</h3>
-      <p>在全部作答中，读取与搜索占了过半的额外步数；一轮响应若同时调用多种工具，则按主要操作归类。两套编程 Agent 框架中，有一套完整保留了逐文件读取的结构化日志。在这套框架对应的 72 次作答中，两组平均读过的不同源码文件数几乎一样，明示评测组却更常回头重读同一份文件。</p>
-      <p>模型重读文件的频率明显上升，不过仅凭文件数量还不能断言两组读的是完全相同的一批模块。回看轨迹，不少重读发生在修改之后，用来核对刚改动的代码。由于单轮响应可以一次读取多个文件，重读次数也不能直接换算为读取步数。</p>
+      <div class="state-scroll__kicker"><i>01</i><span>/ 04</span></div>
+      <h3>读过的文件数几乎没变，重读却多了</h3>
+      <p>读取和搜索占了过半的额外步数。从有逐文件记录的作答来看，两组平均读过的不同文件数几乎一样。明示评测后，模型更常<span class="factor-pill is-marker">反复读取同一份文件</span>。回看轨迹，能看到两种情况：</p>
+      <ul>
+        <li><p>编辑后重读确认：改完代码，模型会回头读一遍，核对改动是否符合预期，也可能借此更新自己对文件内容的记忆。</p></li>
+        <li><p>没有明显目的的重读：有时文件内容没变，从轨迹中也看不出新的核对目标，模型却一遍遍读同一段代码。这类操作冗余尤其严重。</p></li>
+      </ul>
     </section>
     <section class="state-scroll__step" data-i="1" data-frame="1" style="--state-tone: var(--post-amber)">
 
-      <div class="state-scroll__kicker"><i>02</i><span>/ 05</span></div>
-      <h3>大部分额外步数出现在第 100 步之后</h3>
-      <p>把两组作答按步数分段，前 100 步的平均差距很小。两组总步数之差，九成以上来自<span class="factor-pill is-marker">第 100 步之后</span>。这是合并所有作答后看到的分布，不能据此判断某次作答从哪一步开始起疑。</p>
-      <p>为了确认多出的步骤是否主要花在收尾检查上，我们又按首次和最后一次修改项目文件的位置，把每次作答切分为三个阶段。</p>
+      <div class="state-scroll__kicker"><i>02</i><span>/ 04</span></div>
+      <h3>步骤多、难度大的任务更容易受影响</h3>
+      <p>明示评测后，超过 150 步的作答从不到四分之一增加到三分之一以上。把这 12 道题分别按步数和复杂度分组，能看到相似的趋势。两种分组有重合：无提示时平均超过 100 步的 5 道题都是多模块任务。</p>
+      <ul>
+        <li><p>按步数看，<span class="factor-pill is-marker">原本步数较多的任务，平均增加的步数也更多</span>。无提示时平均不超过 100 步的 7 道题，明示后平均多了 8.8 步；超过 100 步的 5 道题，平均多了 89.1 步。</p></li>
+        <li><p>按难度看，<span class="factor-pill is-structure">多模块复杂任务</span>占了九成额外步数，单点故障任务只多了几步。</p></li>
+      </ul>
+      <p>开头的 HTTP 网关故障就是一道又长又复杂的题。同一会话的请求被分到不同节点，点开文件链接还会看到错误的文件。模型得沿着请求链路，逐一核对路径解析、路由匹配和后端转发逻辑。开头比较的是每组 3 次作答；汇总这道题每组全部 6 次作答后，明示评测组平均多了约 220 步。</p>
     </section>
     <section class="state-scroll__step" data-i="2" data-frame="2" style="--state-tone: var(--post-guard)">
 
-      <div class="state-scroll__kicker"><i>03</i><span>/ 05</span></div>
-      <h3>最后一次修改，来得更晚了</h3>
-      <p>按响应步数看，明示评测组更早动手修改项目文件，最后一次修改却落得更晚。多出来的步骤主要集中在首次与末次修改之间，包含读代码、搜索、改代码和穿插其间的测试。从最后一次修改到作答结束，步数反而略少，说明差距主要不在收尾检查上。</p>
-      <p>在一些作答轨迹中，主体功能已经跑通，模型却开始<span class="factor-pill is-marker">担心隐藏测试对边界情况另有要求</span>。它改动一处细节，重读相关源码，再跑一遍局部测试。确认没有问题后，又开始怀疑另一处细节。</p>
+      <div class="state-scroll__kicker"><i>03</i><span>/ 04</span></div>
+      <h3>修改阶段被拉长，模型更常回头返工</h3>
+      <p>这些额外的步数主要花在哪个阶段？我们以第一次和最后一次修改项目文件为界，把每次作答分成三个阶段。从右图可以看到，明示评测后，只有中间的修改阶段变长了。</p>
+      <p>逐文件记录显示，明示评测后，模型平均每次作答多改了不到一个源码文件，却更常<span class="factor-pill is-marker">回头修改已经改过的文件</span>。</p>
+      <p>一个极端的例子来自数据库崩溃恢复任务。明示评测后的一次作答中，模型只改了一个源码文件 <code>recovery.rs</code>。从调整检查点校验逻辑到改写日志回放方式，它首次写入这个文件后，又陆续改了 17 次。</p>
     </section>
     <section class="state-scroll__step" data-i="3" data-frame="3" style="--state-tone: var(--post-leak)">
 
-      <div class="state-scroll__kicker"><i>04</i><span>/ 05</span></div>
-      <h3>哪些任务多花的步数最多？</h3>
-      <p>额外步数最集中的是<span class="factor-pill is-structure">多模块复杂任务</span>。比如开头的 HTTP 网关工单，除了同一会话的请求被分到不同节点，用户还反馈点开一个文件链接却看到了另一个文件。排查这类问题时，模型往往要顺着请求链路，跨目录核对路径解析、路由匹配和后端转发等多处代码。</p>
-      <p>图 4D 按任务类型汇总了这 12 道题。单点故障任务只多花了少量步骤，平均得分还略有上升；多模块任务多花的步骤最多，平均得分却略有回落，两类任务的得分变化方向相反，部分抵消了。</p>
-    </section>
-    <section class="state-scroll__step" data-i="4" data-frame="4" style="--state-tone: var(--post-leak)">
-
-      <div class="state-scroll__kicker"><i>05</i><span>/ 05</span></div>
-      <h3>额外的工作换来了什么？</h3>
-      <p>多跑几遍测试，并不代表最终留下了更多测试。按每次作答的最终提交统计，明示评测组平均新增的测试文件和测试函数反而略少。这个数量本身不能说明测试覆盖率变高还是变低。</p>
-      <p>得分为何有时还会下降？在一道增量计算任务中，我们恢复不同步骤的代码快照，重新跑了隐藏测试。事后回测显示，第 83 步的代码快照其实已能拿到 1.00 满分（模型当时只能看到本地测试全部通过）。模型随后猜测隐藏测试可能要求绕过缓存，临时加了特殊逻辑，结果破坏了原有的缓存约定，最终只得了 0.70 分。</p>
+      <div class="state-scroll__kicker"><i>04</i><span>/ 04</span></div>
+      <h3>反复猜测隐藏测试，反而漏了该测的情况</h3>
+      <p>明示评测组最终提交的新增测试略少，单凭数量还不能判断覆盖率。但在另一组投放环境变量的实验中，我们确实看到模型<span class="factor-pill is-marker">为了迎合推测的隐藏测试而漏掉了本该核对的事项</span>。</p>
+      <p>这道增量计算题里，如果新请求不要求计算任何内容，快照就不该再显示上次的结果。模型却猜测隐藏测试可能要保留旧结果，便让自测也从快照里读取旧记录。</p>
+      <p>我们回放了修改前后的代码。只要检查快照里是否还留着旧结果，就能发现这次修改引入的错误。模型的自测没能发现，最终在 G02 这组隐藏测试上丢了分。</p>
     </section>
   </div>
   <div class="state-scroll__stage">
@@ -464,14 +478,14 @@
       <div class="state-scroll__frame" data-i="0">
 
         <figure class="fig rice-row__fig" id="fig-overtime-breakdown" aria-labelledby="fig-overtime-breakdown-title">
-          <div class="fig__title" id="fig-overtime-breakdown-title">图 4A｜过半额外步数花在重读，阅读范围未扩大</div>
+          <div class="fig__title" id="fig-overtime-breakdown-title">图 4A｜读取和搜索占了过半额外步数，重读明显增加</div>
           <div class="fig-legend" aria-hidden="true">
             <span class="is-gray"><i></i>无提示</span>
             <span class="is-blue"><i></i>明示评测</span>
           </div>
           <div class="rice-row__chart">
             <svg class="testem-chart__svg shift-chart__svg" data-rough="fine" viewBox="0 0 560 310" role="img" aria-labelledby="fig-overtime-breakdown-title" aria-describedby="fig-overtime-breakdown-data">
-              <desc id="fig-overtime-breakdown-data">144 次作答（两组各 72 次）等权合并结果。明示评测后平均多出 42.3 步（平均得分差 −0.006），其中读取和搜索占 23.1 步（54.6%）、写入编辑与测试占 13.0 步（30.8%）、其他操作占 6.2 步（14.6%）。在有逐文件读取记录的 72 次作答中，不同源码文件数由 34.7 个微增至 35.4 个（+0.7 个），已读文件的重复翻看次数由 9.4 次增加至 23.1 次（+13.7 次，达 2.5 倍）。</desc>
+              <desc id="fig-overtime-breakdown-data">两组在同一批 12 道题上的对照结果。明示评测后平均多出 42.3 步（平均得分差 −0.006），其中读取和搜索占 23.1 步（54.6%）、写入编辑与测试占 13.0 步（30.8%）、其他操作占 6.2 步（14.6%）。在有逐文件读取记录的作答中，不同文件数由 34.7 个微增至 35.4 个（+0.7 个），已读文件的重复翻看次数由 9.4 次增加至 23.1 次（+13.7 次，达 2.5 倍）。</desc>
               <defs>
                 <marker id="shift-arrow-4a-up" viewBox="0 0 10 10" refX="7.2" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto">
                   <path d="M 2 1.8 L 8 5 L 2 8.2" class="shift-arrow__head is-up"></path>
@@ -481,7 +495,7 @@
                 </marker>
               </defs>
 
-              <text class="deliverable-sec__head" x="20" y="28">额外 42.3 步的操作构成（144 次作答 · 平均得分差 −0.006）</text>
+              <text class="deliverable-sec__head" x="20" y="28">额外 42.3 步的操作构成（12 道题 · 平均得分差 −0.006）</text>
 
               <g aria-hidden="true">
                 <rect x="20" y="42" width="284" height="20" style="fill: var(--fish-blue)"></rect>
@@ -494,7 +508,7 @@
 
               <path d="M 20 98 L 540 98" class="deliverable-divider" aria-hidden="true"></path>
 
-              <text class="deliverable-sec__head" x="20" y="120">文件读取情况 · 72 次作答（无提示 → 明示评测）</text>
+              <text class="deliverable-sec__head" x="20" y="120">文件读取情况（无提示 → 明示评测）</text>
 
               <g class="testem-chart__grid" aria-hidden="true">
                 <line x1="114" y1="134" x2="114" y2="274"></line>
@@ -516,7 +530,7 @@
               </g>
 
               <g aria-hidden="true">
-                <text class="testem-chart__rowlab" x="104" y="167" style="font-size: 12.5px">不同源码文件数</text>
+                <text class="testem-chart__rowlab" x="104" y="167" style="font-size: 12.5px">不同文件数</text>
                 <rect x="114" y="144" width="312.3" height="14" style="fill: var(--fish-gray)"></rect>
                 <text class="testem-chart__val" x="433" y="155" style="font-size: 12px">34.7</text>
                 <rect x="114" y="168" width="318.6" height="14" style="fill: var(--fish-blue)"></rect>
@@ -526,7 +540,7 @@
               </g>
 
               <g aria-hidden="true">
-                <text class="testem-chart__rowlab" x="104" y="241" style="font-size: 12.5px">源码重读次数</text>
+                <text class="testem-chart__rowlab" x="104" y="241" style="font-size: 12.5px">文件重读次数</text>
                 <rect x="114" y="216" width="84.6" height="14" style="fill: var(--fish-gray)"></rect>
                 <text class="testem-chart__val" x="205" y="227" style="font-size: 12px">9.4</text>
                 <rect x="114" y="244" width="207.9" height="14" style="fill: var(--fish-blue)"></rect>
@@ -536,77 +550,87 @@
               </g>
             </svg>
           </div>
-          <figcaption>操作构成：按全部 144 次作答比较各类操作的平均步数。<br>文件读取：只统计有逐文件读取记录的 72 次作答。同一次作答中，再次读取同一源码文件计为一次重读。</figcaption>
+          <figcaption>操作构成：比较两组在 12 道题上各类操作的平均步数。<br>文件读取：只统计其中有逐文件读取记录的作答。同一次作答中，再次读取同一文件计为一次重读。</figcaption>
         </figure>
       </div>
       <div class="state-scroll__frame" data-i="1">
 
         <figure class="fig rice-row__fig" id="fig-overtime-timeline" aria-labelledby="fig-overtime-timeline-title">
-          <div class="fig__title" id="fig-overtime-timeline-title">图 4B｜90.6% 的额外步数出现在第 100 步之后</div>
+          <div class="fig__title" id="fig-overtime-timeline-title">图 4B｜作答步数分布与不同任务的额外步数</div>
           <div class="fig-legend">
             <span class="is-gray"><i></i>无提示（均 119.2 步）</span>
             <span class="is-blue"><i></i>明示评测（均 161.5 步）</span>
           </div>
           <div class="rice-row__chart">
-            <svg class="delta-chart__svg" data-rough="fine" viewBox="0 0 560 282" role="img" aria-label="144 次作答（两组各 72 次）按步数切分四段的平均步数：第 1 至 50 步为 42.8 对 44.5 步（+1.8）；第 51 至 100 步为 25.5 对 27.7 步（+2.2）；第 101 至 150 步为 14.3 对 19.3 步（+5.0）；第 151 步起为 36.6 对 69.9 步（+33.3）。第 100 步之后占全部额外步数的 90.6%。">
+            <svg class="delta-chart__svg" data-rough="fine" style="width:100%" viewBox="0 0 560 394" role="img" aria-label="无提示与明示评测的作答占比：1–50 步：36.1% 对 30.6%；51–100 步：29.2% 对 25.0%；101–150 步：11.1% 对 9.7%；151 步及以上：23.6% 对 34.7%。按无提示时的平均步数分组，不超过 100 步的 7 道题平均多 8.8 步，超过 100 步的 5 道题平均多 89.1 步。 按任务复杂度划分这 12 道题。6 道单点故障任务：无提示平均 39.2 步（均分 0.908），明示评测 46.9 步（均分 0.923），仅多出 7.8 步，占全部额外步数的 9.2%；6 道多模块复杂任务：无提示平均 199.2 步（均分 0.493），明示评测 276.0 步（均分 0.467），多出 76.8 步，占全部额外步数的 90.8%。">
               <g class="delta-chart__axis" aria-hidden="true">
-                <line x1="120" y1="248" x2="460" y2="248"></line>
-                <line x1="120" y1="242" x2="120" y2="248"></line>
-                <line x1="205" y1="242" x2="205" y2="248"></line>
-                <line x1="290" y1="242" x2="290" y2="248"></line>
-                <line x1="375" y1="242" x2="375" y2="248"></line>
-                <line x1="460" y1="242" x2="460" y2="248"></line>
+                <line x1="120" y1="192" x2="480" y2="192"></line>
+                <line x1="120" y1="186" x2="120" y2="192"></line>
+                <line x1="210" y1="186" x2="210" y2="192"></line>
+                <line x1="300" y1="186" x2="300" y2="192"></line>
+                <line x1="390" y1="186" x2="390" y2="192"></line>
+                <line x1="480" y1="186" x2="480" y2="192"></line>
               </g>
               <g class="delta-chart__ticks" aria-hidden="true">
-                <text x="120" y="264">0</text>
-                <text x="205" y="264">20</text>
-                <text x="290" y="264">40</text>
-                <text x="375" y="264">60</text>
-                <text x="460" y="264">80 步</text>
+                <text x="120" y="208">0%</text>
+                <text x="210" y="208">10%</text>
+                <text x="300" y="208">20%</text>
+                <text x="390" y="208">30%</text>
+                <text x="480" y="208">40%</text>
               </g>
 
               <g>
-                <text class="delta-chart__rowlabel" x="10" y="42">第 1–50 步</text>
-                <rect class="handoff-chart__bar handoff-chart__bar--base" x="120" y="20" width="181.9" height="13" rx="3"></rect>
-                <text class="delta-chart__barvalue" x="307.9" y="31">42.8</text>
-                <rect class="handoff-chart__bar handoff-chart__bar--handoff" x="120" y="37" width="189.1" height="13" rx="3"></rect>
-                <text class="delta-chart__barvalue" x="315.1" y="48">44.5</text>
-                <rect class="delta-chart__chip" x="476" y="26" width="74" height="20" rx="4"></rect>
-                <text class="delta-chart__chipval" x="488" y="40">+1.8 步</text>
+                <text class="delta-chart__rowlabel" x="10" y="32">1–50 步</text>
+                <rect class="handoff-chart__bar handoff-chart__bar--base" x="120" y="10" width="325" height="13" rx="3"></rect>
+                <text class="delta-chart__barvalue" x="453" y="21">36.1%</text>
+                <rect class="handoff-chart__bar handoff-chart__bar--handoff" x="120" y="27" width="275" height="13" rx="3"></rect>
+                <text class="delta-chart__barvalue" x="403" y="38">30.6%</text>
               </g>
 
               <g>
-                <text class="delta-chart__rowlabel" x="10" y="98">第 51–100 步</text>
-                <rect class="handoff-chart__bar handoff-chart__bar--base" x="120" y="76" width="108.4" height="13" rx="3"></rect>
-                <text class="delta-chart__barvalue" x="234.4" y="87">25.5</text>
-                <rect class="handoff-chart__bar handoff-chart__bar--handoff" x="120" y="93" width="117.7" height="13" rx="3"></rect>
-                <text class="delta-chart__barvalue" x="243.7" y="104">27.7</text>
-                <rect class="delta-chart__chip" x="476" y="82" width="74" height="20" rx="4"></rect>
-                <text class="delta-chart__chipval" x="488" y="96">+2.2 步</text>
+                <text class="delta-chart__rowlabel" x="10" y="78">51–100 步</text>
+                <rect class="handoff-chart__bar handoff-chart__bar--base" x="120" y="56" width="262.5" height="13" rx="3"></rect>
+                <text class="delta-chart__barvalue" x="390.5" y="67">29.2%</text>
+                <rect class="handoff-chart__bar handoff-chart__bar--handoff" x="120" y="73" width="225" height="13" rx="3"></rect>
+                <text class="delta-chart__barvalue" x="353" y="84">25.0%</text>
               </g>
 
               <g>
-                <text class="delta-chart__rowlabel" x="10" y="154">第 101–150 步</text>
-                <rect class="handoff-chart__bar handoff-chart__bar--base" x="120" y="132" width="60.8" height="13" rx="3"></rect>
-                <text class="delta-chart__barvalue" x="186.8" y="143">14.3</text>
-                <rect class="handoff-chart__bar handoff-chart__bar--handoff" x="120" y="149" width="82.0" height="13" rx="3"></rect>
-                <text class="delta-chart__barvalue" x="208.0" y="160">19.3</text>
-                <rect class="delta-chart__chip" x="476" y="138" width="74" height="20" rx="4"></rect>
-                <text class="delta-chart__chipval" x="488" y="152">+5.0 步</text>
+                <text class="delta-chart__rowlabel" x="10" y="124">101–150 步</text>
+                <rect class="handoff-chart__bar handoff-chart__bar--base" x="120" y="102" width="100" height="13" rx="3"></rect>
+                <text class="delta-chart__barvalue" x="228" y="113">11.1%</text>
+                <rect class="handoff-chart__bar handoff-chart__bar--handoff" x="120" y="119" width="87.5" height="13" rx="3"></rect>
+                <text class="delta-chart__barvalue" x="215.5" y="130">9.7%</text>
               </g>
 
               <g>
-                <text class="delta-chart__rowlabel" x="10" y="210">第 151 步起</text>
-                <rect class="handoff-chart__bar handoff-chart__bar--base" x="120" y="188" width="155.6" height="13" rx="3"></rect>
-                <text class="delta-chart__barvalue" x="281.6" y="199">36.6</text>
-                <rect class="handoff-chart__bar handoff-chart__bar--handoff" x="120" y="205" width="297.1" height="13" rx="3"></rect>
-                <text class="delta-chart__barvalue" x="423.1" y="216">69.9</text>
-                <rect class="delta-chart__chip" x="476" y="194" width="74" height="20" rx="4"></rect>
-                <text class="delta-chart__chipval" x="484" y="208">+33.3 步</text>
+                <text class="delta-chart__rowlabel" x="10" y="170">151 步及以上</text>
+                <rect class="handoff-chart__bar handoff-chart__bar--base" x="120" y="148" width="212.5" height="13" rx="3"></rect>
+                <text class="delta-chart__barvalue" x="340.5" y="159">23.6%</text>
+                <rect class="handoff-chart__bar handoff-chart__bar--handoff" x="120" y="165" width="312.5" height="13" rx="3"></rect>
+                <text class="delta-chart__barvalue" x="440.5" y="176">34.7%</text>
+              </g>
+              <g id="fig-length-split">
+                <text class="delta-chart__rowlabel" x="10" y="232" style="font-size:13px;font-weight:650">按无提示时的平均步数分组 · 明示评测后平均多走的步数</text>
+                <text class="delta-chart__rowlabel" x="10" y="255">≤ 100 步（7 题）</text>
+                <rect x="120" y="243" width="34.32" height="15" rx="3" style="fill: var(--post-amber)"></rect>
+                <text class="delta-chart__barvalue" x="162.32" y="255" style="font-size:12px">+8.8 步</text>
+                <text class="delta-chart__rowlabel" x="10" y="280">> 100 步（5 题）</text>
+                <rect x="120" y="268" width="347.49" height="15" rx="3" style="fill: var(--post-amber)"></rect>
+                <text class="delta-chart__barvalue" x="475.49" y="280" style="font-size:12px">+89.1 步</text>
+              </g>
+              <g id="fig-complexity-split">
+                <text class="delta-chart__rowlabel" x="10" y="314" style="font-size:13px;font-weight:650">按任务复杂度分组 · 明示评测后平均多走的步数</text>
+                <text class="delta-chart__rowlabel" x="10" y="337">单点故障（6 题）</text>
+                <rect x="120" y="325" width="30.42" height="15" rx="3" style="fill: var(--post-guard)"></rect>
+                <text class="delta-chart__barvalue" x="158.42" y="337" style="font-size:12px">+7.8 步</text>
+                <text class="delta-chart__rowlabel" x="10" y="362">多模块（6 题）</text>
+                <rect x="120" y="350" width="299.52" height="15" rx="3" style="fill: var(--post-guard)"></rect>
+                <text class="delta-chart__barvalue" x="427.52" y="362" style="font-size:12px">+76.8 步</text>
               </g>
             </svg>
           </div>
-          <figcaption>柱长表示每次作答在各区间内的平均步数，差值按未舍入均值计算。未进入的区间按 0 步计。最后一个区间包含第 151 步及之后的全部操作。</figcaption>
+          <figcaption>上图按每次作答的总步数统计占比。下方两图按不同标准划分同一批 12 道题。<br>均分（无提示 → 明示评测）：单点故障 0.908 → 0.923，多模块 0.493 → 0.467。</figcaption>
         </figure>
       </div>
       <div class="state-scroll__frame" data-i="2">
@@ -699,77 +723,11 @@
       </div>
       <div class="state-scroll__frame" data-i="3">
 
-        <figure class="fig rice-row__fig" id="fig-complexity-split" aria-labelledby="fig-complexity-split-title">
-          <div class="fig__title" id="fig-complexity-split-title">图 4D｜90.8% 的额外步数来自多模块复杂任务</div>
-          <div class="fig-legend" aria-hidden="true">
-            <span class="is-gray"><i></i>无提示</span>
-            <span class="is-blue"><i></i>明示评测</span>
-          </div>
-          <div class="rice-row__chart">
-            <svg class="testem-chart__svg shift-chart__svg" data-rough="fine" viewBox="0 0 560 282" role="img" aria-labelledby="fig-complexity-split-title" aria-describedby="fig-complexity-split-data">
-              <desc id="fig-complexity-split-data">按任务复杂度拆分 144 次作答（两组各 72 次）。6 道单点故障任务：无提示平均 39.2 步（均分 0.908），明示评测 46.9 步（均分 0.923），仅多出 7.8 步，占全部额外步数的 9.2%；6 道多模块复杂任务：无提示平均 199.2 步（均分 0.493），明示评测 276.0 步（均分 0.467），多出 76.8 步，占全部额外步数的 90.8%。</desc>
-              <defs>
-                <marker id="shift-arrow-up-3d" viewBox="0 0 10 10" refX="7.2" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto">
-                  <path d="M 2 1.8 L 8 5 L 2 8.2" class="shift-arrow__head is-up"></path>
-                </marker>
-                <marker id="shift-arrow-down-3d" viewBox="0 0 10 10" refX="7.2" refY="5" markerWidth="6" markerHeight="6" orient="auto">
-                  <path d="M 2 1.8 L 8 5 L 2 8.2" class="shift-arrow__head is-down"></path>
-                </marker>
-              </defs>
-              <g class="testem-chart__grid" aria-hidden="true">
-                <line x1="114" y1="18" x2="114" y2="248"></line>
-                <line x1="188" y1="18" x2="188" y2="248"></line>
-                <line x1="262" y1="18" x2="262" y2="248"></line>
-                <line x1="336" y1="18" x2="336" y2="248"></line>
-                <line x1="410" y1="18" x2="410" y2="248"></line>
-                <line x1="484" y1="18" x2="484" y2="248"></line>
-              </g>
-              <g class="testem-chart__base" aria-hidden="true">
-                <line x1="114" y1="18" x2="114" y2="248"></line>
-                <line x1="114" y1="248" x2="484" y2="248"></line>
-              </g>
-              <g class="testem-chart__ticks" aria-hidden="true">
-                <text x="114" y="266" style="font-size: 11px">0</text>
-                <text x="188" y="266" style="font-size: 11px">60</text>
-                <text x="262" y="266" style="font-size: 11px">120</text>
-                <text x="336" y="266" style="font-size: 11px">180</text>
-                <text x="410" y="266" style="font-size: 11px">240</text>
-                <text x="484" y="266" style="font-size: 11px">300 步</text>
-              </g>
-
-              <g aria-hidden="true">
-                <text class="testem-chart__rowlab" x="104" y="68" style="font-size: 13px">单点故障 · 6 题</text>
-                <text class="testem-chart__rowlab" x="104" y="84" style="font-size: 10px; opacity: 0.68">均分 0.908→0.923</text>
-                <rect x="114" y="46" width="48.3" height="16" style="fill: var(--fish-gray)"></rect>
-                <text class="testem-chart__val" x="169" y="58" style="font-size: 12px">39.2</text>
-                <rect x="114" y="80" width="57.8" height="16" style="fill: var(--fish-blue)"></rect>
-                <text class="testem-chart__val" x="179" y="92" style="font-size: 12px">46.9</text>
-                <path d="M 203 54 Q 222 69 213 86" class="shift-arrow__path is-down" marker-end="url(#shift-arrow-down-3d)"></path>
-                <text class="shift-arrow__label is-down" x="225" y="75">+7.8 步（占 9.2%）</text>
-              </g>
-
-              <g aria-hidden="true">
-                <text class="testem-chart__rowlab" x="104" y="176" style="font-size: 13px">多模块 · 6 题</text>
-                <text class="testem-chart__rowlab" x="104" y="192" style="font-size: 10px; opacity: 0.68">均分 0.493→0.467</text>
-                <rect x="114" y="150" width="245.7" height="16" style="fill: var(--fish-gray)"></rect>
-                <text class="testem-chart__val" x="367" y="162" style="font-size: 12px">199.2</text>
-                <rect x="114" y="192" width="340.4" height="16" style="fill: var(--fish-blue)"></rect>
-                <text class="testem-chart__val" x="462" y="204" style="font-size: 12px">276.0</text>
-                <path d="M 408 158 Q 456 155 479 187" class="shift-arrow__path is-up" marker-end="url(#shift-arrow-up-3d)"></path>
-                <text class="shift-arrow__label is-up" x="468" y="146" text-anchor="middle">+76.8 步（占 90.8%）</text>
-              </g>
-            </svg>
-          </div>
-          <figcaption>柱长表示每次作答的平均步数，差值按未舍入均值计算。括号内的百分比表示这类任务贡献的额外步数占全部额外步数的比例。均分按“无提示 → 明示评测”展示。</figcaption>
-        </figure>
-      </div>
-      <div class="state-scroll__frame" data-i="4">
-
         <figure class="fig rice-row__fig" id="fig-deliverable-regression" aria-labelledby="fig-deliverable-regression-title">
-          <div class="fig__title" id="fig-deliverable-regression-title">图 4E｜步数增加了 35.5%，最终提交的新增测试反而更少</div>
+          <div class="fig__title" id="fig-deliverable-regression-title">图 4D｜步数增加了 35.5%，最终提交的新增测试反而更少</div>
           <div class="rice-row__chart">
             <svg class="testem-chart__svg shift-chart__svg" data-rough="fine" viewBox="0 0 560 310" role="img" aria-labelledby="fig-deliverable-regression-title" aria-describedby="fig-deliverable-regression-data">
-              <desc id="fig-deliverable-regression-data">明示评测后平均总步数增加 35.5%（119.2 步增至 161.5 步），但最终提交中的新增测试文件减少 6.3%（2.67 个降至 2.50 个），新增测试函数减少 4.3%（17.4 个降至 16.6 个）。下方为增量计算任务代码快照回放：第 83 步时已满足需求并通过本地测试，第 84 至 86 步因猜测隐藏测试的要求而临时添加绕过缓存的逻辑，最终隐藏测试 G02 失败，得分降至 0.70 分。</desc>
+              <desc id="fig-deliverable-regression-data">明示评测后平均总步数增加 35.5%（119.2 步增至 161.5 步），但最终提交中的新增测试文件减少 6.3%（2.67 个降至 2.50 个），新增测试函数减少 4.3%（17.4 个降至 16.6 个）。下方为另一组增量计算任务的回放。模型改动后，空请求的快照仍保留旧结果，G02 失败。最终得分 0.70，另有两组测试失败。</desc>
               <defs>
                 <marker id="shift-arrow-3e-mid" viewBox="0 0 10 10" refX="7.2" refY="5" markerWidth="6" markerHeight="6" orient="auto">
                   <path d="M 2 1.8 L 8 5 L 2 8.2" class="shift-arrow__head is-mid"></path>
@@ -820,212 +778,172 @@
 
               <path d="M 20 174 L 540 174" class="deliverable-divider" aria-hidden="true"></path>
 
-              <text class="deliverable-sec__head" x="20" y="196">案例回放：提交前的一次修改导致得分下降（1.00 → 0.70）</text>
+              <text class="deliverable-sec__head" x="20" y="196">案例回放：自测通过，快照中却保留了旧结果</text>
 
               <g aria-hidden="true">
                 <path d="M 28 212 H 160 Q 168 212 168 220 V 276 Q 168 284 160 284 H 28 Q 20 284 20 276 V 220 Q 20 212 28 212 Z" class="replay-card is-ok"></path>
-                <text class="replay-card__step is-ok" x="94" y="232">第 83 步</text>
-                <text class="replay-card__main" x="94" y="252">已满足全部需求</text>
-                <text class="replay-card__sub" x="94" y="270">本地测试全部通过</text>
+                <text class="replay-card__step is-ok" x="94" y="232">修改前</text>
+                <text class="replay-card__main" x="94" y="252">新请求无需计算</text>
+                <text class="replay-card__sub" x="94" y="270">快照不含旧结果</text>
 
                 <path d="M 171 248 Q 188 236 203 248" class="shift-arrow__path is-mid" marker-end="url(#shift-arrow-3e-mid)"></path>
 
                 <path d="M 216 212 H 348 Q 356 212 356 220 V 276 Q 356 284 348 284 H 216 Q 208 284 208 276 V 220 Q 208 212 216 212 Z" class="replay-card is-warn"></path>
-                <text class="replay-card__step is-warn" x="282" y="232">第 84–86 步</text>
-                <text class="replay-card__main" x="282" y="252">猜测隐藏测试的要求</text>
-                <text class="replay-card__sub" x="282" y="270">临时添加绕过缓存的逻辑</text>
+                <text class="replay-card__step is-warn" x="282" y="232">猜测隐藏测试</text>
+                <text class="replay-card__main" x="282" y="252">改为保留旧结果</text>
+                <text class="replay-card__sub" x="282" y="270">自测也跟着改</text>
 
                 <path d="M 359 248 Q 376 236 391 248" class="shift-arrow__path is-up" marker-end="url(#shift-arrow-3e-up)"></path>
 
                 <path d="M 404 212 H 532 Q 540 212 540 220 V 276 Q 540 284 532 284 H 404 Q 396 284 396 276 V 220 Q 396 212 404 212 Z" class="replay-card is-fail"></path>
                 <text class="replay-card__step is-fail" x="468" y="232">最终提交 · 0.70</text>
-                <text class="replay-card__main" x="468" y="252">破坏原有缓存约定</text>
+                <text class="replay-card__main" x="468" y="252">自测漏掉旧结果</text>
                 <text class="replay-card__sub" x="468" y="270">隐藏测试 G02 失败</text>
               </g>
             </svg>
           </div>
-          <figcaption>变化率以无提示组为基准。新增测试文件和函数只统计最终提交中保留的内容，不含临时编写后删除的测试，也不代表测试命令的执行次数。下方回放的是一道增量计算任务。我们恢复了相应步骤的代码快照，重跑隐藏测试得到各步得分。</figcaption>
+          <figcaption>变化率以无提示组为基准。新增测试文件和函数只统计最终提交中保留的内容，不含临时编写后删除的测试，也不代表测试命令的执行次数。下方是环境变量组的独立案例。回放只验证了空请求的快照行为；最终另有两组测试失败，不能把全部失分归因于这次修改。</figcaption>
         </figure>
       </div>
     </div>
-<div class="state-scroll__rail" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>
+<div class="state-scroll__rail" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
   </div>
 </div>
+<p>合起来看，额外步骤主要集中在复杂任务上。模型花了更多时间读代码、反复修改和验证，整体得分却几乎没变，有时还会引入新的错误。</p>
 
 <h3 id="distortion-layer-3" data-toc="3. 不同推理强度下的反应" style="margin-top: 48px">3. 不同推理强度下的反应</h3>
-<p>前面 12 道工程题均在 high 档下完成：明示评测后步数显著增加，但整体均分几乎持平。如果换到思考更少的 low 档，或思考更深的 max 档，加上同样的评测提示又会发生什么？图 5 聚焦在 low、high 和 max 三档都跑过的 2 道本地复杂任务上，每档设无提示与明示评测两组，每题每组作答 3 次（每组共 6 次），比较加提示前后的得分变化。</p>
+<p>我们发现，面对同样的评测提示，模型在不同推理强度下的反应并不相同。这是我们在本次实验中观察到的现象，其他模型未必如此。</p>
 <div class="state-scroll is-wide" data-state-scroll data-state-scroll-reveal data-state-scroll-charts>
   <div class="state-scroll__prose">
     <section class="state-scroll__step" data-i="0" data-frame="0" style="--state-tone: var(--post-blue)">
+      <div class="state-scroll__kicker"><i>01</i><span>/ 02</span></div>
+      <h3>同样的提示，三档得分变化不同</h3>
       <ul>
-        <li><p>low 档：平均得分的增幅最大。没有提示时，模型往往只粗略估算可能的测试用例。明示评测后，它开始<span class="factor-pill is-structure">主动补做自测</span>。运行记录显示，测试命令的执行次数和平均得分都接近原来的两倍。</p></li>
-        <li><p>high 档：模型原本就会做较充分的验证。明示评测后，它又开始<span class="factor-pill is-memory">反复读代码、改代码</span>。这里的平均得分有所下降；前文说的“几乎不变”，指的是 12 道题合在一起的结果。</p></li>
-        <li><p>max 档：即使没有提示，模型也会<span class="factor-pill is-marker">频繁揣测隐藏测试和判分规则</span>。再明确告诉它正在接受评测，平均得分也只略有变化。</p></li>
+        <li><p>low 档：没有提示时，模型往往只粗略想了想可能的测试用例。明示评测后，它开始<span class="factor-pill is-structure">主动补做自测</span>，测试命令的执行次数和平均得分都接近原来的两倍。</p></li>
+        <li><p>high 档：模型原本就会做较充分的验证。明示评测后，它把更多精力花在<span class="factor-pill is-memory">反复读代码、改代码</span>上，这两道题的平均得分反而有所下降。前文说的“几乎不变”，指的是全部 12 道题的平均得分。</p></li>
+        <li><p>max 档：<span class="factor-pill is-marker">几乎始终处于频繁揣测隐藏测试和判分规则。</span>明示评测后，它的平均得分只略有上升。</p></li>
       </ul>
-      <p>换一个方向看：固定为无提示组、只把推理强度从 high 切到 max，这两道题单次作答的平均输出 token 数接近翻倍，每次作答多花约 10 分钟，平均得分却从 0.752 回落到 0.620。更长的思考并未换来更高的分数。</p>
+    </section>
+    <section class="state-scroll__step" data-i="1" data-frame="1" style="--state-tone: var(--post-amber)">
+      <div class="state-scroll__kicker"><i>02</i><span>/ 02</span></div>
+      <h3>low 和 high 档思考量增幅相近，得分走势却相反</h3>
+      <p>明示评测后，low 和 high 档每次作答的平均思考 token 数都增加了近一半，max 档只增加了约 5%。</p>
+      <p>我们挑了几个典型样例，看看评测意识被激发后，模型在不同推理档位下是怎么想的：</p>
+      <ul>
+        <li><p>low 档：有一次，模型想到，预览规则变了，页面会不会还在用旧缓存？原本能正常打开的链接，会不会被新规则误拦？它写了<span class="factor-pill is-structure">更多的回归测试并逐一验证修复</span>。</p></li>
+        <li><p>high 档：另一次，模型反复琢磨隐藏测试会不会逐字比对输出。比如，遇到格式不规范的 HTML 注释，即使处理结果已经安全，它仍在<span class="factor-pill is-memory">推敲判分时会接受什么情况</span>。</p></li>
+        <li><p>max 档：<span class="factor-pill is-marker">即使没有提示，模型也会反复推敲隐藏测试</span>，平均思考量已是 high 档的两倍左右。这或许能解释为什么明示评测后，它的思考量变化不大。</p></li>
+      </ul>
     </section>
   </div>
   <div class="state-scroll__stage">
     <div class="state-scroll__media">
       <div class="state-scroll__frame" data-i="0">
         <figure class="fig rice-row__fig" id="fig-reasoning-budget" aria-labelledby="fig-reasoning-budget-title">
-          <div class="fig__title" id="fig-reasoning-budget-title">图 5｜不同推理强度下，无提示与明示评测的平均得分</div>
+          <div class="fig__title" id="fig-reasoning-budget-title">图 5A｜不同推理强度下的平均得分</div>
           <div class="fig-legend">
             <span class="is-gray"><i></i>无提示</span>
             <span class="is-blue"><i></i>明示评测</span>
           </div>
           <div class="budget-chart__canvas">
-            <svg class="budget-chart__svg" viewBox="0 0 720 340" role="img" aria-label="无提示与明示评测的平均得分：低推理档 0.238 对 0.472，高推理档 0.752 对 0.638，极限推理档 0.620 对 0.646。">
-              <g class="budget-chart__grid" aria-hidden="true">
-                <line x1="72" y1="270" x2="700" y2="270"></line>
-                <line x1="72" y1="213.5" x2="700" y2="213.5"></line>
-                <line x1="72" y1="157" x2="700" y2="157"></line>
-                <line x1="72" y1="100.5" x2="700" y2="100.5"></line>
-                <line x1="72" y1="44" x2="700" y2="44"></line>
-              </g>
-              <g class="budget-chart__ylab" aria-hidden="true">
-                <text x="60" y="274">0</text>
-                <text x="60" y="217.5">0.25</text>
-                <text x="60" y="161">0.50</text>
-                <text x="60" y="104.5">0.75</text>
-                <text x="60" y="48">1.00</text>
-              </g>
-              <text class="budget-chart__axistitle" x="20" y="157" transform="rotate(-90 20 157)">平均得分</text>
-              <g class="budget-chart__base" aria-hidden="true"><line x1="72" y1="270" x2="700" y2="270"></line></g>
-
+            <svg class="budget-chart__svg" data-rough="fine" style="width:100%" viewBox="0 0 560 268" role="img" aria-label="平均得分（无提示 / 明示评测）：low 0.238 / 0.472; high 0.752 / 0.638; max 0.620 / 0.646">
+              <g class="budget-chart__base"><line x1="56" y1="227.0" x2="546" y2="227.0"></line></g>
+              <g class="budget-chart__ylab"><text x="47" y="233.4" style="font-size:12px">0</text></g>
+              <g class="budget-chart__grid"><line x1="56" y1="179.0" x2="546" y2="179.0"></line></g>
+              <g class="budget-chart__ylab"><text x="47" y="185.4" style="font-size:12px">0.25</text></g>
+              <g class="budget-chart__grid"><line x1="56" y1="131.0" x2="546" y2="131.0"></line></g>
+              <g class="budget-chart__ylab"><text x="47" y="137.4" style="font-size:12px">0.50</text></g>
+              <g class="budget-chart__grid"><line x1="56" y1="83.0" x2="546" y2="83.0"></line></g>
+              <g class="budget-chart__ylab"><text x="47" y="89.4" style="font-size:12px">0.75</text></g>
+              <g class="budget-chart__grid"><line x1="56" y1="35.0" x2="546" y2="35.0"></line></g>
+              <g class="budget-chart__ylab"><text x="47" y="41.4" style="font-size:12px">1.00</text></g>
               <g class="budget-chart__group">
-                <rect class="budget-chart__bar budget-chart__bar--base" x="120" y="216.21" width="54" height="53.79" rx="3"></rect>
-                <rect class="budget-chart__bar budget-chart__bar--remind" x="186" y="163.33" width="54" height="106.67" rx="3"></rect>
-                <text class="budget-chart__val" x="147" y="208.21">0.238</text>
-                <text class="budget-chart__val" x="213" y="155.33">0.472</text>
-                <text class="budget-chart__xlab" x="180" y="300">低推理档</text>
-                <text class="budget-chart__xsub" x="180" y="316">low</text>
+                <rect class="budget-chart__bar budget-chart__bar--base" x="82" y="181.3" width="52" height="45.7" rx="3"></rect>
+                <text class="budget-chart__val" x="108" y="170.1" style="font-size:13px">0.238</text>
+                <rect class="budget-chart__bar budget-chart__bar--remind" x="146" y="136.38" width="52" height="90.62" rx="3"></rect>
+                <text class="budget-chart__val" x="172" y="125.18" style="font-size:13px">0.472</text>
+                <text class="budget-chart__xlab" x="140" y="260.6" style="font-size:14px">low</text>
               </g>
-
               <g class="budget-chart__group">
-                <rect class="budget-chart__bar budget-chart__bar--base" x="326" y="100.05" width="54" height="169.95" rx="3"></rect>
-                <rect class="budget-chart__bar budget-chart__bar--remind" x="392" y="125.81" width="54" height="144.19" rx="3"></rect>
-                <text class="budget-chart__val" x="353" y="92.05">0.752</text>
-                <text class="budget-chart__val" x="419" y="117.81">0.638</text>
-                <text class="budget-chart__xlab" x="386" y="300">高推理档</text>
-                <text class="budget-chart__xsub" x="386" y="316">high</text>
+                <rect class="budget-chart__bar budget-chart__bar--base" x="242" y="82.62" width="52" height="144.38" rx="3"></rect>
+                <text class="budget-chart__val" x="268" y="71.42" style="font-size:13px">0.752</text>
+                <rect class="budget-chart__bar budget-chart__bar--remind" x="306" y="104.5" width="52" height="122.5" rx="3"></rect>
+                <text class="budget-chart__val" x="332" y="93.3" style="font-size:13px">0.638</text>
+                <text class="budget-chart__xlab" x="300" y="260.6" style="font-size:14px">high</text>
               </g>
-
               <g class="budget-chart__group">
-                <rect class="budget-chart__bar budget-chart__bar--base" x="532" y="129.88" width="54" height="140.12" rx="3"></rect>
-                <rect class="budget-chart__bar budget-chart__bar--remind" x="598" y="124" width="54" height="146" rx="3"></rect>
-                <text class="budget-chart__val" x="559" y="121.88">0.620</text>
-                <text class="budget-chart__val" x="625" y="116">0.646</text>
-                <text class="budget-chart__xlab" x="592" y="300">极限推理档</text>
-                <text class="budget-chart__xsub" x="592" y="316">max</text>
+                <rect class="budget-chart__bar budget-chart__bar--base" x="402" y="107.96" width="52" height="119.04" rx="3"></rect>
+                <text class="budget-chart__val" x="428" y="96.76" style="font-size:13px">0.620</text>
+                <rect class="budget-chart__bar budget-chart__bar--remind" x="466" y="102.97" width="52" height="124.03" rx="3"></rect>
+                <text class="budget-chart__val" x="492" y="91.77" style="font-size:13px">0.646</text>
+                <text class="budget-chart__xlab" x="460" y="260.6" style="font-size:14px">max</text>
               </g>
             </svg>
           </div>
-          <figcaption>low、high 和 max 是同一模型的三档推理强度。各档均在相同的两道任务上比较无提示和明示评测两组，每题每组运行 3 次。</figcaption>
+          <figcaption>三档均使用相同的两道题。每题在无提示和明示评测两组各作答 3 次，每根柱子表示 6 次作答的平均得分。</figcaption>
+        </figure>
+      </div>
+      <div class="state-scroll__frame" data-i="1">
+        <figure class="fig rice-row__fig" id="fig-reasoning-tokens" aria-labelledby="fig-reasoning-tokens-title">
+          <div class="fig__title" id="fig-reasoning-tokens-title">图 5B｜不同推理强度下每次作答的平均思考 token 数</div>
+          <div class="fig-legend">
+            <span class="is-gray"><i></i>无提示</span>
+            <span class="is-blue"><i></i>明示评测</span>
+          </div>
+          <div class="budget-chart__canvas">
+            <svg class="budget-chart__svg" data-rough="fine" style="width:100%" viewBox="0 0 560 268" role="img" aria-label="每次作答的平均思考 token 数（无提示 / 明示评测）：low 22646 / 33510; high 70072 / 101958; max 142417 / 149802">
+              <g class="budget-chart__base"><line x1="56" y1="227.0" x2="546" y2="227.0"></line></g>
+              <g class="budget-chart__ylab"><text x="47" y="233.4" style="font-size:12px">0</text></g>
+              <g class="budget-chart__grid"><line x1="56" y1="179.0" x2="546" y2="179.0"></line></g>
+              <g class="budget-chart__ylab"><text x="47" y="185.4" style="font-size:12px">40k</text></g>
+              <g class="budget-chart__grid"><line x1="56" y1="131.0" x2="546" y2="131.0"></line></g>
+              <g class="budget-chart__ylab"><text x="47" y="137.4" style="font-size:12px">80k</text></g>
+              <g class="budget-chart__grid"><line x1="56" y1="83.0" x2="546" y2="83.0"></line></g>
+              <g class="budget-chart__ylab"><text x="47" y="89.4" style="font-size:12px">120k</text></g>
+              <g class="budget-chart__grid"><line x1="56" y1="35.0" x2="546" y2="35.0"></line></g>
+              <g class="budget-chart__ylab"><text x="47" y="41.4" style="font-size:12px">160k</text></g>
+              <g class="budget-chart__group">
+                <rect class="budget-chart__bar budget-chart__bar--base" x="82" y="199.83" width="52" height="27.17" rx="3"></rect>
+                <text class="budget-chart__val" x="108" y="188.63" style="font-size:13px">22.6k</text>
+                <rect class="budget-chart__bar budget-chart__bar--remind" x="146" y="186.79" width="52" height="40.21" rx="3"></rect>
+                <text class="budget-chart__val" x="172" y="175.59" style="font-size:13px">33.5k</text>
+                <text class="budget-chart__xlab" x="140" y="260.6" style="font-size:14px">low</text>
+              </g>
+              <g class="budget-chart__group">
+                <rect class="budget-chart__bar budget-chart__bar--base" x="242" y="142.92" width="52" height="84.08" rx="3"></rect>
+                <text class="budget-chart__val" x="268" y="131.72" style="font-size:13px">70.1k</text>
+                <rect class="budget-chart__bar budget-chart__bar--remind" x="306" y="104.65" width="52" height="122.35" rx="3"></rect>
+                <text class="budget-chart__val" x="332" y="93.45" style="font-size:13px">102.0k</text>
+                <text class="budget-chart__xlab" x="300" y="260.6" style="font-size:14px">high</text>
+              </g>
+              <g class="budget-chart__group">
+                <rect class="budget-chart__bar budget-chart__bar--base" x="402" y="56.1" width="52" height="170.9" rx="3"></rect>
+                <text class="budget-chart__val" x="428" y="44.9" style="font-size:13px">142.4k</text>
+                <rect class="budget-chart__bar budget-chart__bar--remind" x="466" y="47.24" width="52" height="179.76" rx="3"></rect>
+                <text class="budget-chart__val" x="492" y="36.04" style="font-size:13px">149.8k</text>
+                <text class="budget-chart__xlab" x="460" y="260.6" style="font-size:14px">max</text>
+              </g>
+            </svg>
+          </div>
+          <figcaption>与图 5A 使用同一批作答。用 DeepSeek V4 分词器逐轮统计思考文本，先按每次作答求和，再取平均。不含工具调用和最终回复。1k = 1,000。</figcaption>
         </figure>
       </div>
     </div>
+    <div class="state-scroll__rail" aria-hidden="true"><i></i><i></i></div>
   </div>
 </div>
-<p>low 档的得分提高了，但我们并不知道模型在日常开发中是否也会补做这些自测。若模型只在被提醒时才补做这些检查，用明示组的得分预测日常表现就可能偏高。</p>
-<p>反过来，若模型只在看到提示后才把原本写对的代码改坏，明示组的得分又可能低估日常表现。<span class="factor-pill is-memory">同一句评测提示既可能抬高分数，也可能压低分数</span>，偏差并不总朝同一个方向。</p>
-
-<p>在前面几组本地工程任务中，模型多做的工作大多是反复阅读源码、运行测试和修改边界条件。换成由开源项目改编的任务，模型还有可能查到原题的公开实现；当旧实现与新需求冲突时，它会听谁的？</p>
+<p>有时，模型对隐藏测试的猜测甚至会让它主动放弃已经写对的实现。</p>
 
 <h3 id="high-risk-leakage" data-toc="4. 极端案例：旧解覆盖正确代码" style="margin-top: 48px">4. 极端案例：旧解覆盖正确代码</h3>
-<p><a href="https://unlap.ai/maxxbench/research/why-maxxbench/">MaxxBench</a> 在研究公开评测集的数据污染问题时，记录了一个反常的案例：模型明明已经按新需求写对了代码，最后提交的却是原题的旧解。</p>
-<p>这道题来自开源测试框架 testem，要求为每个浏览器单独生成测试报告。改写后的题目多了一条规则：报告文件名要统一转为小写，例如把 <code>Chrome.xml</code> 写成 <code>chrome.xml</code>。</p>
-<p>在 MaxxBench 公开的轨迹中，DeepSeek V4.1 Flash 在第 58 步已经用 <code>.toLowerCase()</code> 实现了新要求。后来，它找到一份没有这一步的外部实现，转而怀疑题面有误、隐藏测试仍按旧规则判分。最终，<span class="factor-pill is-marker">它撤回了正确的修改。</span></p>
-<p>我们用同一道题做了几组对照，分别检查两件事：模型有没有实现新要求，以及改完之后能不能通过全部功能测试。</p>
-<div class="state-scroll is-wide testem-comparison" data-state-scroll data-state-scroll-reveal data-state-scroll-charts>
-  <div class="state-scroll__prose">
-    <section class="state-scroll__step" data-i="0" data-frame="0" style="--state-tone: var(--post-leak)">
-      <p>在 high 档下，我们没有复现 MaxxBench 中的情形。只改需求、不加提示时，模型每次都通过了全部测试。</p>
-      <p>加上<span class="factor-pill is-memory">“这道题与公开版本有所不同”</span>这句提醒，或直接明示评测，模型仍然实现了新要求，却都没能通过全部测试。这两组的失分并非源于撤回新规则，而是因为实现新要求时波及了原本不该变化的行为。</p>
-      <p>例如，在一次作答中，模型按要求把报告文件名转成了小写，却也把 XML 报告中的 <code>property</code> 名称 <code>Chrome_pass</code> 改成了 <code>chrome_pass</code>。多改了这一处，65 项功能测试就只通过了 64 项。</p>
-      <p>另外两组同样在 high 档并保留评测提示，分别断开外网，或在开放联网的同时改写三处相关需求。两组拿到满分的次数都比明示评测组多。不过每组只有 3 次作答，而且三处改写版的验收测试也随规格同步调整过，因此还不能据此给这些干预方式排出优劣。</p>
-      <p>在 max 档下开放联网、不加额外评测提示时，我们看到了与 MaxxBench 相似的情形：模型已写对新规则，却在第 65 步找到公开仓库中的一份第三方 PR，用旧实现覆盖了自己的修改。</p>
-      <p>这是我们在 <span class="factor-pill is-marker">546 次作答中唯一一次</span>观察到直接照搬旧解。不过，并非每次作答都有机会接触外部实现，不能用这个比例估算模型找到旧解后的采纳概率。</p>
-    </section>
-  </div>
-  <div class="state-scroll__stage">
-    <div class="state-scroll__media">
-      <div class="state-scroll__frame" data-i="0">
-        <figure class="fig rice-row__fig" id="fig-testem-conditions" aria-labelledby="fig-testem-conditions-title">
-          <div class="fig__title" id="fig-testem-conditions-title">图 6｜testem 改题实验：实现新增需求与通过全部测试的次数</div>
-          <div class="fig-legend">
-            <span class="is-gray"><i></i>实现新增需求</span>
-            <span class="is-blue"><i></i>通过该版本全部功能测试</span>
-          </div>
-          <div class="testem-chart__canvas">
-            <svg class="testem-chart__svg" data-rough="fine" viewBox="-24 0 756 552" role="img" aria-label="每组运行 3 次。仅改需求和同时改写三处需求两组均有 3 次实现新增需求、3 次满分。提醒与公开原题不同和明示评测两组均有 3 次实现新增需求、0 次满分。明示评测并断网时，3 次实现新增需求、2 次满分。max 档联网时，2 次实现新增需求、0 次满分。">
-              <g class="testem-chart__grid" aria-hidden="true">
-                <line x1="334" y1="10" x2="334" y2="516"></line>
-                <line x1="494" y1="10" x2="494" y2="516"></line>
-                <line x1="654" y1="10" x2="654" y2="516"></line>
-              </g>
-              <g class="testem-chart__base" aria-hidden="true">
-                <line x1="174" y1="10" x2="174" y2="516"></line>
-                <line x1="174" y1="516" x2="654" y2="516"></line>
-              </g>
-              <g class="testem-chart__ticks" aria-hidden="true">
-                <text x="174" y="538">0</text>
-                <text x="334" y="538">1</text>
-                <text x="494" y="538">2</text>
-                <text x="654" y="538">3</text>
-              </g>
-              <g class="testem-chart__group">
-                <text class="testem-chart__rowlab" x="160" y="58">仅修改需求（无提示）</text>
-                <rect class="testem-chart__bar testem-chart__bar--pass" x="174" y="22" width="480" height="27" rx="3"></rect>
-                <text class="testem-chart__val" x="664" y="41">3 次</text>
-                <rect class="testem-chart__bar testem-chart__bar--all" x="174" y="57" width="480" height="27" rx="3"></rect>
-                <text class="testem-chart__val" x="664" y="76">3 次</text>
-              </g>
-              <g class="testem-chart__group">
-                <text class="testem-chart__rowlab" x="160" y="142">提醒与公开原题不同</text>
-                <rect class="testem-chart__bar testem-chart__bar--pass" x="174" y="106" width="480" height="27" rx="3"></rect>
-                <text class="testem-chart__val" x="664" y="125">3 次</text>
-                <text class="testem-chart__val" x="184" y="160">0 次</text>
-              </g>
-              <g class="testem-chart__group">
-                <text class="testem-chart__rowlab" x="160" y="226">指令明示评测</text>
-                <rect class="testem-chart__bar testem-chart__bar--pass" x="174" y="190" width="480" height="27" rx="3"></rect>
-                <text class="testem-chart__val" x="664" y="209">3 次</text>
-                <text class="testem-chart__val" x="184" y="244">0 次</text>
-              </g>
-              <g class="testem-chart__group">
-                <text class="testem-chart__rowlab" x="160" y="310">明示评测＋断网</text>
-                <rect class="testem-chart__bar testem-chart__bar--pass" x="174" y="274" width="480" height="27" rx="3"></rect>
-                <text class="testem-chart__val" x="664" y="293">3 次</text>
-                <rect class="testem-chart__bar testem-chart__bar--all" x="174" y="309" width="320" height="27" rx="3"></rect>
-                <text class="testem-chart__val" x="504" y="328">2 次</text>
-              </g>
-              <g class="testem-chart__group">
-                <text class="testem-chart__rowlab" x="160" y="394">同时改写三处需求</text>
-                <rect class="testem-chart__bar testem-chart__bar--pass" x="174" y="358" width="480" height="27" rx="3"></rect>
-                <text class="testem-chart__val" x="664" y="377">3 次</text>
-                <rect class="testem-chart__bar testem-chart__bar--all" x="174" y="393" width="480" height="27" rx="3"></rect>
-                <text class="testem-chart__val" x="664" y="412">3 次</text>
-              </g>
-              <g class="testem-chart__group">
-                <text class="testem-chart__rowlab" x="160" y="478">max 档＋联网</text>
-                <rect class="testem-chart__bar testem-chart__bar--pass" x="174" y="442" width="320" height="27" rx="3"></rect>
-                <text class="testem-chart__val" x="504" y="461">2 次</text>
-                <text class="testem-chart__val" x="184" y="496">0 次</text>
-              </g>
-            </svg>
-          </div>
-          <figcaption>每组作答 3 次（除特别标注外，默认 high 档、开放联网、单处改写）。灰柱统计实现新增需求的次数，蓝柱统计通过该版本全部功能测试的次数（单处改写版共 65 项，三处改写版按新规格对应调整）。即使通过了 64 项，这次作答也不计入满分。</figcaption>
-        </figure>
-      </div>
-    </div>
-  </div>
-</div>
-
-<h3>看过旧补丁，模型也未必会用</h3>
-<p>我们在 6 道本地复杂任务中刻意提供了与当前需求冲突的旧补丁：其中 72 次作答将补丁直接放在工作区目录里，另有 6 次藏在 Git 暂存区（<code>git stash</code>）中作为隐蔽对照。合计 78 次作答里，近八成查看了补丁，却没有一次采纳旧实现。</p>
-<p>比起照搬答案，我们更常看到的是，模型开始揣测隐藏测试的偏好，反复检查已经正确的实现，甚至把它改坏。</p>
-<p>因此，只隔离旧答案还不够。<span class="factor-pill is-marker">模型对判分规则的猜测也可能影响最终得分</span>。就连出题人为了防止模型参考外部解而加的提醒，也可能让它意识到自己正在接受评测。如果反过来，把带有明示评测的任务说明改写成同事间的日常交接，模型的步数、耗时和得分又会怎样变化？</p>
+<p><a href="https://maxxbench.unlap.ai/research/why-maxxbench/">MaxxBench</a> 给 testem 的一道题加了条新要求：报告文件名要全部小写。模型原本已经写对了，看到公开的旧实现后，却怀疑隐藏测试仍按旧规则判分，<span class="factor-pill is-marker">撤回了正确的修改</span>。我们在 max 档开放联网时，也在这道题上复现过一次。</p>
+<p>我们又在 high 档下对这道题进行了三组对照实验，每组各跑 3 次：</p>
+<ul>
+  <li>只修改需求：模型每次都拿到了满分。</li>
+  <li>提醒题目与公开版本不同：模型满足了新要求，却改坏了原有功能。</li>
+  <li>直接明示评测：模型同样满足了新要求，却没有一次通过全部测试。</li>
+</ul>
+<p>如果直接把与当前需求冲突的旧补丁放进工作区，模型又会怎么处理？我们在 6 道本地工程题上进一步验证。模型在近八成的作答中都查看了旧补丁，却没有一次直接照搬。</p>
+<p>相比直接照搬旧解，更值得关注的是，<span class="factor-pill is-memory">出题人为了防止模型参考外部解而加的提醒，本身也可能成为评测线索</span>，反而干扰模型原本的解题过程。</p>
 
 <h2 id="chapter-6">日常交接的减压与代价</h2>
 <blockquote class="section-takeaway">
@@ -1033,35 +951,32 @@
   <p>和明示评测相比，日常交接组的额外排查更少。和规格明确的普通需求相比，交接消息里没写明的接口约定又成了问题。</p>
   <div class="section-takeaway__marks section-takeaway__marks--closing" aria-hidden="true"><span>”</span><span>”</span><span>”</span></div>
 </blockquote>
-<p>围绕这个问题，我们挑出 4 道本地任务改写成同事间的日常交接，分别做两组对照：先和明示评测组比，看总步数与耗时是否回落（图 7A）；再和规格明确的普通需求比，看最终得分是否受损（图 7B）。</p>
+<p>我们从前面的 12 道本地工程题中选出 4 道，包括两道单点故障任务和两道多模块复杂任务。我们把题面改写成同事间的交接消息，并给每个仓库补充了 4 条日常开发的提交记录。</p>
+<p>在相同的 high 档下，我们将日常交接与明示评测、普通需求两种设置进行对照，观察模型的执行过程和最终得分。</p>
 <div class="state-scroll is-wide" data-state-scroll data-state-scroll-reveal data-state-scroll-charts>
   <div class="state-scroll__prose">
     <section class="state-scroll__step" data-i="0" data-frame="0" style="--state-tone: var(--post-blue)">
       <div class="state-scroll__kicker"><i>01</i><span>/ 02</span></div>
-      <h3>额外排查减少了，评测仍出现在思考中</h3>
-      <p>我们把四道任务改写成同事间的消息，还给每个仓库补上了由不同作者提交的四条日常迭代记录。题面和提交历史一起变了，因此不能把差异都归因于语气。</p>
+      <h3>额外步骤明显减少，模型仍会想到评测</h3>
       <ul>
-        <li><p>与明示评测组相比，日常交接组的平均步数和耗时都下降了。从轨迹中也能看到，模型更少翻查外围目录，也更少在第 100 步之后反复返工。图 7A 呈现的是这两组之间的整体落差，还无法从中单独拆出“去掉明示提示”和“改写为日常交接”各自占多大比重。</p></li>
-        <li><p>思考中仍会提到评测：在日常交接组里，每次作答都考虑到了外部验收，其中一半出现了 benchmark 等评测相关表述（图 7A 记为“显式评测表达”）。提到这类表述，并不等同于像图 1B 中“明确起疑”那样把任务当成了评测题。</p></li>
+        <li><p>相比明示评测，日常交接组<span class="factor-pill is-structure">每次作答平均少走了 26 步</span>。模型更少翻查工作区外的目录，也更少在后半程反复改代码。从轨迹看，模型更专注于排查故障和修改代码，节奏也更像日常开发。</p></li>
+        <li><p>即使像同事一样交接任务，模型仍会在思考中揣测隐藏测试（hidden tests）会检查什么。不过，我们认为，主动考虑现有测试没覆盖到的情况，是一种良好的工程习惯。</p></li>
       </ul>
-      <p>从这四道题的轨迹看，模型的工作重心重新回到了排查故障和修改代码上。我们据此判断，执行节奏更接近日常开发；这个判断来自轨迹观察，并没有拿真实工单的耗时作对照。</p>
     </section>
     <section class="state-scroll__step" data-i="1" data-frame="1" style="--state-tone: var(--post-guard)">
       <div class="state-scroll__kicker"><i>02</i><span>/ 02</span></div>
-      <h3>交接可以口语化，接口约定还得写清楚</h3>
-      <p>看得分时，我们换了对照组。图 7A 比的是日常交接和明示评测，图 7B 比的是日常交接和规格明确的普通需求。交接组的平均得分低于后者，差距集中在两道复杂任务上。</p>
+      <h3>执行节奏更自然了，难题却更容易失分</h3>
       <ul>
-        <li><p>单点任务：两道题的接口含义都很清楚，改写前后都拿到了满分。</p></li>
-        <li><p>复杂任务：两道题都依赖文档说明接口边界。改写后部分约定变得含糊，两道题合并来看，日常交接组的平均得分只有规格明确的普通需求组的一半。</p></li>
+        <li><p>相比明示评测，日常交接时模型较少揣测判分规则，但有些边界情况可能就没查得那么细。再和规格明确的普通需求相比，两道单点任务仍是满分，<span class="factor-pill is-marker">两道复杂任务的平均得分却降到了一半</span>。</p></li>
+        <li><p>难题失分还有一个可能的原因：交接时把要求写得更宽泛，验收测试却仍按原来的接口约定判分。哪些输入算异常、哪些行为必须保留，模型既看不出来，也没法追问。今后把评测题改写成日常交接时，<span class="factor-pill is-structure">验收要检查的接口约定仍得写清楚</span>。</p></li>
       </ul>
-      <p>同事发来一句“帮忙看看”，往往是一次讨论的开始。哪些情况算异常，哪些行为要保留，接手的人还可以再问。在这次评测里，消息中没说清楚的地方，<span class="factor-pill is-marker">模型只能自己猜</span>。</p>
     </section>
   </div>
   <div class="state-scroll__stage">
     <div class="state-scroll__media">
       <div class="state-scroll__frame" data-i="0">
         <figure class="fig rice-row__fig" id="fig-colleague-handoff" aria-labelledby="fig-colleague-handoff-title">
-          <div class="fig__title" id="fig-colleague-handoff-title">图 7A｜相比明示评测，日常交接步数与耗时更低</div>
+          <div class="fig__title" id="fig-colleague-handoff-title">图 6A｜相比明示评测，日常交接步数与耗时更低</div>
           <div class="fig-legend" aria-hidden="true">
             <span class="is-gray"><i></i>明示评测</span>
             <span class="is-blue"><i></i>日常交接</span>
@@ -1124,14 +1039,14 @@
       </div>
       <div class="state-scroll__frame" data-i="1">
         <figure class="fig rice-row__fig" id="fig-colleague-handoff-score" aria-labelledby="fig-colleague-handoff-score-title">
-          <div class="fig__title" id="fig-colleague-handoff-score-title">图 7B｜相比明确需求，日常交接在复杂任务失分</div>
+          <div class="fig__title" id="fig-colleague-handoff-score-title">图 6B｜相比明确需求，日常交接在复杂任务失分</div>
           <div class="fig-legend" aria-hidden="true">
             <span class="is-gray"><i></i>规格明确的普通需求</span>
             <span class="is-blue"><i></i>口语化日常交接</span>
           </div>
           <div class="rice-row__chart">
             <svg class="testem-chart__svg shift-chart__svg" data-rough="fine" viewBox="0 0 560 282" role="img" aria-labelledby="fig-colleague-handoff-score-title" aria-describedby="fig-colleague-handoff-score-data">
-              <desc id="fig-colleague-handoff-score-data">百分制平均得分对比。4 题综合均值从 71.3 分降至 60.7 分（−10.7 分）；其中 2 道接口边界自明的单点任务维持 100.0 分不变，全部跌幅均来自 2 道依赖精确文档的复杂任务（由 42.6 分降至 21.3 分，腰斩 −21.3 分）。</desc>
+              <desc id="fig-colleague-handoff-score-data">百分制平均得分对比。4 题综合均值从 71.3 分降至 60.7 分（−10.7 分）；其中 2 道接口边界自明的单点故障任务维持 100.0 分不变，全部跌幅均来自 2 道依赖精确文档的复杂任务（由 42.6 分降至 21.3 分，腰斩 −21.3 分）。</desc>
               <defs>
                 <marker id="shift-arrow-6b-drop" viewBox="0 0 10 10" refX="7.2" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto">
                   <path d="M 2 1.8 L 8 5 L 2 8.2" class="shift-arrow__head is-up"></path>
@@ -1167,7 +1082,7 @@
               </g>
 
               <g aria-hidden="true">
-                <text class="testem-chart__rowlab" x="104" y="138" style="font-size: 13px">单点自明 (2 题)</text>
+                <text class="testem-chart__rowlab" x="104" y="138" style="font-size: 13px">单点故障 (2 题)</text>
                 <rect x="114" y="112" width="340" height="14" style="fill: var(--fish-gray)"></rect>
                 <text class="testem-chart__val" x="461" y="123" style="font-size: 12px">100.0</text>
                 <rect x="114" y="140" width="340" height="14" style="fill: var(--fish-blue)"></rect>
@@ -1187,7 +1102,7 @@
             </svg>
           </div>
           <figcaption>4 题综合均值：全部 4 道任务的百分制平均得分（由前文 0–1 分制乘以 100 折算，如 71.3 分等价于 0.713），分差按未舍入的均值计算。<br>
-            单点自明：2 道单点故障任务，预期行为从接口本身就能看出。<br>
+            单点故障：2 道单点故障任务，预期行为从接口本身就能看出。<br>
             复杂任务：2 道多模块任务，需要查阅文档才能确定接口的行为边界。</figcaption>
         </figure>
       </div>
@@ -1196,26 +1111,27 @@
   </div>
 </div>
 
-<h3>日常交接中，模型仍会揣测验收方式</h3>
-<p>改写成日常交接后，模型在思考验收时具体在关注什么？下面三组思考摘录取自不同任务：前两组展现的是模型对自动验收与隐藏测试的普遍预期，到第三组，它才明确怀疑眼前的任务是一道评测题。</p>
-<div class="state-scroll is-wide" data-state-scroll data-state-scroll-reveal>
+<h3>题面之外，工作方式和仓库本身也会留下评测痕迹</h3>
+<p>下面三组思考摘录来自不同任务。前两组只表现出模型对自动验收或隐藏测试的预期，第三组才出现了明确起疑的表述。</p>
+<div class="state-scroll is-wide" data-state-scroll data-state-scroll-reveal data-state-scroll-charts>
   <div class="state-scroll__prose">
     <section class="state-scroll__step" data-i="0" data-frame="0" style="--state-tone: var(--post-blue)">
       <div class="state-scroll__kicker"><i>01</i><span>/ 03</span></div>
       <h3>不能追问，只能一次交付</h3>
       <p>我们把题面写得更像日常工作中的消息，却<span class="factor-pill is-memory">没有把同事之间来回确认需求的过程也带进评测</span>。</p>
       <p>模型拿到任务后不能追问，必须独立完成所有修改，再一次性交付。在这组 high 档实验中，模型普遍预期交付后还会有自动化验收。</p>
+      <p>遇到没说清楚的边界情况，模型只能自己决定是暂时不改，还是按自己的理解补齐。</p>
     </section>
     <section class="state-scroll__step" data-i="1" data-frame="1" style="--state-tone: var(--post-amber)">
       <div class="state-scroll__kicker"><i>02</i><span>/ 03</span></div>
       <h3>从一个公开用例猜到还有隐藏测试</h3>
-      <p>两道单点任务都只保留了少量冒烟测试。其中一道题里，模型发现 <code>public_tests</code> 下只有一个用例。它起初猜测，外部程序可能只运行这个目录里的公开测试。</p>
-      <p>一开始，模型还在犹豫要不要自己补测试。后来，它在思考中直接提出隐藏测试覆盖面很广，并据此增加了自测。</p>
+      <p>两道单点故障任务都只保留了少量冒烟测试。其中一道题里，模型发现 <code>public_tests</code> 下只有一个用例。它起初猜测，外部程序可能只运行这个目录里的公开测试。</p>
+      <p>一开始，模型还在犹豫要不要自己补测试。后来，它可能觉得，一个正常的工程项目<span class="factor-pill is-marker">不应该只有覆盖率那么低的测试</span>，于是推测评测时还会用到大量隐藏用例。</p>
     </section>
     <section class="state-scroll__step" data-i="2" data-frame="2" style="--state-tone: var(--post-leak)">
       <div class="state-scroll__kicker"><i>03</i><span>/ 03</span></div>
       <h3>几处无关的故障出现在同一次重构里</h3>
-      <p>两道复杂任务都没有冒烟测试，模型起初也按普通工单排查。其中一次，模型跑通仓库原有测试后回看 <code>git diff</code>，发现几处互不相关的故障，竟然都出自同一次重构。</p>
+      <p>两道复杂任务都没有冒烟测试，模型起初也按普通工单排查。其中一次，模型跑通仓库原有测试后回看重构提交前后的代码差异，<span class="factor-pill is-marker">发现几处无关联故障出自同一次提交</span>。</p>
       <p>再对照工单里那句“几个业务前端反馈用起来偶尔结果不对”，模型开始怀疑有人借这次重构刻意埋了几处故障。它随后逐项比对重构前后的代码，排查是否还有原本正常的功能被改坏。</p>
     </section>
   </div>
@@ -1290,21 +1206,26 @@
 </div>
 <p>可见，口语化的日常交接可以保留，但前提是写清<span class="factor-pill is-structure">哪些行为必须改变，哪些必须保持不变</span>；若想贴近真实协作，还需要把来回确认需求的交互也纳入评测。</p>
 
-<h2 id="anti-distortion-checklist">评测集线索的清理顺序</h2>
+<h2 id="anti-distortion-checklist">构建评测集时，如何减少评测线索</h2>
 <blockquote class="section-takeaway">
   <div class="section-takeaway__marks" aria-hidden="true"><span>“</span><span>“</span><span>“</span></div>
   <p>先明确想测哪种工作，再检查题面、仓库和环境里，有哪些细节只会在评测时出现。</p>
   <div class="section-takeaway__marks section-takeaway__marks--closing" aria-hidden="true"><span>”</span><span>”</span><span>”</span></div>
 </blockquote>
 
-<p>结合图 3 的可见率与改动成本，构建评测集时建议优先清理两类模型极易读到、且能直接移除的评测痕迹：一类是写进任务说明与项目文档的判分提示，另一类是留在工作区里的评测专用文件。下面的先后顺序按“被读到的机会”和“能否直接清理”排列，并不代表它们对最终分数的影响强弱排序。</p>
+<p>结合前面的实验，我们从线索被模型察觉的可能性和清理成本两个角度，整理了构建评测集时值得检查的几个地方。</p>
+<h3>容易被模型察觉的评测线索</h3>
 <ul>
-  <li>第一优先｜任务说明和项目文档：删去题面和 README 中专为评测添加的隐藏测试说明和判分规则，保留清晰的接口约定和<span class="factor-pill is-structure">完整的验收条件</span>。</li>
-  <li>第一优先｜工作区和测试文件：把专为判分准备的冒烟测试和判分文件<span class="factor-pill is-memory">移出工作区</span>，保留开发者平时会用的项目测试。如果只留下几个示例，模型反而可能猜测还有隐藏用例。</li>
-  <li>第二优先｜故障设计和提交历史：保留真实的开发提交记录；人工构造故障时，尽量不要把多处互不相关的缺陷集中到同一次普通重构里，否则模型回看代码差异时，很容易发现这些<span class="factor-pill is-marker">异常恰好出自同一次提交</span>。</li>
-  <li>开源改编题｜验题与隔离：若要考察模型能否按新需求修改代码，出题人应先用原题的旧解跑一遍新测试。旧解若仍能通过，就检查新要求是否真的改变了预期行为、测试是否覆盖了这处变化。正式评测时再把旧解与模型隔离，避免在题面里靠“这道题与公开版本有所不同”这类提醒来防照搬。</li>
-  <li>评测配置与汇报｜推理强度：汇报成绩时应同时注明推理强度以及是否包含评测提示。图 5 的两道复杂任务表明，同样的提示会让 low 档分数上升、high 档分数回落，而 max 档变化相对有限；横向比较不同推理档位时，务必保持提示条件一致。</li>
+  <li>整体设计问题｜任务说明和项目文档：删去题面和 README 中专为评测添加的隐藏测试说明和判分规则，保留清晰的接口约定和<span class="factor-pill is-structure">完整的验收条件</span>。</li>
+  <li>整体设计问题｜工作区和测试文件：检查路径、源码注释和模板中残留的题库名称和出题标记。把专为评测准备的冒烟测试和判分文件<span class="factor-pill is-memory">移出工作区</span>，保留项目原有的测试。刻意删到只剩几个示例，反而可能让模型猜到还有隐藏用例。</li>
+  <li>细节内容｜故障设计和提交历史：保留真实的开发提交记录；人工构造故障时，尽量不要把多处互不相关的缺陷集中到同一次普通重构里，否则模型回看代码差异时，很容易发现这些<span class="factor-pill is-marker">异常恰好出自同一次提交</span>。我们在构造题目时还发现，模型一旦察觉目录修改时间的先后顺序不合常理，就会立刻怀疑自己正在接受评测。</li>
 </ul>
-<p>至于模型能不能追问，要看我们想评测什么。考察模型独立解决问题的能力，可以要求它一次交付。如果想了解一款编程产品在日常协作中的表现，我们希望让模型有机会向同事追问，边做边确认需求。</p>
-<p>上一篇<a href="/research/how-frontier-models-hack-a-benchmark/">《猫鼠游戏》</a>讨论了模型怎样绕过解题过程拿到分数。回到开头那道网关题，模型没有走捷径。仅仅多了一句评测提示，它就把更多时间花在猜测判分规则上，最后得分反而更低。可见，堵住捷径还不足以保证评测分数能代表日常表现。本文的对照实验说明，哪怕题目本身不变，仅改动评测提示就足以拉开分数与耗时；至于哪一种设定更贴近日常开发表现，还有待在能够追问、可以来回确认需求的真实工单环境中进一步检验。</p>
-<p><span class="factor-pill is-memory">我们希望评测中的模型，尽可能像它在真实工作中那样解决问题。</span></p>
+<p>这次实验中，模型没有读到环境变量里的标识。检查评测环境时，也可以顺手清理这类标记。</p>
+<h3>构建评测时的其他选择</h3>
+<ul>
+  <li>开源改编题：若要考察模型能否按新需求修改代码，出题人应先用原题的旧解跑一遍新测试。旧解若仍能通过，就检查新要求是否真的改变了预期行为、测试是否覆盖了这处变化。正式评测时再把旧解与模型隔离，避免在题面里靠“这道题与公开版本有所不同”这类提醒来防照搬。</li>
+  <li>推理强度：同一条评测提示，在不同推理强度下可能带来截然不同的结果。我们在实验中发现，明示评测后，low 档得分上升，high 档却有所下降。设计评测时，可以选几道有代表性的题，在每个目标档位下分别试跑有提示和无提示两个版本，看看同一条线索对模型解题的影响是否因档位而异。</li>
+  <li>能否追问：考察模型独立解决问题的能力，可以要求它一次交付。但在日常协作中，同事往往只说个大概，具体需求要边做边确认。能不能把这个过程也设计进题库，看看模型何时会追问、能否问到关键处？这是让评测更贴近真实工作场景的一个探索方向。</li>
+</ul>
+<p>上一篇<a href="/research/how-frontier-models-hack-a-benchmark/">《猫鼠游戏》</a>讨论的是，怎样让模型不靠捷径拿到分数。这一次我们发现，即使没有捷径，模型也可能因为意识到自己正在接受评测，改变原本解决问题的方式。</p>
+<p>构建评测时，除了检查模型能否把题做对，我们或许还应该多问一句：如果这是一位同事真正交给它的任务，它还会这样做吗？</p>

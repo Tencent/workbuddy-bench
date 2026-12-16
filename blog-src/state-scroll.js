@@ -15,6 +15,14 @@
 
     var mq = window.matchMedia ? window.matchMedia('(max-width: 959px)') : { matches: false };
     var active = -1;
+    var inlineFrames = false;
+    // A tall sticky panel leaves too little room to read the accompanying text.
+    // For one-to-one layouts we can interleave the same frames without cloning them.
+    var paired = steps.length === frames.length && steps.every(function (_, i) { return frameOf(i) === i; });
+    if (paired) steps.forEach(function (step, i) {
+      step.style.setProperty('--reading-order', 2 * i);
+      frames[i].style.setProperty('--reading-order', 2 * i + 1);
+    });
 
     function frameOf(i) {
       var v = steps[i].getAttribute('data-frame');
@@ -36,6 +44,10 @@
 
     function layoutStage() {
       if (!stage) return;
+      inlineFrames = paired && mq.matches && frames.some(function (frame) {
+        return frame.offsetHeight + 40 > vh() * 0.55;
+      });
+      root.classList.toggle('is-inline', inlineFrames);
       if (mq.matches) {
         stage.style.removeProperty('--state-stage-top');
         return;
@@ -64,18 +76,17 @@
       root.classList.toggle('is-reveal-engaged', bounds.top < height * 0.95 && bounds.bottom > height * 0.1);
     }
 
-    /* 桌面：步骤顶边越过视口 45% 线即成为当前步骤。
-       窄屏：舞台吸在顶部，当前步骤取舞台下方第一个完整可见的步骤。 */
+    /* On mobile, switch as the next heading enters the reading area below the chart. */
     function update() {
       updateReveal();
+      if (inlineFrames) return;
       var idx = 0;
       if (mq.matches && stage) {
         var bottom = stage.getBoundingClientRect().bottom;
-        var hidden = -1;
+        var threshold = bottom + Math.min(96, (vh() - bottom) * 0.3);
         steps.forEach(function (s, i) {
-          if (s.getBoundingClientRect().top <= bottom) hidden = i;
+          if (s.getBoundingClientRect().top <= threshold) idx = i;
         });
-        idx = chartSteps ? Math.max(0, hidden) : Math.min(hidden + 1, steps.length - 1);
       } else {
         var ref = vh() * 0.45;
         steps.forEach(function (s, i) {
@@ -86,11 +97,12 @@
     }
 
     function jump(i, behavior) {
+      if (inlineFrames) return;
       var rect = steps[i].getBoundingClientRect();
       var offset;
       if (mq.matches && stage) {
         var bar = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--topbar-h')) || 60;
-        offset = bar + stage.offsetHeight + (chartSteps ? -2 : 8);
+        offset = bar + stage.offsetHeight + 8;
       } else {
         offset = vh() * 0.45 - 2;
       }
@@ -107,6 +119,7 @@
         if (idx < 0) return;
         var step = steps.findIndex(function (_, i) { return frameOf(i) === idx; });
         if (step < 0) return;
+        if (inlineFrames) { target.scrollIntoView({ block: 'center', behavior: 'instant' }); return; }
         jump(step, 'instant');
         update();
       }
@@ -131,7 +144,9 @@
     window.addEventListener('scroll', onMove, { passive: true });
     window.addEventListener('resize', function () { layoutStage(); layoutReveal(); onMove(); });
     if (stage && window.ResizeObserver) {
-      new ResizeObserver(function () { layoutStage(); updateReveal(); }).observe(stage);
+      var observer = new ResizeObserver(function () { layoutStage(); onMove(); });
+      observer.observe(stage);
+      if (paired) frames.forEach(function (frame) { observer.observe(frame); });
     }
     window.addEventListener('load', function () { layoutStage(); onMove(); }, { once: true });
     layoutReveal();

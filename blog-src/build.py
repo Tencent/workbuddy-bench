@@ -287,12 +287,13 @@ def post_json_ld(meta: dict, lang: str, canonical: str, og_img_url: str) -> str:
     return json_ld(doc)
 
 
-def render_post(meta: dict, lang: str, body: str, langs: list[str], minutes: int) -> str:
+def render_post(meta: dict, lang: str, body: str, langs: list[str]) -> str:
     t = L10N[lang]
     m = meta[lang]
     slug = meta["slug"]
     title = m["title"]
     summary = m.get("summary", "")
+    minutes = m.get("minutes") or reading_minutes(body, lang)
     people, team = byline(meta, lang)
     authors = f"{people} · {team}" if people else team
     head_by = f'<strong>{esc(people)}</strong><span class="post-byline__team">{esc(team)}</span>' if people else f"<strong>{esc(team)}</strong>"
@@ -468,7 +469,7 @@ def render_index(lang: str, posts: list[dict]) -> str:
         flags = []
         if show != lang and t["zh_only"]:
             flags.append(t["zh_only"])
-        return {"m": m, "mm": m[show], "href": post_url(m["slug"], show), "minutes": p["minutes"],
+        return {"m": m, "mm": m[show], "href": post_url(m["slug"], show), "minutes": p["minutes"][show],
                 "flags": "".join(f'<span class="bl-flag">{esc(f)}</span>' for f in flags),
                 "authors": " · ".join(x for x in byline(m, lang) if x),
                 "people": byline(m, lang)[0], "team": byline(m, lang)[1]}
@@ -869,7 +870,7 @@ def check_site(posts: list[dict], listed: list[dict]) -> list[str]:
         "authors": ["Tester"],
         "zh": {"title": "Unlisted </script> Probe", "summary": "Summary & <tag>"},
     }
-    unlisted_html = render_post(unlisted_meta, "zh", "<p>Body</p>", ["zh"], 1)
+    unlisted_html = render_post(unlisted_meta, "zh", "<p>Body</p>", ["zh"])
     if '<meta name="robots" content="noindex">' not in unlisted_html:
         errors.append("render_post: unlisted post missing noindex meta")
     if "</script><!--" in unlisted_html or "Unlisted </script>" in unlisted_html.split("</head>")[0].split("application/ld+json")[1]:
@@ -902,7 +903,7 @@ def check_site(posts: list[dict], listed: list[dict]) -> list[str]:
         meta, slug = p["meta"], p["meta"]["slug"]
         for lang, body in p["bodies"].items():
             out = SITE / ("research" if lang == "zh" else "en-US/research") / slug / "index.html"
-            expected_files.append((out, render_post(meta, lang, body, p["langs"], p["minutes"])))
+            expected_files.append((out, render_post(meta, lang, body, p["langs"])))
         expected_files.append((SITE / "cn/research" / slug / "index.html", render_alias(post_url(slug, "zh"), meta["zh"]["title"])))
         for old, lang in (("blog", "zh"), ("cn/blog", "zh"), ("en-US/blog", "en")):
             lg = lang if lang in p["bodies"] else "zh"
@@ -1047,11 +1048,8 @@ def main() -> int:
             for msg in w:
                 print(f"  warn: {msg}")
             bodies[lang] = ensure_h2_ids(body)
-        # Share one reading time across translations, article pages and index cards.
-        minutes = max((meta[lg].get("minutes") or reading_minutes(b, lg)
-                       for lg, b in bodies.items()), default=1)
         posts.append({"dir": d, "meta": meta, "bodies": bodies, "langs": sorted(bodies),
-                      "minutes": minutes})
+                      "minutes": {lg: meta.get(lg, {}).get("minutes") or reading_minutes(b, lg) for lg, b in bodies.items()}})
 
     listed = [p for p in posts if p["meta"].get("listed", True) and not p["dir"].name.startswith("_")]
     listed.sort(key=lambda p: p["meta"]["date"], reverse=True)
@@ -1078,7 +1076,7 @@ def main() -> int:
         print(f"{slug}:")
         for lang, body in p["bodies"].items():
             out = SITE / ("research" if lang == "zh" else "en-US/research") / slug / "index.html"
-            write(out, render_post(meta, lang, body, p["langs"], p["minutes"]))
+            write(out, render_post(meta, lang, body, p["langs"]))
         write(SITE / "cn/research" / slug / "index.html", render_alias(post_url(slug, "zh"), meta["zh"]["title"]))
         for old, lang in (("blog", "zh"), ("cn/blog", "zh"), ("en-US/blog", "en")):
             if lang not in p["bodies"]:
