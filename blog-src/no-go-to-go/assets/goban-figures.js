@@ -18,6 +18,8 @@
 
   var NS = 'http://www.w3.org/2000/svg';
   var COLS = ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H', 'J'];
+  var IS_EN = (document.documentElement.lang || '').toLowerCase().indexOf('en') === 0;
+  function T(zh, en) { return IS_EN ? en : zh; }
 
   function toneVar(tone) {
     var map = {
@@ -312,12 +314,12 @@
         var col = toneVar(z.tone);
         zbar.appendChild(el('span', { class: 'gfig-ruler-zone', style: { color: col } }, [
           el('i', { style: { background: col } }),
-          z.label + '（' + z.from + '–' + z.to + '）',
+          z.label + (IS_EN ? ' (' : '（') + z.from + '–' + z.to + (IS_EN ? ')' : '）'),
         ]));
       });
       topBar.appendChild(zbar);
     }
-    topBar.appendChild(el('span', { class: 'gfig-hint', text: '↓ 点损越低越强（目/手）' }));
+    topBar.appendChild(el('span', { class: 'gfig-hint', text: T('↓ 点损越低越强（目/手）', '↓ Lower point loss is stronger (pts/move)') }));
     root.appendChild(topBar);
 
     var wrap = el('div', { class: 'gfig-ruler' });
@@ -398,12 +400,12 @@
     // Axis row
     var ticksEl = el('div', { class: 'gfig-ruler-ticks' });
     for (var t = 0; t <= Math.floor(maxVal); t++) {
-      ticksEl.appendChild(el('span', { style: { left: pct(t) + '%' }, text: t + ' 目' }));
+      ticksEl.appendChild(el('span', { style: { left: pct(t) + '%' }, text: IS_EN ? (t + ' pts') : (t + ' 目') }));
     }
     var axis = el('div', { class: 'gfig-ruler-axis', 'aria-hidden': 'true' }, [
       el('div', { class: 'gfig-ruler-label' }),
       ticksEl,
-      el('div', { class: 'gfig-ruler-val gfig-ruler-axmeta', text: '均值 [95% CI]' }),
+      el('div', { class: 'gfig-ruler-val gfig-ruler-axmeta', text: T('均值 [95% CI]', 'Mean [95% CI]') }),
     ]);
     wrap.appendChild(axis);
 
@@ -416,7 +418,7 @@
   function renderDivergence(spec) {
     var root = el('div', { class: 'gfig' });
     var focus = null;
-    var detailBox = el('div', { class: 'gfig-detail', text: '悬停或点击图中任意数据点查看完整对局详情与费用估算。' });
+    var detailBox = el('div', { class: 'gfig-detail', text: T('悬停或点击图中任意数据点查看完整对局详情与费用估算。', 'Hover or click any point to inspect full game stats and cost estimate.') });
     var pills = {};
     var groups = {};
     var paths = {};
@@ -533,7 +535,9 @@
       s.points.forEach(function (p, pi) {
         var cx = sx(p.x), cy = sy(p.y);
         var showDetail = function () {
-          detailBox.textContent = s.label + ' · ' + p.label + '（' + p.x.toLocaleString() + ' tok/手，点损 ' + p.y.toFixed(2) + '）：' + (p.detail || '');
+          detailBox.textContent = IS_EN
+            ? (s.label + ' · ' + p.label + ' (' + p.x.toLocaleString() + ' tok/move, loss ' + p.y.toFixed(2) + ' pts): ' + (p.detail || ''))
+            : (s.label + ' · ' + p.label + '（' + p.x.toLocaleString() + ' tok/手，点损 ' + p.y.toFixed(2) + '）：' + (p.detail || ''));
         };
         var c = svgEl('circle', {
           cx: cx, cy: cy, r: 4.5, fill: col, stroke: 'var(--gf-bg)', 'stroke-width': 1.8, style: { cursor: 'pointer' },
@@ -798,18 +802,18 @@
         asciiLines.push(String(9 - ar) + ' ' + rowChars.join(' '));
       }
       var prev = el('div', { class: 'gfig-preview' }, [
-        el('div', { class: 'gfig-preview-head', text: '同一盘面的三种等价表达：404px 纯图 vs. ASCII 文本棋盘 vs. 着法历史' }),
+        el('div', { class: 'gfig-preview-head', text: T('同一盘面的三种等价表达：404px 纯图 vs. ASCII 文本棋盘 vs. 着法历史', 'Three equivalent representations of one position: 404px image vs. ASCII board vs. move history') }),
         el('div', { class: 'gfig-preview-grid' }, [
           el('div', { class: 'gfig-preview-col' }, [
-            el('span', { class: 'gfig-preview-tag', text: '1. 404px 纯图' }),
+            el('span', { class: 'gfig-preview-tag', text: T('1. 404px 纯图', '1. 404px Image') }),
             el('div', { class: 'gfig-board-box' }, renderBoardSvg(spec.preview.positionMoves, spec.preview.positionMoves.length, 134)),
           ]),
           el('div', { class: 'gfig-preview-col' }, [
-            el('span', { class: 'gfig-preview-tag', text: '2. ASCII 文本（X=黑 O=白）' }),
+            el('span', { class: 'gfig-preview-tag', text: T('2. ASCII 文本（X=黑 O=白）', '2. ASCII Board (X=Black O=White)') }),
             el('pre', { class: 'gfig-pre-ascii', text: asciiLines.join('\n') }),
           ]),
           el('div', { class: 'gfig-preview-col' }, [
-            el('span', { class: 'gfig-preview-tag', text: '3. 完整着法历史' }),
+            el('span', { class: 'gfig-preview-tag', text: T('3. 完整着法历史', '3. Full Move History') }),
             el('pre', { class: 'gfig-pre-code', style: { whiteSpace: 'pre-wrap' }, text: spec.preview.historySnippet }),
           ]),
         ]),
@@ -831,15 +835,19 @@
     var calloutBtns = [];
 
     function stopPlay() {
-      if (timer) { clearInterval(timer); timer = null; playBtn.textContent = '▶ 播放'; }
+      if (timer) { clearInterval(timer); timer = null; playBtn.textContent = T('▶ 播放', '▶ Play'); }
     }
 
     function draw() {
       boardBox.innerHTML = '';
       boardBox.appendChild(renderBoardSvg(game.moves, ply, 280));
       var curMv = ply > 0 ? game.moves[ply - 1] : null;
-      var lossStr = curMv && curMv[2] != null ? ' · 点损 ' + curMv[2].toFixed(2) + ' 目' : '';
-      plyInfo.textContent = '第 ' + ply + '/' + game.moves.length + ' 手' + (curMv ? ' (' + curMv[0] + ' ' + curMv[1] + lossStr + ')' : '');
+      var lossStr = curMv && curMv[2] != null
+        ? (IS_EN ? (' · loss ' + curMv[2].toFixed(2) + ' pts') : (' · 点损 ' + curMv[2].toFixed(2) + ' 目'))
+        : '';
+      plyInfo.textContent = IS_EN
+        ? ('Move ' + ply + '/' + game.moves.length + (curMv ? ' (' + curMv[0] + ' ' + curMv[1] + lossStr + ')' : ''))
+        : ('第 ' + ply + '/' + game.moves.length + ' 手' + (curMv ? ' (' + curMv[0] + ' ' + curMv[1] + lossStr + ')' : ''));
 
       // Mini point-loss bar chart (click any bar to jump!)
       var W = 400, H = 108, p = { l: 28, r: 8, t: 10, b: 18 };
@@ -847,7 +855,7 @@
       game.moves.forEach(function (m) { if (m[0] === game.modelColour && m[2] != null && m[2] > maxL) maxL = m[2]; });
       var svg = svgEl('svg', { viewBox: '0 0 ' + W + ' ' + H, class: 'gfig-svg' });
       svg.appendChild(svgEl('line', { x1: p.l, x2: W - p.r, y1: H - p.b, y2: H - p.b, class: 'gfig-grid' }));
-      svg.appendChild(svgEl('text', { x: p.l - 4, y: p.t + 4, 'text-anchor': 'end', class: 'gfig-tick', text: Math.round(maxL) + '目' }));
+      svg.appendChild(svgEl('text', { x: p.l - 4, y: p.t + 4, 'text-anchor': 'end', class: 'gfig-tick', text: Math.round(maxL) + (IS_EN ? 'p' : '目') }));
       svg.appendChild(svgEl('text', { x: p.l - 4, y: H - p.b, 'text-anchor': 'end', class: 'gfig-tick', text: '0' }));
       var bw = (W - p.l - p.r) / Math.max(1, game.moves.length);
       game.moves.forEach(function (m, idx) {
@@ -874,11 +882,11 @@
     }
 
     var playBtn = el('button', {
-      type: 'button', class: 'gfig-btn', text: '▶ 播放',
+      type: 'button', class: 'gfig-btn', text: T('▶ 播放', '▶ Play'),
       onClick: function () {
         if (timer) { stopPlay(); return; }
         if (ply >= game.moves.length) ply = 0;
-        playBtn.textContent = '⏸ 暂停';
+        playBtn.textContent = T('⏸ 暂停', '⏸ Pause');
         timer = setInterval(function () {
           if (ply < game.moves.length) { ply++; draw(); }
           else stopPlay();
@@ -901,13 +909,13 @@
       el('div', { style: { fontWeight: '650', color: 'var(--gf-ink)', fontSize: '14px', marginBottom: '4px' }, text: game.title }),
       game.subtitle ? el('div', { style: { fontSize: '12.5px', color: 'var(--gf-muted)', marginBottom: '8px' }, text: game.subtitle }) : null,
       el('div', { class: 'gfig-meta-line' }, [
-        el('span', {}, ['黑：', detectProvider(game.blackName) ? makeIconEl(detectProvider(game.blackName), 'sm') : null, ' ', el('strong', { text: game.blackName })]),
-        el('span', {}, ['白：', detectProvider(game.whiteName) ? makeIconEl(detectProvider(game.whiteName), 'sm') : null, ' ', el('strong', { text: game.whiteName })]),
-        el('span', { html: '结果：<strong>' + game.result + '</strong>' }),
-        el('span', { html: '平均点损：<strong>' + game.meanLoss.toFixed(2) + ' 目</strong>' }),
+        el('span', {}, [T('黑：', 'Black: '), detectProvider(game.blackName) ? makeIconEl(detectProvider(game.blackName), 'sm') : null, ' ', el('strong', { text: game.blackName })]),
+        el('span', {}, [T('白：', 'White: '), detectProvider(game.whiteName) ? makeIconEl(detectProvider(game.whiteName), 'sm') : null, ' ', el('strong', { text: game.whiteName })]),
+        el('span', { html: T('结果：', 'Result: ') + '<strong>' + game.result + '</strong>' }),
+        el('span', { html: T('平均点损：', 'Mean loss: ') + '<strong>' + game.meanLoss.toFixed(2) + (IS_EN ? ' pts' : ' 目') + '</strong>' }),
       ]),
       el('div', { style: { display: 'flex', alignItems: 'center', marginBottom: '4px' } }, [
-        el('span', { style: { fontSize: '11.5px', color: 'var(--gf-muted)' }, text: '逐手点损（点击柱条跳转）：' }),
+        el('span', { style: { fontSize: '11.5px', color: 'var(--gf-muted)' }, text: T('逐手点损（点击柱条跳转）：', 'Per-move loss (click bar to jump):') }),
         plyInfo,
       ]),
       barWrap,
@@ -1014,7 +1022,7 @@
           if (ico) svg.appendChild(ico);
         }
         svg.appendChild(svgEl('text', { x: pad.l - 8, y: y + 3, 'text-anchor': 'end', fill: 'var(--gf-ink)', 'font-size': 11.5, 'font-family': 'monospace', 'font-weight': 600, text: en.name }));
-        svg.appendChild(svgEl('text', { x: pad.l - 8, y: y + 16, 'text-anchor': 'end', fill: 'var(--gf-muted)', 'font-size': 10, text: en.model + (en.crash ? ' · 崩溃 ' + en.crash + '%' : '') }));
+        svg.appendChild(svgEl('text', { x: pad.l - 8, y: y + 16, 'text-anchor': 'end', fill: 'var(--gf-muted)', 'font-size': 10, text: en.model + (en.crash ? (IS_EN ? ' · crash ' : ' · 崩溃 ') + en.crash + '%' : '') }));
         svg.appendChild(svgEl('rect', { x: pad.l, y: y - 6, width: Math.max(4, sx(en.elo) - pad.l), height: 14, rx: 4, fill: col, opacity: 0.88 }));
         svg.appendChild(svgEl('text', { x: sx(en.elo) + 6, y: y + 5, fill: 'var(--gf-ink)', 'font-size': 11.5, 'font-family': 'monospace', 'font-weight': 700, text: String(en.elo) }));
       });
@@ -1022,7 +1030,7 @@
 
       // Right: 5x5 round-robin matrix
       var tbl = el('table', { class: 'gfig-matrix' });
-      var thead = el('thead'), hr = el('tr', {}, el('th', { text: '对阵' }));
+      var thead = el('thead'), hr = el('tr', {}, el('th', { text: T('对阵', 'Match') }));
       spec.matrixLabels.forEach(function (lb) { hr.appendChild(el('th', { text: lb.split(' ')[0] })); });
       thead.appendChild(hr);
       tbl.appendChild(thead);
@@ -1041,7 +1049,7 @@
       });
       tbl.appendChild(tbody);
       grid.appendChild(el('div', {}, [
-        el('div', { style: { fontSize: '12px', fontWeight: '600', color: 'var(--gf-ink)', marginBottom: '8px' }, text: '五台引擎循环赛（40 局全 4–0 零平局）' }),
+        el('div', { style: { fontSize: '12px', fontWeight: '600', color: 'var(--gf-ink)', marginBottom: '8px' }, text: T('五台引擎循环赛（40 局全 4–0 零平局）', '5-Engine Round-Robin (40 games, all 4–0 sweeps)') }),
         tbl,
       ]));
       body.appendChild(grid);
@@ -1049,7 +1057,7 @@
 
     if (spec.featuredGame) {
       var tabs = el('div', { class: 'gfig-tabs' });
-      var b1 = el('button', { type: 'button', class: 'gfig-tab is-active', text: 'Elo 阶梯与循环赛矩阵' });
+      var b1 = el('button', { type: 'button', class: 'gfig-tab is-active', text: T('Elo 阶梯与循环赛矩阵', 'Elo Ladder & Round-Robin Matrix') });
       var b2 = el('button', { type: 'button', class: 'gfig-tab', text: spec.featuredGame.tab });
       b1.addEventListener('click', function () { mode = 'elo'; b1.classList.add('is-active'); b2.classList.remove('is-active'); renderMain(); });
       b2.addEventListener('click', function () { mode = 'game'; b2.classList.add('is-active'); b1.classList.remove('is-active'); renderMain(); });
@@ -1066,7 +1074,8 @@
   function renderBump(spec) {
     var root = el('div', { class: 'gfig' });
     var focus = null;
-    var detailBox = el('div', { class: 'gfig-detail', text: '悬停或点击上方模型标签可高亮单条名次轨迹。' });
+    var bumpHint = T('悬停或点击上方模型标签可高亮单条名次轨迹。', 'Hover or click a model pill above to highlight its rank trajectory.');
+    var detailBox = el('div', { class: 'gfig-detail', text: bumpHint });
     var pills = {}, groups = {};
 
     function updateFocus() {
@@ -1079,7 +1088,7 @@
         if (s.id === focus) focused = s;
         groups[s.id].style.opacity = (focus !== null && focus !== s.id) ? '0.16' : '1';
       });
-      detailBox.textContent = focused ? (focused.label + '：' + focused.summary) : '悬停或点击上方模型标签可高亮单条名次轨迹。';
+      detailBox.textContent = focused ? (focused.label + (IS_EN ? ': ' : '：') + focused.summary) : bumpHint;
     }
 
     var leg = el('div', { class: 'gfig-legend' });
@@ -1237,18 +1246,28 @@
     }
     function ptName(r, c) { return PCOLS[c] + String(N - r); }
 
-    // 4 self-contained interactive micro-lessons
+    // 5 self-contained interactive micro-lessons
     var lessons = [
       {
-        tab: '① 落子与“气”',
-        title: '棋子下在交叉点上，相邻空点叫“气”',
-        desc: '黑先白后，棋子落在纵横线的交叉点上。一颗棋子上下左右紧邻的空交叉点就是它的“气”（Liberties）；相连的同色棋子组成一块棋，共享所有的气。',
+        tab: T('① 落子与“气”', '1. Stones & Liberties'),
+        title: T('棋子下在交叉点上，相邻空点叫“气”', 'Stones sit on intersections; adjacent empty points are liberties'),
+        desc: T(
+          '黑先白后，棋子落在纵横线的交叉点上。一颗棋子上下左右紧邻的空交叉点就是它的“气”（Liberties）；相连的同色棋子组成一块棋，共享所有的气。',
+          'Black plays first, placing stones on grid intersections. The empty orthogonally adjacent intersections around a stone are its liberties; orthogonally connected stones of the same color form a group and share liberties.'
+        ),
         init: function () {
           var b = emptyBoard();
           b[3][3] = 'B'; // D4 center (4 libs)
           b[0][3] = 'W'; // D7 edge (3 libs)
           b[6][0] = 'B'; // A1 corner (2 libs)
-          return { board: b, selected: [3, 3], msg: '点任意棋子或空点试试：中央 D4 有 4 气，边上 D7 有 3 气，角上 A1 只有 2 气。', tone: '' };
+          return {
+            board: b, selected: [3, 3],
+            msg: T(
+              '点任意棋子或空点试试：中央 D4 有 4 气，边上 D7 有 3 气，角上 A1 只有 2 气。',
+              'Click any stone or empty point: center D4 has 4 liberties, edge D7 has 3, and corner A1 has only 2.'
+            ),
+            tone: '',
+          };
         },
         onClick: function (st, r, c) {
           if (!st.board[r][c]) {
@@ -1256,26 +1275,41 @@
           }
           st.selected = [r, c];
           var gi = groupInfo(st.board, r, c);
-          var who = st.board[r][c] === 'B' ? '黑棋' : '白棋';
-          st.msg = '已选中 ' + ptName(r, c) + '（' + who + '，共 ' + gi.group.length + ' 子）：青色圆环标出了它的 ' + gi.libs.length + ' 口气。';
+          var who = st.board[r][c] === 'B' ? T('黑棋', 'Black') : T('白棋', 'White');
+          st.msg = IS_EN
+            ? ('Selected ' + ptName(r, c) + ' (' + who + ', ' + gi.group.length + ' stone' + (gi.group.length > 1 ? 's' : '') + '): teal rings mark its ' + gi.libs.length + ' libert' + (gi.libs.length === 1 ? 'y' : 'ies') + '.')
+            : ('已选中 ' + ptName(r, c) + '（' + who + '，共 ' + gi.group.length + ' 子）：青色圆环标出了它的 ' + gi.libs.length + ' 口气。');
           st.tone = 'ok';
         },
-        glossary: [
+        glossary: IS_EN ? [
+          ['Intersection', 'A 9×9 board has 81 playable intersections (the board size used throughout this study).'],
+          ['Liberty', 'An orthogonally adjacent empty point next to a stone; more liberties mean a safer group.'],
+        ] : [
           ['交叉点', '9×9 棋盘共有 81 个可落子交叉点（本文实验尺寸）。'],
           ['气（Liberty）', '紧邻棋子上下左右的空点；气越多，棋块越安全。'],
         ],
       },
       {
-        tab: '② 提子与禁自杀',
-        title: '封死最后一口气即可提子；自投罗网算非法',
-        desc: '当对方一块棋只剩最后一口气（叫“打吃”），你落子把这口气堵上，对方气尽就会被立刻从棋盘上提走。反过来，如果落子后自己 0 气且没能提掉对方，就是“禁自杀”非法落子。',
+        tab: T('② 提子与禁自杀', '2. Capture & Suicide'),
+        title: T('封死最后一口气即可提子；自投罗网算非法', 'Fill the last liberty to capture; self-capture is illegal'),
+        desc: T(
+          '当对方一块棋只剩最后一口气（叫“打吃”），你落子把这口气堵上，对方气尽就会被立刻从棋盘上提走。反过来，如果落子后自己 0 气且没能提掉对方，就是“禁自杀”非法落子。',
+          'When an opponent group is down to its last liberty (atari), playing there removes the group from the board. Conversely, playing a stone with zero liberties that captures nothing is an illegal suicide move.'
+        ),
         init: function () {
           var b = emptyBoard();
           b[3][3] = 'W'; // D4
           b[2][3] = 'B'; // D5
           b[3][2] = 'B'; // C4
           b[3][4] = 'B'; // E4
-          return { board: b, targets: [[4, 3]], solved: false, msg: '轮到黑棋：点一下高亮的 D3，堵死白子最后一口气，亲手提掉它！', tone: '' };
+          return {
+            board: b, targets: [[4, 3]], solved: false,
+            msg: T(
+              '轮到黑棋：点一下高亮的 D3，堵死白子最后一口气，亲手提掉它！',
+              'Black to play: click the highlighted D3 to fill White\'s last liberty and capture the stone.'
+            ),
+            tone: '',
+          };
         },
         onClick: function (st, r, c) {
           if (st.solved) return;
@@ -1297,22 +1331,33 @@
             st.targets = [];
             st.solved = true;
             st.last = [r, c];
-            st.msg = '✓ 提子成功！黑棋落 ' + ptName(r, c) + ' 后白子气尽被提走。模型在纯文本里经常算错气数而白送棋子。';
+            st.msg = IS_EN
+              ? ('✓ Captured! Playing ' + ptName(r, c) + ' removes the White stone. Text-only LLMs often miscount liberties and drop entire groups.')
+              : ('✓ 提子成功！黑棋落 ' + ptName(r, c) + ' 后白子气尽被提走。模型在纯文本里经常算错气数而白送棋子。');
             st.tone = 'ok';
           } else {
-            st.msg = '这一步还没堵住白子的最后一口气，试试点青色提示圈所在的 D3！';
+            st.msg = T(
+              '这一步还没堵住白子的最后一口气，试试点青色提示圈所在的 D3！',
+              'That move does not fill White\'s last liberty. Try the teal target at D3.'
+            );
             st.tone = 'err';
           }
         },
-        glossary: [
+        glossary: IS_EN ? [
+          ['Capture', 'Filling the opponent group\'s final liberty removes the entire group from the board.'],
+          ['No Suicide', 'A move leaving your own group with 0 liberties without capturing is rejected as illegal.'],
+        ] : [
           ['提子（Capture）', '把对方棋块的最后一气堵死，整块提走计入战果。'],
           ['禁自杀', '落子后自己 0 气且未提掉对方，裁判直接判非法着法。'],
         ],
       },
       {
-        tab: '③ 眼与活棋',
-        title: '做出两只“真眼”，就永远杀不死',
-        desc: '被己方棋子完全围住的单个空点叫“眼”。只要一块棋拥有两只互不相连的真眼，对手无论往哪只眼里填子都是 0 气自杀，永远无法一口气堵死两口气，这就是“活棋”。',
+        tab: T('③ 眼与活棋', '3. Two Eyes & Life'),
+        title: T('做出两只“真眼”，就永远杀不死', 'Two separate eyes make a group unconditionally alive'),
+        desc: T(
+          '被己方棋子完全围住的单个空点叫“眼”。只要一块棋拥有两只互不相连的真眼，对手无论往哪只眼里填子都是 0 气自杀，永远无法一口气堵死两口气，这就是“活棋”。',
+          'A single empty point completely surrounded by your stones is an eye. If a group has two separate eyes, the opponent cannot play into either without committing suicide, so the group can never be captured.'
+        ),
         init: function () {
           var b = emptyBoard();
           // Black living corner group with two eyes at A7 (0,0) and C7 (0,2)
@@ -1321,28 +1366,46 @@
           // White surrounding outside
           b[0][4] = 'W'; b[1][4] = 'W';
           b[2][0] = 'W'; b[2][1] = 'W'; b[2][2] = 'W'; b[2][3] = 'W'; b[2][4] = 'W';
-          return { board: b, targets: [[0, 0], [0, 2]], msg: '现在你是白棋：试着往黑棋的两个眼位（A7 或 C7）里落子，看看会发生什么。', tone: '' };
+          return {
+            board: b, targets: [[0, 0], [0, 2]],
+            msg: T(
+              '现在你是白棋：试着往黑棋的两个眼位（A7 或 C7）里落子，看看会发生什么。',
+              'You are White: try playing into either of Black\'s two eyes (A7 or C7) to see what happens.'
+            ),
+            tone: '',
+          };
         },
         onClick: function (st, r, c) {
           if (st.board[r][c]) return;
           if ((r === 0 && c === 0) || (r === 0 && c === 2)) {
             var other = (r === 0 && c === 0) ? 'C7' : 'A7';
-            st.msg = '✗ 禁自杀被裁判拦下！白子填进 ' + ptName(r, c) + ' 后自己 0 气，但黑棋在 ' + other + ' 还有一口气，提不掉黑棋。这就是“两眼活棋”。';
+            st.msg = IS_EN
+              ? ('✗ Blocked as illegal suicide! White at ' + ptName(r, c) + ' has 0 liberties while Black still has a liberty at ' + other + '. That is two-eye life.')
+              : ('✗ 禁自杀被裁判拦下！白子填进 ' + ptName(r, c) + ' 后自己 0 气，但黑棋在 ' + other + ' 还有一口气，提不掉黑棋。这就是“两眼活棋”。');
             st.tone = 'err';
           } else {
-            st.msg = '试试点击高亮的眼位 A7 或 C7，体验一下为什么白棋进不去。';
+            st.msg = T(
+              '试试点击高亮的眼位 A7 或 C7，体验一下为什么白棋进不去。',
+              'Try clicking one of the highlighted eye points (A7 or C7) to see why White cannot enter.'
+            );
             st.tone = '';
           }
         },
-        glossary: [
+        glossary: IS_EN ? [
+          ['Life & Death', 'Reading whether a group can make two eyes is the sharpest tactical test in Go.'],
+          ['Blunder', 'A single misread that turns a live group dead can cost 10–20 points on one move.'],
+        ] : [
           ['死活（Life & Death）', '判断一块棋能否做出两只真眼，是围棋最考验算路的部分。'],
           ['恶手（Blunder）', '一步走错导致整块活棋变死棋，单步点损可达 10–20 目。'],
         ],
       },
       {
-        tab: '④ 计分与贴目',
-        title: '围地盘算胜负，黑先下要给白棋“贴目”',
-        desc: '双方都无处可下、连续停一手（Pass）即终局。面积计分下，每方得分为“己方活子 + 围住的空点”。因为黑棋先下占优势，9×9 规则规定终局给白棋补 7.5 目（贴目 Komi），多出半目即胜。',
+        tab: T('④ 计分与贴目', '4. Scoring & Komi'),
+        title: T('围地盘算胜负，黑先下要给白棋“贴目”', 'Area scoring plus a 7.5-point komi for White'),
+        desc: T(
+          '双方都无处可下、连续停一手（Pass）即终局。面积计分下，每方得分为“己方活子 + 围住的空点”。因为黑棋先下占优势，9×9 规则规定终局给白棋补 7.5 目（贴目 Komi），多出半目即胜。',
+          'The game ends after two consecutive passes. Under area scoring, each player scores their stones on the board plus surrounded empty points. Because Black moves first, White receives a 7.5-point komi on 9×9, preventing ties.'
+        ),
         init: function () {
           var b = emptyBoard();
           // Clean 7x7 finished position: Black left 4 cols (28 pts), White right 3 cols (21 pts)
@@ -1357,34 +1420,49 @@
           }
           return {
             board: b, territory: terr,
-            msg: '示例终局：黑棋 28 目（7 子 + 21 空），白棋 21 目（7 子 + 14 空）。若按 9×9 贴 7.5 目给白棋，白棋总分 28.5 > 28，白胜 0.5 目！',
+            msg: T(
+              '示例终局：黑棋 28 目（7 子 + 21 空），白棋 21 目（7 子 + 14 空）。若按 9×9 贴 7.5 目给白棋，白棋总分 28.5 > 28，白胜 0.5 目！',
+              'Example endgame: Black has 28 pts (7 stones + 21 empty), White has 21 pts (7 + 14). With 7.5 komi, White reaches 28.5 > 28 and wins by 0.5 pts.'
+            ),
             tone: 'ok',
           };
         },
         onClick: function (st) {
-          st.msg = '面积计分下，只要黑棋比白棋多围不到 7.5 目，就是白棋获胜；“.5”的设计让围棋几乎不存在平局。';
+          st.msg = T(
+            '面积计分下，只要黑棋比白棋多围不到 7.5 目，就是白棋获胜；“.5”的设计让围棋几乎不存在平局。',
+            'Under area scoring with 7.5 komi, Black must outscore White by at least 8 points on the board; the half-point eliminates draws.'
+          );
           st.tone = 'ok';
         },
-        glossary: [
+        glossary: IS_EN ? [
+          ['Area Scoring', 'Final score equals your stones on the board plus empty intersections you surround (Tromp-Taylor).'],
+          ['Komi (7.5)', 'Standard 9×9 compensation for White moving second.'],
+        ] : [
           ['面积计分', '终局按“己方棋子数 + 围住的空点数”算总分，规则最简洁无歧义。'],
           ['贴目（Komi 7.5）', '补偿白棋后手劣势的 7.5 目，也是 9×9 围棋的标准平衡值。'],
         ],
       },
       {
-        tab: '⑤ AI 引擎与点损',
-        title: 'GNU Go 当陪练，超人类 KataGo 当裁判算“点损”',
-        desc: '本文会出现两台开源 AI 引擎，棋力相差一个时代：GNU Go 是 1999 年起的经典规则引擎（无神经网络，约人类业余 15 级以下），用来和模型对弈；KataGo 是当今最强的 AlphaZero 系神经网络引擎（远超人类职业九段），负责终局后逐手打分。',
+        tab: T('⑤ AI 引擎与点损', '5. Engines & Point Loss'),
+        title: T('GNU Go 当陪练，超人类 KataGo 当裁判算“点损”', 'GNU Go as sparring partner; superhuman KataGo as judge'),
+        desc: T(
+          '本文会出现两台开源 AI 引擎，棋力相差一个时代：GNU Go 是 1999 年起的经典规则引擎（无神经网络，约人类业余 15 级以下），用来和模型对弈；KataGo 是当今最强的 AlphaZero 系神经网络引擎（远超人类职业九段），负责终局后逐手打分。',
+          'Two open-source engines appear throughout this post: GNU Go (1999–2009), a classical rule-based engine with no neural network used as our sparring opponent, and KataGo, a superhuman AlphaZero-style engine used after each game to score every move.'
+        ),
         init: function () {
           var b = emptyBoard();
           b[2][2] = 'B'; b[2][4] = 'W'; b[4][2] = 'W'; b[3][3] = 'B'; b[3][4] = 'W';
           return {
             board: b,
             candidates: [
-              { r: 4, c: 3, label: '0.0', tone: 'good', desc: 'D3（KataGo 首选，点损 0.0 目）：紧贴作战要害，守住中央联系。' },
-              { r: 4, c: 4, label: '1.5', tone: 'warn', desc: 'E3（普通着法，点损 1.5 目）：稍显保守，被白棋抢到先手。' },
-              { r: 0, c: 6, label: '8.2', tone: 'bad', desc: 'G7（严重恶手，点损 8.2 目）：脱离主战场随手一落，预期少赢 8.2 目！' },
+              { r: 4, c: 3, label: '0.0', tone: 'good', desc: T('D3（KataGo 首选，点损 0.0 目）：紧贴作战要害，守住中央联系。', 'D3 (KataGo top choice, 0.0 pts loss): holds the vital center connection.') },
+              { r: 4, c: 4, label: '1.5', tone: 'warn', desc: T('E3（普通着法，点损 1.5 目）：稍显保守，被白棋抢到先手。', 'E3 (ordinary move, 1.5 pts loss): slightly passive, handing initiative to White.') },
+              { r: 0, c: 6, label: '8.2', tone: 'bad', desc: T('G7（严重恶手，点损 8.2 目）：脱离主战场随手一落，预期少赢 8.2 目！', 'G7 (blunder, 8.2 pts loss): ignores the main fight and drops 8.2 expected points.') },
             ],
-            msg: '点棋盘上三个带数字的候选点（绿/黄/红），看看 KataGo 如何给每一步计算“点损（目）”。',
+            msg: T(
+              '点棋盘上三个带数字的候选点（绿/黄/红），看看 KataGo 如何给每一步计算“点损（目）”。',
+              'Click the three numbered circles (green/amber/red) to see how KataGo scores per-move point loss.'
+            ),
             tone: '',
           };
         },
@@ -1394,11 +1472,17 @@
             st.msg = hit.desc;
             st.tone = hit.tone === 'bad' ? 'err' : 'ok';
           } else {
-            st.msg = '点绿（0.0）、黄（1.5）或红（8.2）三个候选圆圈，体验 KataGo 的逐手点损评分！';
+            st.msg = T(
+              '点绿（0.0）、黄（1.5）或红（8.2）三个候选圆圈，体验 KataGo 的逐手点损评分！',
+              'Click the green (0.0), amber (1.5), or red (8.2) circle to inspect KataGo\'s per-move point loss.'
+            );
             st.tone = '';
           }
         },
-        glossary: [
+        glossary: IS_EN ? [
+          ['GNU Go vs. KataGo', 'GNU Go is our classical baseline opponent (~0.86 pts/move); KataGo is our superhuman judge.'],
+          ['Mean Point Loss', 'Average expected points lost per move relative to KataGo\'s top move: 0 is optimal, ~4.4 is random.'],
+        ] : [
           ['GNU Go vs. KataGo', 'GNU Go 是基础老牌陪练（点损 ~0.86 目）；KataGo 是远超人类九段的裁判引擎。'],
           ['平均每手点损', '每步相比 KataGo 首选少赢的预期目数均值：0 目最佳，~4.4 目等于随机乱下。'],
         ],
@@ -1544,7 +1628,7 @@
       glossEl.innerHTML = '';
       ls.glossary.forEach(function (pair) {
         glossEl.appendChild(el('div', { class: 'gp-term' }, [
-          el('strong', { text: pair[0] + '：' }),
+          el('strong', { text: pair[0] + (IS_EN ? ': ' : '：') }),
           pair[1],
         ]));
       });
@@ -1552,16 +1636,16 @@
 
     var nav = el('div', { class: 'gp-nav' }, [
       el('button', {
-        type: 'button', class: 'gfig-btn', text: '重置本步',
+        type: 'button', class: 'gfig-btn', text: T('重置本步', 'Reset'),
         onClick: function () { state = lessons[stepIdx].init(); draw(); },
       }),
       el('div', { style: { display: 'flex', gap: '6px' } }, [
         el('button', {
-          type: 'button', class: 'gfig-btn', text: '← 上一步',
+          type: 'button', class: 'gfig-btn', text: T('← 上一步', '← Prev'),
           onClick: function () { selectStep((stepIdx + lessons.length - 1) % lessons.length); },
         }),
         el('button', {
-          type: 'button', class: 'gfig-btn', text: '下一步 →',
+          type: 'button', class: 'gfig-btn', text: T('下一步 →', 'Next →'),
           onClick: function () { selectStep((stepIdx + 1) % lessons.length); },
         }),
       ]),

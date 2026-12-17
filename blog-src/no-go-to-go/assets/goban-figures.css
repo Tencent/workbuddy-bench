@@ -1042,6 +1042,14 @@
   content: "展开体验 ▼";
 }
 
+html[lang^="en"] .post .go-primer[open] .go-primer__toggle::after {
+  content: "Collapse ▲";
+}
+
+html[lang^="en"] .post .go-primer:not([open]) .go-primer__toggle::after {
+  content: "Try it ▼";
+}
+
 .go-primer__body {
   padding: 0;
   border-top: 1px solid var(--wb-border-subtle, rgba(0, 0, 0, .09));

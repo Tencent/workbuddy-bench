@@ -18,7 +18,9 @@
   <link rel="icon" type="image/png" href="/static/img/wb-icon.png?v=6">
   <link rel="canonical" href="https://workbuddybench.com/research/no-go-to-go/">
   <link rel="alternate" hreflang="zh-Hans" href="https://workbuddybench.com/research/no-go-to-go/">
-  <link rel="alternate" hreflang="x-default" href="https://workbuddybench.com/research/no-go-to-go/">
+  <link rel="alternate" hreflang="en" href="https://workbuddybench.com/en-US/research/no-go-to-go/">
+  <link rel="alternate" hreflang="en-US" href="https://workbuddybench.com/en-US/research/no-go-to-go/">
+  <link rel="alternate" hreflang="x-default" href="https://workbuddybench.com/en-US/research/no-go-to-go/">
   <script type="application/ld+json">{"@context":"https://schema.org","@type":"BlogPosting","headline":"No-Go to Go: AlphaGo 十年后，大模型如何下围棋？","description":"同一批前沿大模型放在同一副 9×9 围棋棋盘前，只要改变思考档位、纯图像还是图文混合、以及是否允许调用编译器这三个设置，排行榜就会彻底反转三次。","datePublished":"2026-12-17","inLanguage":"zh-Hans","url":"https://workbuddybench.com/research/no-go-to-go/","mainEntityOfPage":{"@type":"WebPage","@id":"https://workbuddybench.com/research/no-go-to-go/"},"image":["https://workbuddybench.com/static/img/research/no-go-to-go/cover.jpg"],"author":[{"@type":"Person","name":"Eason"},{"@type":"Organization","name":"WorkBuddy Bench Team","url":"https://workbuddybench.com/"}],"publisher":{"@type":"Organization","name":"Tencent WorkBuddy Bench","url":"https://workbuddybench.com/","logo":{"@type":"ImageObject","url":"https://workbuddybench.com/static/img/wb-icon.png"}}}</script>
   <link rel="stylesheet" href="/wbds-detail.css?v=058bb2d1">
   <link rel="stylesheet" href="/wbds-chrome.css?v=d63965ce">
@@ -45,6 +47,10 @@
         <a href="https://github.com/Tencent/workbuddy-bench/tree/main/.agents/skills">技能包</a>
       </div>
       <div class="topbar__controls">
+        <div class="seg lang-toggle" aria-label="语言切换">
+          <button type="button" data-blog-locale="cn" class="active">中文</button>
+          <button type="button" data-blog-locale="en-US">EN</button>
+        </div>
         <button class="theme-toggle" id="themeToggle" aria-label="切换明暗主题">
           <svg class="ic-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
           <svg class="ic-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>
