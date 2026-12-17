@@ -2,7 +2,7 @@
 """Build blog pages from blog-src/<slug>/ into the static site.
 
 Each post directory holds:
-  meta.json       shared fields plus per-language title/summary; optional research_order pins list position
+  meta.json       shared fields plus per-language title/summary; optional research_order breaks ties on the same publication date
   body.zh.html    article body fragment (required)
   body.en.html    article body fragment (optional)
   assets/         optional; copied next to the generated page
@@ -52,7 +52,7 @@ L10N = {
         "by": "作者：", "back": "← 全部文章", "index_title": "研究",
         "index_sub": "WorkBuddy Bench 团队在智能体评测上的研究、方法与工程实践。",
         "zh_only": "",
-        "all_posts": "更多文章", "short_minutes": "{n} 分钟",
+        "short_minutes": "{n} 分钟",
     },
     "en": {
         "html_lang": "en-US", "locale": "en-US", "blog": "/en-US/research/",
@@ -62,7 +62,7 @@ L10N = {
         "by": "By ", "back": "← All posts", "index_title": "Research",
         "index_sub": "Research, methods, and engineering from the WorkBuddy Bench team on evaluating agents.",
         "zh_only": "Chinese only",
-        "all_posts": "More posts", "short_minutes": "{n} min",
+        "short_minutes": "{n} min",
     },
 }
 
@@ -463,59 +463,29 @@ def render_index(lang: str, posts: list[dict]) -> str:
     t = L10N[lang]
     links, scripts = assets(INDEX_CSS, INDEX_JS)
 
-    def view(p: dict) -> dict:
-        m = p["meta"]
+    def card(p: dict) -> str:
+        meta = p["meta"]
         show = lang if lang in p["langs"] else "zh"
-        flags = []
-        if show != lang and t["zh_only"]:
-            flags.append(t["zh_only"])
-        return {"m": m, "mm": m[show], "href": post_url(m["slug"], show), "minutes": p["minutes"][show],
-                "flags": "".join(f'<span class="bl-flag">{esc(f)}</span>' for f in flags),
-                "authors": " · ".join(x for x in byline(m, lang) if x),
-                "people": byline(m, lang)[0], "team": byline(m, lang)[1]}
-
-    def card(p: dict, size: str) -> str:
-        r = view(p)
-        title = format_title(r["mm"]["title"]) if size == "big" else esc(r["mm"]["title"])
-        tag = "h2" if size == "big" else "h3"
+        text = meta[show]
+        flag = f'<span class="bl-flag">{esc(t["zh_only"])}</span>' if show != lang and t["zh_only"] else ""
+        people, team = byline(meta, lang)
+        minutes = t["short_minutes"].format(n=p["minutes"][show])
         art = cover_html(p)
         if art:
             art = art.replace("<svg ", '<svg preserveAspectRatio="xMidYMid slice" ', 1)
-            dimensions = p["meta"].get("cover_size") if size == "grid" else None
-            ratio = f' style="aspect-ratio:{int(dimensions[0])}/{int(dimensions[1])}"' if dimensions else ""
-            art = f'<div class="bl-art"{ratio}>{art}</div>'
-        elif size != "grid":
+            art = f'<div class="bl-art">{art}</div>'
+        else:
             art = '<div class="bl-art is-blank" aria-hidden="true"></div>'
-        who = esc(r["people"] or r["team"])
-        return f"""      <a class="bl-card bl-card--{size}" href="{r['href']}">
+        return f"""      <a class="bl-card" href="{post_url(meta['slug'], show)}">
         {art}<div class="bl-card__body">
-          <div class="bl-meta"><time datetime="{r['m']['date']}">{r['m']['date']}</time>{r['flags']}</div>
-          <{tag} class="bl-card__title">{title}</{tag}>
-          <p class="bl-card__sum">{esc(r['mm'].get('summary', ''))}</p>
-          <div class="bl-card__foot"><span>{who}</span><span>{t['short_minutes'].format(n=r['minutes'])}</span></div>
+          <div class="bl-meta"><time datetime="{meta['date']}">{meta['date']}</time>{flag}</div>
+          <h2 class="bl-card__title">{format_title(text["title"])}</h2>
+          <p class="bl-card__sum">{esc(text.get('summary', ''))}</p>
+          <div class="bl-card__foot"><span>{esc(people or team)}</span><span>{minutes}</span></div>
         </div>
       </a>"""
 
-    feat = [p for p in posts if p["meta"].get("featured", True)][:3]
-    lead_html = f"""    <section class="bl-feat">
-{chr(10).join(card(p, "big") for p in feat)}
-    </section>""" if feat else ""
-
-    featured_slugs = {p["meta"]["slug"] for p in feat}
-    rest = [p for p in posts if p["meta"]["slug"] not in featured_slugs]
-    list_html = ""
-    if rest:
-        list_html = f"""
-
-    <section class="bl-all" aria-labelledby="bl-all-h">
-      <div class="bl-all__bar">
-        <h2 id="bl-all-h">{t['all_posts']}<span class="bl-count">{len(rest)}</span></h2>
-      </div>
-      <div class="bl-grid">
-{chr(10).join(card(p, "grid") for p in rest)}
-      </div>
-    </section>"""
-
+    # All listed posts share one grid. The compact archive idea is documented only in README.md.
     langs = ["zh", "en"]
     canonical = f"{ORIGIN}{t['blog']}"
     return f"""<!DOCTYPE html>
@@ -549,7 +519,9 @@ def render_index(lang: str, posts: list[dict]) -> str:
   <main class="bl">
     <h1 class="bl-h1">{t['index_title']}</h1>
 
-{lead_html}{list_html}
+    <div class="bl-grid">
+{chr(10).join(card(p) for p in posts)}
+    </div>
   </main>
 
 {FOOTER}
@@ -1052,8 +1024,8 @@ def main() -> int:
                       "minutes": {lg: meta.get(lg, {}).get("minutes") or reading_minutes(b, lg) for lg, b in bodies.items()}})
 
     listed = [p for p in posts if p["meta"].get("listed", True) and not p["dir"].name.startswith("_")]
-    listed.sort(key=lambda p: p["meta"]["date"], reverse=True)
     listed.sort(key=lambda p: p["meta"].get("research_order", math.inf))
+    listed.sort(key=lambda p: p["meta"]["date"], reverse=True)
 
     if all_errors:
         print("build failed:")
