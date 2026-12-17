@@ -1,8 +1,10 @@
 {
   "slug": "no-go-to-go",
-  "date": "2026-12-15",
+  "date": "2026-12-17",
   "listed": true,
-  "cover": "cover.svg",
+  "cover": "/static/img/research/no-go-to-go/cover.jpg",
+  "cover_webp": "/static/img/research/no-go-to-go/cover.webp",
+  "cover_size": [1280, 720],
   "authors": ["Eason"],
   "zh": {
     "title": "No-Go to Go: AlphaGo 十年后，大模型如何下围棋？",
