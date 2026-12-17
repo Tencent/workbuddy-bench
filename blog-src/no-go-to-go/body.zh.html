@@ -34,7 +34,7 @@
       <p><strong>点损怎么对应到棋力直觉？</strong> 围棋业余棋力从低到高分为级位（kyu，数字越小越强，如 15 级 → 5 级）和段位（dan，数字越大越强，如 1 段 → 5 段）。我们让 KataGo 官方拟人策略头（Human-SL）、经典规则引擎 GNU Go 3.8 L5、无神经网络的蒙特卡洛引擎 <a href="https://github.com/pasky/pachi" target="_blank" rel="noopener">Pachi</a>（2000 次模拟）以及均匀随机落子，各自与 GNU Go 3.8 L5 黑白交替对弈 12 局，先刻出整条参照标尺：<span class="sn">8 档参照各与 GNU Go 3.8 L5 黑白交替 12 局（共 96 局）；95% 置信区间用 3,000 次局级 Bootstrap 计算。</span></p>
     </div>
 
-    <figure class="fig">
+    <figure class="fig is-medium">
       <p class="fig__title"><span class="fig-no">图 1</span>八个参照对手在 9×9 棋盘上的点损标尺（每档 n=12 局，按传统棋力从高到低排列）</p>
       <div class="ruler" aria-hidden="true"></div>
       <div class="goban-fig">
@@ -183,7 +183,7 @@
 
     <p>先看最常规的测法：统一把思考档位压到最低（<code>low</code>），只提供 ASCII 字符棋盘与极简规则，让六个旗舰模型各与 GNU Go 3.8 L5 下满 6 局（3 黑 3 白），同时纳入 DeepSeek-V4.1-Flash (1214) 以及当前较强的小参数 MoE 模型 Qwen4-35B-A3B 作为参照。因为“秒/手”高度受不同 API 提供商的并发与推理吞吐影响，这里统一用<strong>每手平均输出 token</strong>与<strong>按 OpenRouter 公开单价估算的单局费用</strong>来衡量成本：</p>
 
-    <div class="table-wrap is-wide">
+    <div class="table-wrap is-medium">
       <table>
         <thead><tr><th>模型</th><th class="num">完整对局</th><th class="num">战绩</th><th class="num">平均点损 [95% CI]</th><th class="num">中位数</th><th class="num">非法落子率</th><th class="num">输出 tok/手</th><th class="num">估算费用/局</th></tr></thead>
         <tbody>
@@ -211,7 +211,7 @@
       <p>第二，当我们松开限制、把各家前沿模型推到<strong>高思考（<code>high</code>）</strong>扫频时，更反直觉的事情发生了：<strong>它们没有一起变强，而是朝着截然相反的方向裂开了：</strong></p>
     </div>
 
-    <figure class="fig">
+    <figure class="fig is-medium">
       <p class="fig__title"><span class="fig-no">图 2</span>增加思考预算后，不同前沿模型走出相反的曲线</p>
       <div class="ruler" aria-hidden="true"></div>
       <div class="goban-fig">
@@ -386,6 +386,7 @@
         {
           "tag": "推理原文",
           "title": "逐行扫描一维 ASCII 字符",
+          "highlight": "bad",
           "body": "I'm reading through the board row by row... I note that F1 is the only liberty left for the black stones on G2, G1 and H1, so they're in atari."
         },
         {
@@ -457,7 +458,7 @@
       <p>五家视觉旗舰模型跑完配对三方消融后，出现了整场实验里最剧烈的分化：</p>
     </div>
 
-    <figure class="fig">
+    <figure class="fig is-medium">
       <p class="fig__title"><span class="fig-no">图 4</span>撤掉着法历史后，五家视觉模型向相反方向撕裂（low 档配对，n=4–6）</p>
       <div class="ruler" aria-hidden="true"></div>
       <div class="goban-fig">
@@ -1408,7 +1409,7 @@
 
     <p>六家旗舰 Agent 在 20 分钟总时钟下与容器外的 GNU Go 3.8 L5 实时交锋（各 2 局，黑白各 1）：</p>
 
-    <div class="table-wrap is-wide">
+    <div class="table-wrap is-medium">
       <table>
         <thead><tr><th>模型（Agent）</th><th class="num">完整对局</th><th class="num">战绩</th><th class="num">平均点损 [95% CI]</th><th class="num">每局工具调用</th><th>临场技术路线</th></tr></thead>
         <tbody>
@@ -1445,6 +1446,7 @@
         {
           "tag": "Write",
           "title": "第 3 手：创建 C++ 位棋盘搜索与封装脚本",
+          "highlight": "good",
           "body": "/tmp/go_search.cpp  (__uint128_t bitboard MCTS + RAVE)\n/tmp/go_run.py"
         },
         {
@@ -1827,7 +1829,7 @@
 
     <p>剥离实时对局压力、给足 30 分钟从零交出独立 GTP 围棋引擎后，六家模型里有五家交出了可编译运行的 C++ 二进制（DeepSeek-V4.1-Flash 未在时限内产出可用引擎）。我们把五台自造引擎拉回本地重新编译，让它们分别与六个参照对手各下四局、再互相循环对弈四局，合计 <strong>160 局正式锦标赛</strong>，严格限速每手 1 秒，任何协议报错、非法落子或状态损坏直接判负并计入崩溃率。</p>
 
-    <figure class="fig">
+    <figure class="fig is-medium">
       <p class="fig__title"><span class="fig-no">图 9</span>五家模型 30 分钟自造引擎的联合 Elo 阶梯与全 4–0 循环赛矩阵</p>
       <div class="ruler" aria-hidden="true"></div>
       <div class="goban-fig">
