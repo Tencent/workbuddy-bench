@@ -117,115 +117,10 @@
     a.addEventListener('blur', hidePop);
   });
 
-  /* state-pin: four scenes on one pinned canvas, driven by scroll progress */
-  Array.prototype.slice.call(post.querySelectorAll('[data-state-pin]')).forEach(function (root) {
-    var canvas = root.querySelector('.state-pin__canvas');
-    var scenes = Array.prototype.slice.call(root.querySelectorAll('.state-pin__scene'));
-    var rail = Array.prototype.slice.call(root.querySelectorAll('.state-pin__rail i'));
-    if (!canvas || !scenes.length) return;
-
-    var reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    var mq = window.matchMedia ? window.matchMedia('(min-width: 960px)') : { matches: true };
-    var active = false;
-    var footer = document.querySelector('.site-footer');
-
-    function topbarH() {
-      var v = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--topbar-h'));
-      return isNaN(v) ? 60 : v;
-    }
-    function clamp(v, a, b) { return Math.max(a, Math.min(b, v)); }
-
-    function reset() {
-      scenes.forEach(function (sc) {
-        var c = sc.querySelector('.state-pin__copy');
-        var m = sc.querySelector('.state-pin__media');
-        if (c) {
-          c.style.opacity = '';
-          c.style.transform = '';
-          c.style.pointerEvents = '';
-        }
-        if (m) m.style.opacity = '';
-        sc.style.visibility = '';
-      });
-      rail.forEach(function (ri) { ri.classList.remove('is-on'); });
-      root.classList.add('is-static');
-      document.body.classList.remove('state-pin-live');
-      active = false;
-    }
-
-    function update() {
-      if (reduced || !mq.matches) {
-        if (active) reset();
-        return;
-      }
-      if (!active) {
-        root.classList.remove('is-static');
-        active = true;
-      }
-
-      var rect = root.getBoundingClientRect();
-      var bar = topbarH();
-      var canvasH = canvas.offsetHeight;
-      var total = root.offsetHeight - canvasH;
-      if (total <= 0) return;
-
-      var p = clamp((bar - rect.top) / total, 0, 1);
-      var n = scenes.length;
-
-      var vh = window.innerHeight || document.documentElement.clientHeight;
-      var cRect = canvas.getBoundingClientRect();
-      var footerH = footer ? footer.offsetHeight : 0;
-      document.body.classList.toggle('state-pin-live', cRect.top < vh && cRect.bottom > vh - footerH);
-
-      scenes.forEach(function (sc, i) {
-        var local = p * n - i;
-        var copy = sc.querySelector('.state-pin__copy');
-        var media = sc.querySelector('.state-pin__media');
-
-        var enter = i === 0 ? 1 : clamp((local + 0.04) / 0.12, 0, 1);
-        var exit = i === n - 1 ? 0 : clamp((local - 0.58) / 0.34, 0, 1);
-        var copyOpacity = enter * (1 - exit);
-        var copyY = (1 - enter) * 34 - exit * 56;
-
-        if (copy) {
-          copy.style.opacity = copyOpacity.toFixed(3);
-          copy.style.transform = 'translateY(' + copyY.toFixed(1) + 'px)';
-          copy.style.pointerEvents = copyOpacity > 0.5 ? 'auto' : 'none';
-        }
-
-        var mediaIn = i === 0 ? 1 : clamp((local + 0.16) / 0.16, 0, 1);
-        var mediaOut = i === n - 1 ? 0 : clamp((local - 0.88) / 0.12, 0, 1);
-        var mediaOpacity = mediaIn * (1 - mediaOut);
-        if (media) media.style.opacity = mediaOpacity.toFixed(3);
-
-        sc.style.visibility = (copyOpacity > 0.005 || mediaOpacity > 0.005) ? 'visible' : 'hidden';
-      });
-
-      rail.forEach(function (ri, i) {
-        ri.classList.toggle('is-on', p * n >= i);
-      });
-    }
-
-    var ticking = false;
-    function onMove() {
-      if (ticking) return;
-      ticking = true;
-      window.requestAnimationFrame(function () {
-        ticking = false;
-        update();
-      });
-    }
-
-    window.addEventListener('scroll', onMove, { passive: true });
-    window.addEventListener('resize', onMove);
-    if (mq.addEventListener) mq.addEventListener('change', onMove);
-    update();
-  });
-
   /* rough charts: hand-drawn bars and axes for the data figures */
   (function () {
     if (!window.rough) return;
-    var charts = Array.prototype.slice.call(post.querySelectorAll('.cue-chart__svg, .delta-chart__svg, .stack-chart__svg, .budget-chart__svg, .handoff-chart__svg, .testem-chart__svg, .cond-path__svg'));
+    var charts = Array.prototype.slice.call(post.querySelectorAll('svg[data-rough]'));
     if (!charts.length) return;
 
     function token(name, fallback) {
@@ -241,14 +136,13 @@
       var fine = svg.getAttribute('data-rough') === 'fine';
       var ink = token('--rough-ink', '#2E2A4A');
       var paper = token('--rough-paper', '#FFF8EE');
-      var isCond = svg.classList.contains('cond-path__svg');
       var vb = svg.viewBox && svg.viewBox.baseVal;
       var w = vb && vb.width ? vb.width : svg.clientWidth;
       var h = vb && vb.height ? vb.height : svg.clientHeight;
       var x0 = vb && vb.width ? vb.x : 0;
       var y0 = vb && vb.height ? vb.y : 0;
 
-      var paperNode = isCond ? null : rc.rectangle(x0 + 3, y0 + 3, w - 6, h - 6, {
+      var paperNode = rc.rectangle(x0 + 3, y0 + 3, w - 6, h - 6, {
         stroke: ink,
         strokeWidth: fine ? 1 : 1.2,
         roughness: fine ? 1.05 : 1.7,
@@ -257,11 +151,9 @@
         fillStyle: 'solid',
         seed: 2
       });
-      if (paperNode) {
-        paperNode.setAttribute('aria-hidden', 'true');
-        paperNode.setAttribute('class', 'rough-paper');
-        svg.insertBefore(paperNode, svg.firstChild);
-      }
+      paperNode.setAttribute('aria-hidden', 'true');
+      paperNode.setAttribute('class', 'rough-paper');
+      svg.insertBefore(paperNode, svg.firstChild);
 
       var seed = 11;
       Array.prototype.slice.call(svg.querySelectorAll('line')).forEach(function (line) {
@@ -269,41 +161,19 @@
         var y1 = parseFloat(line.getAttribute('y1')) || 0;
         var x2 = parseFloat(line.getAttribute('x2')) || 0;
         var y2 = parseFloat(line.getAttribute('y2')) || 0;
-        var isGrid = !!line.closest('.cue-chart__grid, .budget-chart__grid, .testem-chart__grid');
-        var isTick = !!line.closest('.handoff-chart__ticks');
+        var isGrid = !!line.closest('.budget-chart__grid, .testem-chart__grid');
         var node = rc.line(x1, y1, x2, y2, {
           stroke: ink,
-          strokeWidth: fine ? (isGrid ? 0.7 : 0.95) : (isGrid ? 0.9 : (isTick ? 1 : 1.15)),
+          strokeWidth: fine ? (isGrid ? 0.7 : 0.95) : (isGrid ? 0.9 : 1.15),
           roughness: fine ? 0.8 : (isGrid ? 1.4 : 1.8),
           bowing: fine ? 0.85 : (isGrid ? 1.2 : 1.6),
           seed: seed++
         });
-        node.setAttribute('opacity', isGrid ? '0.18' : (isTick ? '0.42' : '0.55'));
+        node.setAttribute('opacity', isGrid ? '0.18' : '0.55');
         node.setAttribute('aria-hidden', 'true');
         line.parentNode.insertBefore(node, line);
         line.remove();
       });
-
-      if (isCond) {
-        Array.prototype.slice.call(svg.querySelectorAll('circle')).forEach(function (dot) {
-          var cx = parseFloat(dot.getAttribute('cx')) || 0;
-          var cy = parseFloat(dot.getAttribute('cy')) || 0;
-          var r = parseFloat(dot.getAttribute('r')) || 4;
-          var cs0 = getComputedStyle(dot);
-          var node = rc.circle(cx, cy, r * 2, {
-            stroke: cs0.fill,
-            strokeWidth: 1,
-            fill: cs0.fill,
-            fillStyle: 'solid',
-            roughness: 1.3,
-            bowing: 1.2,
-            seed: seed++
-          });
-          node.setAttribute('aria-hidden', 'true');
-          dot.parentNode.insertBefore(node, dot);
-          dot.remove();
-        });
-      }
 
       Array.prototype.slice.call(svg.querySelectorAll('rect')).forEach(function (rect) {
         if (rect.closest('defs, clipPath')) return;
@@ -316,28 +186,22 @@
         var fill = cs.fill;
         var op = parseFloat(cs.opacity);
         if (isNaN(op)) op = 1;
-        var isBand = rect.classList.contains('handoff-chart__band') || !!rect.closest('.handoff-chart__band');
-        var isChip = rect.classList.contains('delta-chart__chip') ||
-                     rect.classList.contains('stack-chart__chip');
         var isSwatch = rw < 14 && rh < 14;
-        var isSlot = rect.classList.contains('cond-path__track');
-        var isCondBar = rect.classList.contains('cond-path__fill');
-        var plain = isChip || isSwatch || isBand || isSlot || isCond;
 
         var base = rc.rectangle(x, y, rw, rh, {
           stroke: fill,
           strokeWidth: fine ? 0.65 : 1,
           fill: fill,
           fillStyle: 'solid',
-          roughness: isCond ? (isSlot ? 0.7 : 1.15) : (fine ? 0.55 : (isBand ? 1.7 : 1.15)),
-          bowing: isCond ? (isSlot ? 0.8 : 1.35) : (fine ? 0.65 : (isBand ? 1.8 : 1.35)),
+          roughness: fine ? 0.55 : 1.15,
+          bowing: fine ? 0.65 : 1.35,
           seed: seed++
         });
         if (op < 1) base.setAttribute('opacity', op);
         base.setAttribute('aria-hidden', 'true');
         rect.parentNode.insertBefore(base, rect);
 
-        if (!plain) {
+        if (!isSwatch) {
           var hatch = rc.rectangle(x, y, rw, rh, {
             stroke: '#FFFFFF',
             strokeWidth: fine ? 0.25 : 0.4,
@@ -356,13 +220,12 @@
 
         var outline = rc.rectangle(x, y, rw, rh, {
           stroke: ink,
-          strokeWidth: isCond ? 0.95 : (fine ? 0.85 : (isBand ? 0.9 : 1.25)),
-          roughness: isCond ? 1.25 : (fine ? 0.65 : (isBand ? 1.5 : 1.25)),
-          bowing: isCond ? 1.4 : (fine ? 0.75 : (isBand ? 1.7 : 1.45)),
+          strokeWidth: fine ? 0.85 : 1.25,
+          roughness: fine ? 0.65 : 1.25,
+          bowing: fine ? 0.75 : 1.45,
           seed: seed++
         });
-        if (isCond) outline.setAttribute('opacity', isSlot ? 0.28 : (isCondBar ? 0.45 : 0.55));
-        else if (op < 1) outline.setAttribute('opacity', op);
+        if (op < 1) outline.setAttribute('opacity', op);
         outline.setAttribute('aria-hidden', 'true');
         rect.parentNode.insertBefore(outline, rect);
         rect.remove();
