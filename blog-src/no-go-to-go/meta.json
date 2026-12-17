@@ -1,0 +1,16 @@
+{
+  "slug": "no-go-to-go",
+  "date": "2026-12-15",
+  "listed": true,
+  "cover": "cover.svg",
+  "authors": ["Eason"],
+  "zh": {
+    "title": "No-Go to Go: AlphaGo 十年后，大模型如何下围棋？",
+    "subtitle": "Ten Years After AlphaGo, How Frontier Models Play Go — and Flip the Leaderboard Three Times",
+    "summary": "同一批前沿大模型放在同一副 9×9 围棋棋盘前，只要改变三个设置——思考预算、纯图像还是图文混合、允不允许调用编译器——排行榜就会彻底反转三次。"
+  },
+  "en": {
+    "title": "No-Go to Go: Ten Years After AlphaGo, How Frontier Models Play Go",
+    "summary": "Put the same frontier models in front of one 9×9 Go board and flip three settings—thinking budget, pure-pixel vision, and compiler access—and the leaderboard inverts three times."
+  }
+}
