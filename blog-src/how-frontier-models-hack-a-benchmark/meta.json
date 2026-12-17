@@ -3,7 +3,9 @@
   "date": "2026-12-03",
   "listed": true,
   "cover": "cover.svg",
-  "authors": ["Ian"],
+  "authors": [
+    "Ian"
+  ],
   "zh": {
     "title": "Bench 里的猫鼠游戏：前沿模型是如何在评测中找捷径的",
     "subtitle": "Patch Me If You Can: How Frontier Models Hack a Benchmark",
@@ -12,5 +14,6 @@
   "en": {
     "title": "Patch Me If You Can: How Frontier Models Hack a Benchmark",
     "summary": "Once language models are evaluated as agents inside real environments, preventing shortcuts takes more than guarding the test set: every time benchmark authors close one path, models find another."
-  }
+  },
+  "research_order": 1
 }

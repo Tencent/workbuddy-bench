@@ -979,7 +979,6 @@
         return b + (vh - b) * 0.3;
       }
       function live() { return desktop() || state.pinned; }
-      state.stickyBottom = stickyBottom;
       state.readLine = readLine;
       state.live = live;
       state.pinned = false;
@@ -1074,7 +1073,7 @@
         if (!st.live()) return;
         var line = st.readLine();
         var rect = st.scrolly.getBoundingClientRect();
-        if (desktop()) st.scrolly.classList.toggle('is-engaged', rect.top < vh * 0.7 && rect.bottom > st.stickyBottom() - vh * 0.35);
+        if (desktop()) st.scrolly.classList.toggle('is-engaged', rect.top < vh * 0.95 && rect.bottom > vh * 0.1);
         var inView = rect.top < vh * 0.82 && rect.bottom > 120;
         if (!inView) { if (st.viz.looping) st.viz.stopLoop(); return; }
         if (st.targetScrollY != null && Math.abs(window.scrollY - st.targetScrollY) <= 2) {

@@ -2,7 +2,7 @@
 """Build blog pages from blog-src/<slug>/ into the static site.
 
 Each post directory holds:
-  meta.json       shared fields plus per-language title/summary
+  meta.json       shared fields plus per-language title/summary; optional research_order breaks ties on the same publication date
   body.zh.html    article body fragment (required)
   body.en.html    article body fragment (optional)
   assets/         optional; copied next to the generated page
@@ -52,7 +52,7 @@ L10N = {
         "by": "作者：", "back": "← 全部文章", "index_title": "研究",
         "index_sub": "WorkBuddy Bench 团队在智能体评测上的研究、方法与工程实践。",
         "zh_only": "",
-        "all_posts": "更多文章", "short_minutes": "{n} 分钟",
+        "short_minutes": "{n} 分钟",
     },
     "en": {
         "html_lang": "en-US", "locale": "en-US", "blog": "/en-US/research/",
@@ -62,12 +62,12 @@ L10N = {
         "by": "By ", "back": "← All posts", "index_title": "Research",
         "index_sub": "Research, methods, and engineering from the WorkBuddy Bench team on evaluating agents.",
         "zh_only": "Chinese only",
-        "all_posts": "More posts", "short_minutes": "{n} min",
+        "short_minutes": "{n} min",
     },
 }
 
 CSS = ["wbds-detail.css", "wbds-chrome.css", "blog-post.css", "wbviz.css"]
-JS = ["site.js", "blog.js", "wbviz.js", "blog-post.js"]
+JS = ["site.js", "blog.js", "wbviz.js", "rough.js", "blog-post.js"]
 INDEX_CSS = ["wbds-detail.css", "wbds-chrome.css", "blog-post.css", "wbviz.css", "blog.css"]
 INDEX_JS = ["site.js", "blog.js"]
 
@@ -104,7 +104,7 @@ def assets(css: list[str], js: list[str]) -> tuple[str, str]:
     return links, scripts
 
 
-def topbar(lang: str) -> str:
+def topbar(lang: str, show_locale_switch: bool = True) -> str:
     t = L10N[lang]
     home_href = "/" if lang == "zh" else "/en-US/"
     ov_href = "/overview.html" if lang == "zh" else "/en-US/overview.html"
@@ -119,6 +119,11 @@ def topbar(lang: str) -> str:
     )
     zh_active = ' class="active"' if lang == "zh" else ""
     en_active = ' class="active"' if lang == "en" else ""
+    locale_switch = f"""        <div class="seg lang-toggle" aria-label="{esc(t['lang_label'])}">
+          <button type="button" data-blog-locale="cn"{zh_active}>中文</button>
+          <button type="button" data-blog-locale="en-US"{en_active}>EN</button>
+        </div>
+""" if show_locale_switch else ""
     return f"""  <nav class="topbar">
     <div class="bar-inner">
       <a class="topbar__brand" href="{home_href}" aria-label="{esc(t['home'])}">
@@ -129,11 +134,7 @@ def topbar(lang: str) -> str:
 {nav}
       </div>
       <div class="topbar__controls">
-        <div class="seg lang-toggle" aria-label="{esc(t['lang_label'])}">
-          <button type="button" data-blog-locale="cn"{zh_active}>中文</button>
-          <button type="button" data-blog-locale="en-US"{en_active}>EN</button>
-        </div>
-        <button class="theme-toggle" id="themeToggle" aria-label="{esc(t['theme'])}">
+{locale_switch}        <button class="theme-toggle" id="themeToggle" aria-label="{esc(t['theme'])}">
           {ICON_MOON}
           {ICON_SUN}
         </button>
@@ -286,6 +287,11 @@ def post_json_ld(meta: dict, lang: str, canonical: str, og_img_url: str) -> str:
     return json_ld(doc)
 
 
+def post_asset_url(slug: str, path: str) -> str:
+    """Resolve an article-relative asset or a shared site-root asset."""
+    return path if path.startswith("/") else post_url(slug, "zh") + path
+
+
 def render_post(meta: dict, lang: str, body: str, langs: list[str]) -> str:
     t = L10N[lang]
     m = meta[lang]
@@ -298,16 +304,34 @@ def render_post(meta: dict, lang: str, body: str, langs: list[str]) -> str:
     head_by = f'<strong>{esc(people)}</strong><span class="post-byline__team">{esc(team)}</span>' if people else f"<strong>{esc(team)}</strong>"
     back_label = t["back"].removeprefix("← ")
     links, scripts = assets(CSS, JS)
+    if "data-state-scroll" in body:
+        # Reserve the final layout while parsing and let the browser restore scroll instantly.
+        links += """
+  <script>
+    document.documentElement.classList.add('state-pending');
+    window.addEventListener('pageshow', function () {
+      requestAnimationFrame(function () { document.documentElement.classList.remove('state-pending'); });
+    }, { once: true });
+  </script>"""
+        scroll = (SRC / "state-scroll.js").read_text(encoding="utf-8")
+        scripts = f"  <script>\n{scroll}  </script>\n{scripts}"
     robots = '\n  <meta name="robots" content="noindex">' if not meta.get("listed", True) else ""
     raster = meta.get("cover") and not meta["cover"].endswith(".svg")
     if raster:
-        og_img_url = f"{ORIGIN}{post_url(slug, 'zh')}{meta['cover']}"
+        og_img_url = ORIGIN + post_asset_url(slug, meta["cover"])
     elif (SRC / slug / "assets" / "cover.png").is_file():
         og_img_url = f"{ORIGIN}{post_url(slug, 'zh')}assets/cover.png"
     else:
         og_img_url = DEFAULT_OG_IMAGE
     canonical = f"{ORIGIN}{post_url(slug, lang)}"
     ld = post_json_ld(meta, lang, canonical, og_img_url)
+    hero = render_hero(meta)
+    inline_toc = f"""    <details class="post-toc-inline">
+      <summary>{t['toc']}</summary>
+      <ol></ol>
+    </details>
+
+""" if meta.get("inline_toc", True) else ""
     subtitle = f'\n      <p class="post-alt">{esc(m["subtitle"])}</p>' if m.get("subtitle") else ""
     return f"""<!DOCTYPE html>
 <html lang="{t['html_lang']}">
@@ -336,7 +360,7 @@ def render_post(meta: dict, lang: str, body: str, langs: list[str]) -> str:
 <body class="post-page" data-locale="{t['locale']}">
 <!-- generated by blog-src/build.py from blog-src/{slug}/; edit the source, not this file -->
 
-{topbar(lang)}
+{topbar(lang, show_locale_switch=len(langs) > 1)}
 
   <nav class="post-toc" aria-label="{t['toc']}">
     <a class="post-back post-toc__back" href="{t['blog']}">{ICON_BACK}<span>{back_label}</span></a>
@@ -352,17 +376,12 @@ def render_post(meta: dict, lang: str, body: str, langs: list[str]) -> str:
         <time datetime="{meta['date']}">{meta['date']}</time>
         <span>{t['minutes'].format(n=minutes)}</span>
       </div>
-      <h1>{format_title(title)}</h1>{subtitle}
+{hero}      <h1>{format_title(title)}</h1>{subtitle}
       <div class="post-byline">{head_by}</div>
       <div class="ruler" aria-hidden="true"></div>
     </header>
 
-    <details class="post-toc-inline">
-      <summary>{t['toc']}</summary>
-      <ol></ol>
-    </details>
-
-{body.strip()}
+{inline_toc}{body.strip()}
 
     <footer class="post-end">
       <span>{t['by']}{esc(authors)}</span>
@@ -406,70 +425,78 @@ def render_alias(target: str, title: str) -> str:
 """
 
 
+def render_hero(meta: dict) -> str:
+    hero = meta.get("hero_cover")
+    if not hero:
+        return ""
+    root = post_url(meta["slug"], "zh")
+    alt = esc(hero.get("alt", ""))
+    width, height = (int(v) for v in hero["size"])
+    attrs = f'width="{width}" height="{height}" alt="{alt}" decoding="async"'
+    outer_style = "margin:14px 0 22px"
+    image_style = ""
+    if hero.get("aspect"):
+        x, y = (int(v) for v in hero["aspect"])
+        position_y = min(100, max(0, int(hero.get("position_y", 50))))
+        outer_style += f";aspect-ratio:{x}/{y};overflow:hidden;border-radius:6px;border:1px solid var(--wb-border-subtle)"
+        image_style = f' style="height:100%;object-fit:cover;object-position:center {position_y}%;border:0;border-radius:0"'
+    dark = hero.get("dark")
+    scope = ' class="theme-logo--light"' if dark else ""
+    light_img = f'<img{scope} src="{root}{esc(hero["light"])}" {attrs}{image_style}>'
+    dark_img = f'\n        <img class="theme-logo--dark" src="{root}{esc(dark)}" {attrs}{image_style}>' if dark else ""
+    return f"""      <div class="fig post-cover" style="{outer_style}">
+        {light_img}{dark_img}
+      </div>
+"""
+
+
 def cover_html(p: dict) -> str:
     cover = p["meta"].get("cover")
     if not cover:
         return ""
-    if cover.endswith(".svg"):
+    if cover.endswith(".svg") and not cover.startswith("/"):
         path = p["dir"] / cover
         return path.read_text(encoding="utf-8").strip() if path.exists() else ""
-    return f'<img src="{post_url(p["meta"]["slug"], "zh")}{cover}" alt="" loading="lazy">'
+    dimensions = p["meta"].get("cover_size")
+    size = f' width="{int(dimensions[0])}" height="{int(dimensions[1])}"' if dimensions else ""
+    position = p["meta"].get("cover_position_y")
+    crop = f' style="object-position:center {min(100, max(0, int(position)))}%"' if position is not None else ""
+    url = post_asset_url(p["meta"]["slug"], cover)
+    img = f'<img src="{esc(url)}"{size}{crop} alt="" loading="lazy">'
+    webp = p["meta"].get("cover_webp")
+    if webp:
+        source = post_asset_url(p["meta"]["slug"], webp)
+        return f'<picture><source type="image/webp" srcset="{esc(source)}">{img}</picture>'
+    return img
 
 
 def render_index(lang: str, posts: list[dict]) -> str:
     t = L10N[lang]
     links, scripts = assets(INDEX_CSS, INDEX_JS)
 
-    def view(p: dict) -> dict:
-        m = p["meta"]
+    def card(p: dict) -> str:
+        meta = p["meta"]
         show = lang if lang in p["langs"] else "zh"
-        flags = []
-        if show != lang and t["zh_only"]:
-            flags.append(t["zh_only"])
-        return {"m": m, "mm": m[show], "href": post_url(m["slug"], show), "minutes": p["minutes"][show],
-                "flags": "".join(f'<span class="bl-flag">{esc(f)}</span>' for f in flags),
-                "authors": " · ".join(x for x in byline(m, lang) if x),
-                "people": byline(m, lang)[0], "team": byline(m, lang)[1]}
-
-    def card(p: dict, size: str) -> str:
-        r = view(p)
-        title = format_title(r["mm"]["title"]) if size == "big" else esc(r["mm"]["title"])
-        tag = "h2" if size == "big" else "h3"
-        art = cover_html(p) if size != "grid" else ""
-        if size != "grid":
+        text = meta[show]
+        flag = f'<span class="bl-flag">{esc(t["zh_only"])}</span>' if show != lang and t["zh_only"] else ""
+        people, team = byline(meta, lang)
+        minutes = t["short_minutes"].format(n=p["minutes"][show])
+        art = cover_html(p)
+        if art:
             art = art.replace("<svg ", '<svg preserveAspectRatio="xMidYMid slice" ', 1)
-            art = f'<div class="bl-art">{art}</div>' if art else '<div class="bl-art is-blank" aria-hidden="true"></div>'
-        who = esc(r["people"] or r["team"])
-        return f"""      <a class="bl-card bl-card--{size}" href="{r['href']}">
+            art = f'<div class="bl-art">{art}</div>'
+        else:
+            art = '<div class="bl-art is-blank" aria-hidden="true"></div>'
+        return f"""      <a class="bl-card" href="{post_url(meta['slug'], show)}">
         {art}<div class="bl-card__body">
-          <div class="bl-meta"><time datetime="{r['m']['date']}">{r['m']['date']}</time>{r['flags']}</div>
-          <{tag} class="bl-card__title">{title}</{tag}>
-          <p class="bl-card__sum">{esc(r['mm'].get('summary', ''))}</p>
-          <div class="bl-card__foot"><span>{who}</span><span>{t['short_minutes'].format(n=r['minutes'])}</span></div>
+          <div class="bl-meta"><time datetime="{meta['date']}">{meta['date']}</time>{flag}</div>
+          <h2 class="bl-card__title">{format_title(text["title"])}</h2>
+          <p class="bl-card__sum">{esc(text.get('summary', ''))}</p>
+          <div class="bl-card__foot"><span>{esc(people or team)}</span><span>{minutes}</span></div>
         </div>
       </a>"""
 
-    feat = posts[:3]
-    side = "".join(card(p, "side") for p in feat[1:])
-    side_html = f'\n      <div class="bl-feat__side">\n{side}\n      </div>' if side else ""
-    lead_html = f"""    <section class="bl-feat{'' if side else ' is-solo'}">
-{card(feat[0], "big")}{side_html}
-    </section>"""
-
-    rest = posts[3:]
-    list_html = ""
-    if rest:
-        list_html = f"""
-
-    <section class="bl-all" aria-labelledby="bl-all-h">
-      <div class="bl-all__bar">
-        <h2 id="bl-all-h">{t['all_posts']}<span class="bl-count">{len(rest)}</span></h2>
-      </div>
-      <div class="bl-grid">
-{chr(10).join(card(p, "grid") for p in rest)}
-      </div>
-    </section>"""
-
+    # All listed posts share one grid. The compact archive idea is documented only in README.md.
     langs = ["zh", "en"]
     canonical = f"{ORIGIN}{t['blog']}"
     return f"""<!DOCTYPE html>
@@ -503,7 +530,9 @@ def render_index(lang: str, posts: list[dict]) -> str:
   <main class="bl">
     <h1 class="bl-h1">{t['index_title']}</h1>
 
-{lead_html}{list_html}
+    <div class="bl-grid">
+{chr(10).join(card(p) for p in posts)}
+    </div>
   </main>
 
 {FOOTER}
@@ -777,6 +806,7 @@ def render_robots_txt() -> str:
 def render_sitemap_xml(listed: list[dict]) -> str:
     urls = [f"{ORIGIN}{zh_p}" for _, zh_p, _ in CORE_PAGES]
     urls += [f"{ORIGIN}{en_p}" for _, _, en_p in CORE_PAGES]
+
     if listed:
         urls.append(f"{ORIGIN}/research/")
         urls.append(f"{ORIGIN}/en-US/research/")
@@ -1005,6 +1035,7 @@ def main() -> int:
                       "minutes": {lg: meta.get(lg, {}).get("minutes") or reading_minutes(b, lg) for lg, b in bodies.items()}})
 
     listed = [p for p in posts if p["meta"].get("listed", True) and not p["dir"].name.startswith("_")]
+    listed.sort(key=lambda p: p["meta"].get("research_order", math.inf))
     listed.sort(key=lambda p: p["meta"]["date"], reverse=True)
 
     if all_errors:
@@ -1052,6 +1083,21 @@ def main() -> int:
                         for f in used:
                             shutil.copy2(f, dst / f.name)
                         print(f"  copied {dst.relative_to(SITE)}/")
+
+        src_images = p["dir"] / "images"
+        if src_images.is_dir():
+            for lang, body in p["bodies"].items():
+                dst = SITE / ("research" if lang == "zh" else "en-US/research") / slug / "images"
+                if dst.exists():
+                    shutil.rmtree(dst)
+                used = [f for f in src_images.rglob("*") if f.is_file() and f"images/{f.relative_to(src_images).as_posix()}" in body]
+                if used:
+                    dst.mkdir(parents=True, exist_ok=True)
+                    for f in used:
+                        rel = f.relative_to(src_images)
+                        (dst / rel).parent.mkdir(parents=True, exist_ok=True)
+                        shutil.copy2(f, dst / rel)
+                    print(f"  copied {dst.relative_to(SITE)}/")
 
     if listed:
         print("index:")
