@@ -4,7 +4,7 @@
   "listed": true,
   "zh": {
     "title": "模型参加考试会紧张吗：哪些线索会让模型评测失真？",
-    "subtitle": "Do Models Get Test Anxiety? How Evaluation Cues Can Skew Benchmark Results",
+    "subtitle": "Do Models Get Test Anxiety? How Evaluation Cues Skew Benchmark Results",
     "summary": "通过 546 次受控实验与 5 套开源基准审计，系统排查哪些评测意识线索会扭曲模型的得分、步数与算力消耗，以及哪些常见担忧只是虚惊一场。"
   },
   "cover": "assets/封面-大肥鱼干活.png",
@@ -17,7 +17,7 @@
     "yyong119"
   ],
   "en": {
-    "title": "Do Models Get Test Anxiety? How Evaluation Cues Can Skew Benchmark Results",
+    "title": "Do Models Get Test Anxiety? How Evaluation Cues Skew Benchmark Results",
     "summary": "Across five open benchmarks and 546 controlled runs, we examined which evaluation cues skew scores, step counts and compute costs, and which common concerns proved unfounded."
   }
 }
