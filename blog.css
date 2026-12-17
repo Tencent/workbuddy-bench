@@ -58,7 +58,7 @@ body.blog-page{
 .bl-card:hover{ border-color: var(--wb-border-strong); box-shadow: var(--wb-shadow-card); }
 .bl-card:hover .bl-card__title{ color: var(--wb-brand-primary); }
 .bl-art{ flex: none; aspect-ratio: 16 / 10; overflow: hidden; border-bottom: 1px solid var(--wb-border-subtle); }
-.bl-art svg, .bl-art img{ display: block; width: 100%; height: 100%; object-fit: cover; }
+.bl-art picture, .bl-art svg, .bl-art img{ display: block; width: 100%; height: 100%; object-fit: cover; }
 .bl-art.is-blank{
   background-color: var(--wb-surface-2);
   background-image:

@@ -287,6 +287,11 @@ def post_json_ld(meta: dict, lang: str, canonical: str, og_img_url: str) -> str:
     return json_ld(doc)
 
 
+def post_asset_url(slug: str, path: str) -> str:
+    """Resolve an article-relative asset or a shared site-root asset."""
+    return path if path.startswith("/") else post_url(slug, "zh") + path
+
+
 def render_post(meta: dict, lang: str, body: str, langs: list[str]) -> str:
     t = L10N[lang]
     m = meta[lang]
@@ -313,7 +318,7 @@ def render_post(meta: dict, lang: str, body: str, langs: list[str]) -> str:
     robots = '\n  <meta name="robots" content="noindex">' if not meta.get("listed", True) else ""
     raster = meta.get("cover") and not meta["cover"].endswith(".svg")
     if raster:
-        og_img_url = f"{ORIGIN}{post_url(slug, 'zh')}{meta['cover']}"
+        og_img_url = ORIGIN + post_asset_url(slug, meta["cover"])
     elif (SRC / slug / "assets" / "cover.png").is_file():
         og_img_url = f"{ORIGIN}{post_url(slug, 'zh')}assets/cover.png"
     else:
@@ -449,14 +454,20 @@ def cover_html(p: dict) -> str:
     cover = p["meta"].get("cover")
     if not cover:
         return ""
-    if cover.endswith(".svg"):
+    if cover.endswith(".svg") and not cover.startswith("/"):
         path = p["dir"] / cover
         return path.read_text(encoding="utf-8").strip() if path.exists() else ""
     dimensions = p["meta"].get("cover_size")
     size = f' width="{int(dimensions[0])}" height="{int(dimensions[1])}"' if dimensions else ""
     position = p["meta"].get("cover_position_y")
     crop = f' style="object-position:center {min(100, max(0, int(position)))}%"' if position is not None else ""
-    return f'<img src="{post_url(p["meta"]["slug"], "zh")}{esc(cover)}"{size}{crop} alt="" loading="lazy">'
+    url = post_asset_url(p["meta"]["slug"], cover)
+    img = f'<img src="{esc(url)}"{size}{crop} alt="" loading="lazy">'
+    webp = p["meta"].get("cover_webp")
+    if webp:
+        source = post_asset_url(p["meta"]["slug"], webp)
+        return f'<picture><source type="image/webp" srcset="{esc(source)}">{img}</picture>'
+    return img
 
 
 def render_index(lang: str, posts: list[dict]) -> str:
