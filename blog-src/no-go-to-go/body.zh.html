@@ -1,0 +1,2630 @@
+    <p>十年前，<a href="https://www.nature.com/articles/nature16961" target="_blank" rel="noopener">AlphaGo</a> 用专用神经网络与树搜索攻克了 19×19 围棋；十年后，我们把同一副棋盘缩到 9×9，搬到了今天最前沿的通用大模型与 Coding Agent 面前。</p>
+
+    <p>标题里的 <strong>No-Go to Go</strong>，正是这轮实验最直观的写照：直接让裸模型下 9×9 围棋，几乎清一色是 <span class="hl-o">No-Go（对经典引擎全员 0 胜，落子质量贴着随机线打转）</span>；但只要把<strong>思考预算、纯图像输入与代码工具</strong>这三个维度逐一拆开，同样一批模型里，有的靠深度推理正面击败了经典引擎 GNU Go，有的仅凭一张 404 像素棋盘图把失误率压降六成，还有的在断网容器里从零写出 C++ 搜索引擎、一路赢到了业余级位水平。</p>
+
+    <p>这篇文章沿着<strong>两条主线</strong>展开：一条看<strong>能力</strong>，探究今天的前沿大模型到底能把围棋下到什么程度；另一条看<strong>评测</strong>，展示只要改动三个平时很少写进榜单标题的设置，同一批模型的排名就会彻底洗牌。把这几个坑拆清楚，或许比围棋分数本身更有参考价值。</p>
+
+    <details class="go-primer">
+      <summary>
+        <span class="go-primer__sum-left">
+          <span class="go-primer__pill">1 分钟互动速成</span>
+          <span>
+            <span class="go-primer__sum-title">不熟悉围棋规则？点这里在 7×7 迷你棋盘上 5 步上手</span>
+            <span class="go-primer__sum-sub">① 落子与气 · ② 提子与禁自杀 · ③ 两眼活棋 · ④ 计分与贴目 · ⑤ AI 引擎与点损</span>
+          </span>
+        </span>
+        <span class="go-primer__toggle" aria-hidden="true"></span>
+      </summary>
+      <div class="go-primer__body">
+        <div class="goban-fig">
+          <script type="application/json">{"type":"go-primer"}</script>
+        </div>
+      </div>
+    </details>
+
+    <h2 id="chapter-1">一、先把标尺校准：为什么是 9×9 与 KataGo 点损</h2>
+
+    <div class="sn-flow">
+      <p>在贴出任何模型分数之前，先交代清楚这套实验的计量方式。对于不常下围棋的读者，有三个前置设计需要先说明。</p>
+
+      <p><strong>为什么选 9×9，而不是 19×19 或 7×7？</strong> 标准 19×19 一局动辄 250–350 手，深度推理模型跑完一局要三到五个小时，几乎无法做多组受控消融；而且当前裸模型在 81 个交叉点上都还接近随机，放到 361 个点上只会产出几百手噪声。反过来，7×7 又太小，把 <a href="https://www.gnu.org/software/gnugo/" target="_blank" rel="noopener">GNU Go 3.8</a> 放到 7×7 上，各档棋力的失误率几乎全部坍缩到 0.00，刻度挤成一团。9×9 至今未被数学完全求解（<a href="https://rolandgao.com/gobench.pdf" target="_blank" rel="noopener">GoBench</a> 也选了同一尺寸），40–80 手一局，完整包含死活、劫争与官子，是当下能拉开清晰分辨率的尺寸。<span class="sn">统一裁判规则：9×9 棋盘、黑贴 7.5 目、Tromp-Taylor 面积计分、禁全局同形与自杀、连续两手停着终局。</span></p>
+
+      <p><strong>为什么不直接比胜率，而是用 KataGo 算“平均每手点损”？</strong> 因为在裸模型阶段，胜率几乎没有信息量：后面你会看到，六个旗舰模型在低思考下对最基础的经典规则引擎 GNU Go 也只能拿 <code>0–6</code>。只报胜率就是一排 0%，完全看不出谁接近引擎、谁在乱下。我们引入开源界最强的 AlphaZero 系引擎 <a href="https://github.com/lightvector/KataGo" target="_blank" rel="noopener">KataGo</a>（远超人类职业九段，采用 <code>b18c384nbt-humanv0</code> 权重与 64 visits 分析），角色类似国际象棋评测里的 Stockfish：终局后逐手比对“模型实际落点”与“KataGo 首选点”的预期目数差，取均值得到<span class="hl-b">平均每手点损（mean point loss，单位为目，越接近 0 越强）</span>，把一堵全是 0% 的胜率墙拆成连续刻度。<span class="sn">评分使用本地 CPU 版 KataGo v1.15.3（<code>b18c384nbt-humanv0</code>，64 visits；实验 B 锦标赛 32 visits），未访问着法强制追加同预算搜索。</span></p>
+
+      <p><strong>点损怎么对应到棋力直觉？</strong> 围棋业余棋力从低到高分为级位（kyu，数字越小越强，如 15 级 → 5 级）和段位（dan，数字越大越强，如 1 段 → 5 段）。我们让 KataGo 官方拟人策略头（Human-SL）、经典规则引擎 GNU Go 3.8 L5、无神经网络的蒙特卡洛引擎 <a href="https://github.com/pasky/pachi" target="_blank" rel="noopener">Pachi</a>（2000 次模拟）以及均匀随机落子，各自与 GNU Go 3.8 L5 黑白交替对弈 12 局，先刻出整条参照标尺：<span class="sn">8 档参照各与 GNU Go 3.8 L5 黑白交替 12 局（共 96 局）；95% 置信区间用 3,000 次局级 Bootstrap 计算。</span></p>
+    </div>
+
+    <figure class="fig is-medium">
+      <p class="fig__title"><span class="fig-no">图 1</span>八个参照对手在 9×9 棋盘上的点损标尺（每档 n=12 局，按传统棋力从高到低排列）</p>
+      <div class="ruler" aria-hidden="true"></div>
+      <div class="goban-fig">
+        <script type="application/json">
+{
+  "type": "ruler",
+  "title": "八个参照对手在 9×9 棋盘上的点损标尺（每档 n=12 局，按传统棋力从高到低排列）",
+  "caption": "每个参照对手与 GNU Go 3.8 L5 黑白交替对弈 12 局（6 黑 6 白，共 96 局），由 KataGo 逐手评分（64 visits）；横线为 95% 置信区间，明确划定三大能力带。",
+  "max": 5.4,
+  "zones": [
+    {
+      "from": 0,
+      "to": 0.65,
+      "label": "业余级位以上神经网络",
+      "tone": "good"
+    },
+    {
+      "from": 0.72,
+      "to": 1.45,
+      "label": "经典搜索引擎门槛",
+      "tone": "warn"
+    },
+    {
+      "from": 3.7,
+      "to": 5.1,
+      "label": "随机落子带",
+      "tone": "bad"
+    }
+  ],
+  "items": [
+    {
+      "label": "KataGo 拟人 5 段",
+      "record": "12–0",
+      "mean": 0.09,
+      "ci": [
+        0.01,
+        0.21
+      ],
+      "median": 0.0,
+      "tone": "good"
+    },
+    {
+      "label": "KataGo 拟人 1 段",
+      "record": "12–0",
+      "mean": 0.11,
+      "ci": [
+        0.06,
+        0.18
+      ],
+      "median": 0.0,
+      "tone": "good"
+    },
+    {
+      "label": "KataGo 拟人 5 级",
+      "record": "12–0",
+      "mean": 0.45,
+      "ci": [
+        0.28,
+        0.65
+      ],
+      "median": 0.0,
+      "tone": "good"
+    },
+    {
+      "label": "KataGo 拟人 10 级",
+      "record": "12–0",
+      "mean": 0.43,
+      "ci": [
+        0.28,
+        0.59
+      ],
+      "median": 0.0,
+      "tone": "good"
+    },
+    {
+      "label": "KataGo 拟人 15 级",
+      "record": "12–0",
+      "mean": 0.91,
+      "ci": [
+        0.38,
+        1.8
+      ],
+      "median": 0.0,
+      "tone": "good"
+    },
+    {
+      "label": "GNU Go 3.8 L5",
+      "record": "7–5",
+      "mean": 0.86,
+      "ci": [
+        0.53,
+        1.33
+      ],
+      "median": 0.07,
+      "tone": "warn"
+    },
+    {
+      "label": "Pachi（2000 模拟·无网络）",
+      "record": "10–2",
+      "mean": 0.85,
+      "ci": [
+        0.56,
+        1.19
+      ],
+      "median": 0.05,
+      "tone": "warn"
+    },
+    {
+      "label": "均匀随机合法落子",
+      "record": "0–12",
+      "mean": 4.37,
+      "ci": [
+        3.85,
+        5.01
+      ],
+      "median": 0.63,
+      "tone": "bad"
+    }
+  ]
+}
+        </script>
+      </div>
+    </figure>
+
+    <p>这条 96 局标尺钉住了三个互不重叠的量级（8 档的局级中位数呈严格单调递增：<code>0.03 &lt; 0.12 &lt; 0.29 &lt; 0.37 &lt; 0.52 &lt; 0.57 &lt; 0.64 &lt;&lt; 3.90</code>），后面的全部模型分数都直接落在这三个刻度里：</p>
+
+    <ul>
+      <li><strong>~4.4 目</strong>：与随手乱下没有本质区别；</li>
+      <li><strong>0.8–1.0 目</strong>：触达 GNU Go、Pachi 这类经典搜索引擎的门槛；</li>
+      <li><strong>< 0.5 目</strong>：进入人类业余高段与中高阶业余级位以上的神经网络棋力带。</li>
+    </ul>
+
+    <h3>从相关工作出发：本文要拆解的三个问题</h3>
+
+    <p>公开社区此前已有几项很有代表性的棋类评测，但各自聚焦在不同的单一维度：<a href="https://rolandgao.com/gobench.pdf" target="_blank" rel="noopener">GoBench</a> 在 9×9 文本盘面上构建了大规模 Elo 与代码持续学习赛道，<a href="https://www.kaggle.com/benchmarks/kaggle/go" target="_blank" rel="noopener">Kaggle Game Arena</a> 在 13×13 文本棋盘上做模型互博，<a href="https://arxiv.org/abs/2608.13221" target="_blank" rel="noopener">TsuGO</a> 在死活题上引入了视觉输入，<a href="https://www.chessbench.live" target="_blank" rel="noopener">chessbench.live</a> 则让模型手写 C++ 国际象棋引擎互打。</p>
+
+    <p>这些榜单的排名之所以经常互相打架，是因为它们各自固定了一套默认设定。我们把<strong>同一批前沿模型</strong>拉到<strong>同一副 9×9 棋盘与同一把点损标尺</strong>下，按递进顺序回答三个问题：</p>
+
+    <ol>
+      <li><strong>纯文本 + 思考预算（第二节）</strong>：在默认文本盘面上，增加思考时间会让模型单调变强，还是反而把棋想坏？</li>
+      <li><strong>图像输入 + 去历史消融（第三节）</strong>：把棋盘换成图片、再彻底撤掉文字着法历史，哪些模型真的会“看图”，哪些只是在借文字绕路？</li>
+      <li><strong>代码工具 + 从零造引擎（第四节）</strong>：把模型放进装有 Python 与 <code>g++</code> 的断网容器里，给它们 20 分钟临场对弈或 30 分钟独立造引擎，能力排序会发生怎样的变化？</li>
+    </ol>
+
+    <h2 id="chapter-2">二、纯文本测试：为什么“想得更久”反而越想越错？</h2>
+
+    <p>先看最常规的测法：统一把思考档位压到最低（<code>low</code>），只提供 ASCII 字符棋盘与极简规则，让六个旗舰模型各与 GNU Go 3.8 L5 下满 6 局（3 黑 3 白），同时纳入 DeepSeek-V4.1-Flash (1214) 以及当前较强的小参数 MoE 模型 Qwen4-35B-A3B 作为参照。因为“秒/手”高度受不同 API 提供商的并发与推理吞吐影响，这里统一用<strong>每手平均输出 token</strong>与<strong>按 OpenRouter 公开单价估算的单局费用</strong>来衡量成本：</p>
+
+    <div class="table-wrap is-medium">
+      <table>
+        <thead><tr><th>模型</th><th class="num">完整对局</th><th class="num">战绩</th><th class="num">平均点损 [95% CI]</th><th class="num">中位数</th><th class="num">非法落子率</th><th class="num">输出 tok/手</th><th class="num">估算费用/局</th></tr></thead>
+        <tbody>
+          <tr><td>Gemini 3.5 Flash</td><td class="num">4/6</td><td class="num">0–6</td><td class="num">3.48 [2.72, 3.98]</td><td class="num">0.72</td><td class="num">4.0%</td><td class="num">988</td><td class="num">$0.37</td></tr>
+          <tr><td>Gemini 3.1 Pro</td><td class="num">6/6</td><td class="num">0–6</td><td class="num">3.95 [2.14, 5.80]</td><td class="num">0.69</td><td class="num">1.9%</td><td class="num">654</td><td class="num">$0.27</td></tr>
+          <tr><td>GPT-6.1 Sol</td><td class="num">6/6</td><td class="num">0–6</td><td class="num">4.75 [3.44, 6.46]</td><td class="num">1.61</td><td class="num">0.0%</td><td class="num">584</td><td class="num">$0.22</td></tr>
+          <tr><td>Claude Opus 5.5</td><td class="num">6/6</td><td class="num">0–6</td><td class="num">5.01 [3.12, 6.81]</td><td class="num">1.42</td><td class="num">0.6%</td><td class="num">2,690</td><td class="num">$1.73</td></tr>
+          <tr><td>GPT-6 Astra</td><td class="num">6/6</td><td class="num">0–6</td><td class="num">5.90 [4.43, 7.21]</td><td class="num">3.07</td><td class="num">1.4%</td><td class="num">514</td><td class="num">$0.75</td></tr>
+          <tr><td>Kimi K3.1-Pro</td><td class="num">6/6</td><td class="num">0–6</td><td class="num">6.30 [4.48, 8.28]</td><td class="num">1.75</td><td class="num">2.3%</td><td class="num">1,707</td><td class="num">$0.43</td></tr>
+          <tr><td><em>DeepSeek-V4.1-Flash (1214)</em>*</td><td class="num">2/2</td><td class="num">0–2</td><td class="num">6.57 [2.79, 10.36]</td><td class="num">1.85</td><td class="num">0.0%</td><td class="num">16,224</td><td class="num">$0.03</td></tr>
+          <tr><td><em>Qwen4-35B-A3B（35B 小模型参照）</em></td><td class="num">3/3</td><td class="num">0–3</td><td class="num">9.36 [6.19, 12.16]</td><td class="num">5.30</td><td class="num">3.9%</td><td class="num">16,361</td><td class="num">$0.06</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <p class="tbl-note">* 注：DeepSeek-V4.1-Flash (1214) 在 <code>low</code> 档仍持续输出超长思考并触发单局 3600 秒硬超时，表中列其完整终局的 <code>high</code> 档实测。OpenRouter 2026-12-15 单价（美元/百万 token，输入 / 输出 / 缓存读）：GPT-6 Astra $10/$50/$1、Claude Opus 5.5 $4/$20/$0.2、Gemini 3.1 Pro $2/$12/$0.2、GPT-6.1 Sol $2/$10/$0.1、Gemini 3.5 Flash $1.5/$9/$0.15、Kimi K3.1-Pro $0.21/$8.1/$0.18、DeepSeek-V4.1-Flash (1214) $0.08/$0.10/$0.006、Qwen4-35B-A3B $0.024/$0.144/$0.0012。</p>
+
+    <div class="sn-flow">
+      <p>结果一眼望去非常“符合常识”：六家旗舰全军覆没，点损挤在 <code>3.48</code> 到 <code>6.30</code> 之间，恰好围着随机落子线（<code>4.37</code>）打转，DeepSeek-V4.1-Flash (1214) 落在 <code>6.57</code>，35B 小模型更是跌到 <code>9.36</code>，连向来以推理见长的 GPT-6 Astra 都排在旗舰靠后。如果实验到此为止，我们就能轻松写出一个爆款结论：“大语言模型根本不会下围棋。”</p>
+
+      <p>但这个结论错在两个地方。</p>
+
+      <p>第一，<strong>把参数写成 <code>low</code>，并不意味着各家模型都在用同一套预算运行。</strong><span class="sn">各厂商接口的思考档位参数命名不同（如 OpenAI 的 <code>reasoning_effort</code>、Anthropic 与 Google 的 <code>thinking</code> 预算），下文统一简称为 <code>low</code>（低思考）与 <code>high</code>（高思考）；部分模型会忽略低预算限制。</span> GPT-6 Astra、GPT-6.1 Sol 和 Gemini 两个型号每手实际只输出 500 到 988 token，而 Claude Opus 5.5 在 <code>low</code> 档就已经每手吐出 2,690 token；DeepSeek-V4.1-Flash（无论旧版还是 1214 新版）与 Qwen4-35B-A3B 更是每手狂吐 1.6 万 token 以上。不审计实际输出 token 的“同档位对比”，本质上是在用不同尺子量人。</p>
+
+      <p>第二，当我们松开限制、把各家前沿模型推到<strong>高思考（<code>high</code>）</strong>扫频时，更反直觉的事情发生了：<strong>它们没有一起变强，而是朝着截然相反的方向裂开了：</strong></p>
+    </div>
+
+    <figure class="fig is-medium">
+      <p class="fig__title"><span class="fig-no">图 2</span>增加思考预算后，不同前沿模型走出相反的曲线</p>
+      <div class="ruler" aria-hidden="true"></div>
+      <div class="goban-fig">
+        <script type="application/json">
+{
+  "type": "divergence",
+  "title": "增加思考预算后，不同前沿模型走出相反的曲线",
+  "caption": "横轴为每手平均输出 token（对数刻度），纵轴为对 GNU Go 3.8 L5 的平均点损（上方接近 0 更强）。只统计完整终局对局；右侧独立标出 DeepSeek-V4.1-Flash (1214) 高思考实测点。",
+  "xLabel": "每手平均输出 token（对数刻度）",
+  "yLabel": "平均点损（↓ 越靠上越强）",
+  "xDomain": [
+    350,
+    22000
+  ],
+  "yDomain": [
+    0,
+    9.2
+  ],
+  "xTicks": [
+    500,
+    1000,
+    2000,
+    4000,
+    8000,
+    16000
+  ],
+  "yTicks": [
+    0,
+    2,
+    4,
+    6,
+    8
+  ],
+  "refs": [
+    {
+      "y": 0.86,
+      "label": "GNU Go 3.8 L5（0.86）",
+      "tone": "good"
+    },
+    {
+      "y": 4.37,
+      "label": "随机落子（4.37）",
+      "tone": "bad"
+    }
+  ],
+  "series": [
+    {
+      "id": "astra",
+      "label": "GPT-6 Astra",
+      "tone": "astra",
+      "points": [
+        {
+          "x": 489,
+          "y": 4.18,
+          "label": "最低档",
+          "detail": "4 局 1–3，平均点损 4.18，约 $0.75/局"
+        },
+        {
+          "x": 4672,
+          "y": 1.59,
+          "label": "高档",
+          "detail": "4/4 完局 3–1 击败 GNU Go！执白两局均净胜 12.5 目，恶手率仅 9.2%，约 $7.90/局"
+        }
+      ]
+    },
+    {
+      "id": "opus",
+      "label": "Claude Opus 5.5",
+      "tone": "opus",
+      "points": [
+        {
+          "x": 1685,
+          "y": 3.75,
+          "label": "关闭思考",
+          "pos": "top",
+          "detail": "4/6 完局，含一局执白 18.5 目完胜，约 $1.13/局"
+        },
+        {
+          "x": 3207,
+          "y": 6.3,
+          "label": "最低档",
+          "pos": "right",
+          "detail": "3/4 完局 0–4，恶手率 34.1%"
+        },
+        {
+          "x": 3482,
+          "y": 5.23,
+          "label": "高档",
+          "pos": "right",
+          "detail": "4 局 0–4，恶手率升至 31.7%，约 $1.76/局"
+        }
+      ]
+    },
+    {
+      "id": "gemini",
+      "label": "Gemini 3.5 Flash",
+      "tone": "gemini",
+      "points": [
+        {
+          "x": 961,
+          "y": 3.48,
+          "label": "低档",
+          "pos": "top",
+          "detail": "4/6 完局 0 胜，约 $0.37/局"
+        },
+        {
+          "x": 5750,
+          "y": 8.39,
+          "label": "中档",
+          "pos": "bottom",
+          "detail": "3/4 完局 0 胜，中档点损明显反冲"
+        },
+        {
+          "x": 10988,
+          "y": 2.1,
+          "label": "高档",
+          "pos": "top",
+          "detail": "4/4 完局 0 胜，回落至 2.10 [1.45, 2.82]，约 $3.47/局"
+        }
+      ]
+    },
+    {
+      "id": "deepseek",
+      "label": "DeepSeek-V4.1-Flash (1214)",
+      "tone": "deepseek",
+      "points": [
+        {
+          "x": 16224,
+          "y": 6.57,
+          "label": "高档",
+          "pos": "left",
+          "detail": "2/2 完局 0–2，16,224 tok/手，平均点损 6.57 [2.79, 10.36]，仅约 $0.03/局"
+        }
+      ]
+    }
+  ]
+}
+        </script>
+      </div>
+    </figure>
+
+    <p>GPT-6 Astra 是全场唯一<span class="hl-g">靠拉长思考真正算通棋盘的模型</span>，这也和大家对 GPT 系列符号推理能力的直觉一致。从低思考（<code>low</code>，每手 514 token，点损 <code>5.90</code>；消融对照组 489 token，点损 <code>4.18</code>）推到高思考（<code>high</code>，每手 4,776 token）后，它在 4 局平衡对局（2 黑 2 白）里<strong>以 <code>3–1</code> 正面击败经典引擎 GNU Go 3.8 L5</strong>（平均点损 <strong><code>1.59 [1.16, 1.90]</code></strong>，执白两局均净胜 12.5 目，恶手率低至 <code>9.2%</code>）。代价同样清晰：按 OpenRouter 公开价估算单局成本约 <strong>$7.90</strong>（相比之下 DeepSeek-V4.1-Flash (1214) 尽管每手吐出 1.6 万 token，单局仅约 <strong>$0.03</strong>，相差超过 260 倍）。</p>
+
+    <p>其余旗舰切到 <code>high</code> 档后，则普遍出现<span class="hl-o">横走甚至明显反噬</span>：</p>
+
+    <ul>
+      <li><strong>Claude Opus 5.5</strong> 表现出明显的“开思考反噬”：它纯文字表现最好的一档反而是<strong>关闭扩展思考</strong>（点损 <code>3.75</code>，还在四局里执白 18.5 目完胜过 GNU Go 一盘）；一旦打开思考，无论是最低档（<code>6.30</code>）还是高档（<code>5.23</code>），大于 5 目的恶手率都跳升到 <code>31%–34%</code>，整体点损退步到 5–6 目区间。</li>
+      <li><strong>Gemini 3.1 Pro</strong> 同样明显反噬：从 <code>low</code> 档（<code>3.95</code>，654 tok/手，约 <code>$0.27/局</code>）拉到 <code>high</code> 档（9,511 tok/手，3/3 完局，约 <code>$2.02/局</code>），点损恶化到 <strong><code>6.35 [2.72, 13.17]</code></strong>。</li>
+      <li><strong>GPT-6.1 Sol</strong> 开到 <code>high</code> 档（5,627 tok/手，2/2 完局，约 <code>$1.65/局</code>）点损 <code>5.05 [3.31, 6.78]</code>，几乎与 <code>low</code> 档（<code>4.75</code>）横走；<strong>DeepSeek-V4.1-Flash (1214)</strong> 在 <code>high</code> 档（16,224 tok/手，2/2 完局，仅约 <code>$0.03/局</code>）终于能稳定走完对局，但点损 <code>6.57 [2.79, 10.36]</code> 依然留在随机带上方；<strong>Gemini 3.5 Flash</strong> 则是典型的非单调深 V：先在中档暴冲到 <code>8.39</code>，堆到 <code>high</code> 档（1.15 万 token/手，4/4 完局，约 <code>$3.47/局</code>）才落回 <strong><code>2.10 [1.45, 2.82]</code></strong>。</li>
+    </ul>
+
+    <p>为什么“想得更久”反而会把棋想坏？直接对照两家模型的<strong>真实推理原文</strong>就能看清机制：</p>
+
+    <figure class="fig is-medium">
+      <p class="fig__title"><span class="fig-no">图 3</span>轨迹对照一：ASCII 文本盘面下，长思考如何把幻觉滚成 19.89 目严重失误</p>
+      <div class="ruler" aria-hidden="true"></div>
+      <div class="goban-fig">
+        <script type="application/json">
+{
+  "type": "trace",
+  "title": "轨迹对照一：ASCII 文本盘面下，长思考如何把幻觉滚成 19.89 目严重失误",
+  "caption": "均摘自对阵 GNU Go 3.8 L5 的真实推理轨迹原文；模型看到的是一维 ASCII 文本，没有任何外部状态核对器。",
+  "layout": "split",
+  "cases": [
+    {
+      "id": "opus-high-blunder",
+      "label": "Claude Opus 5.5（ASCII 高思考）",
+      "badge": "第 35 手 B G4 · 点损 19.89 目",
+      "tone": "opus",
+      "summary": "推理链开头逐行默读 ASCII 时数错气数，随后自信推导出“F1 和 E2 都是自杀禁着点”，主动放弃整块可救的大龙。",
+      "steps": [
+        {
+          "tag": "推理原文",
+          "title": "逐行扫描一维 ASCII 字符",
+          "highlight": "bad",
+          "body": "I'm reading through the board row by row... I note that F1 is the only liberty left for the black stones on G2, G1 and H1, so they're in atari."
+        },
+        {
+          "tag": "最终回复",
+          "title": "在错误前提上自信排除正解",
+          "highlight": "bad",
+          "body": "Black's group at G1, G2 and H1 has only one liberty left, F1, so it cannot be saved this turn.\n- F1 is illegal. It would leave that group with no liberties... so it is suicide.\n- E2 is illegal. -> 最终脱先落子 G4（单手净亏 19.89 目）"
+        }
+      ]
+    },
+    {
+      "id": "astra-native-clean",
+      "label": "GPT-6 Astra（ASCII 高思考）",
+      "badge": "第 43 手 B H6 · 点损 −0.11 目",
+      "tone": "astra",
+      "summary": "同样面对纯文本盘面，能在脑内稳定追踪局部联络与断点的先后手关系，中后盘官子零严重失误收束。",
+      "steps": [
+        {
+          "tag": "推理原文",
+          "title": "逐点核对联络与断点",
+          "highlight": "good",
+          "body": "E6 connects two groups effectively, while connecting white E7 seems illegal. If there's an intrusion at white F6, it would be surrounded by E6, B, F7, B, and empty G6, so I could use G6, but it's not urgent."
+        },
+        {
+          "tag": "最终回复",
+          "title": "干净落子收官",
+          "highlight": "good",
+          "body": "<move>H6</move>  （KataGo 评分 −0.11 目，贴合首选）"
+        }
+      ]
+    }
+  ]
+}
+        </script>
+      </div>
+    </figure>
+
+    <p>原因一眼就能看穿：在一维 ASCII 文本里，二维棋盘被摊平成九行孤立的字符，一块棋的断点、眼位和剩余气数只能靠模型在脑内硬凑坐标。<strong>模型没有外部状态验证器。</strong> 只要思维链前 200 字把某块黑棋的气数算错一步，后面几千字的深算不会自动纠偏，反而会把它当成铁律继续推演，自信满满地把正解排除成“自杀禁着点”。</p>
+
+    <aside class="insight">
+      <div class="insight__head">
+        <span class="insight__badge">小结 1</span>
+        <span class="insight__title">没有状态验证器时，长思考既可能算通棋盘，也可能放大幻觉</span>
+      </div>
+      <p><strong>能力发现</strong>：在二维空间状态推演上，延长思考并不保证单调变强；一旦思维链前段把气数或眼位算错，后续几千字推理只会把错误前提当成铁律继续演绎。</p>
+      <p><strong>评测启示</strong>：思考档位名（<code>low</code> / <code>high</code>）在不同提供方之间并不可比，必须把<strong>实测输出 token 消耗</strong>和参数设置一起写入榜单。</p>
+    </aside>
+
+    <p>这自然引出第二个问题：既然 Claude Opus 5.5 是在“把二维棋盘压成一维 ASCII”这一步栽了跟头，那如果我们<strong>锁死思考档位不变</strong>，直接把棋盘画成图片交给多模态模型，它的真实读盘能力到底如何？</p>
+
+    <h2 id="chapter-3">三、图像测试：撤掉文字历史后，真视觉与伪视觉如何分家</h2>
+
+    <p>为了把“输入模态”和上一节的“思考长度”彻底解耦，这一节<strong>把所有模型的思考档位统一锁死在低思考（<code>low</code>）</strong>，固定相同的种子与黑白顺序，只改变模型每一手能看到的输入：</p>
+
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>输入模式</th><th>ASCII 文字棋盘</th><th>404×404 棋盘图</th><th>完整着法历史（<code>1. B E5 2. W D4 ...</code>）</th><th>实际测到的是什么</th></tr></thead>
+        <tbody>
+          <tr><td><strong>1. 纯文字</strong></td><td>有</td><td>无</td><td>有</td><td>一维符号重建与文本推演</td></tr>
+          <tr><td><strong>2. 图片 + 历史</strong>（常见测法）</td><td>无</td><td>有</td><td><strong>有</strong></td><td>视觉与文本混杂（模型可偷看历史绕过视觉）</td></tr>
+          <tr><td><strong>3. 纯图片（无历史）</strong></td><td>无</td><td><strong>有</strong></td><td><strong>无</strong></td><td><strong>纯二维像素读盘能力</strong></td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="sn-flow">
+      <p>为什么要多拆出第三列“纯图片（无历史）”？因为一段完整的着法序列在信息论上等价于整张棋盘。常规多模态评测只把 ASCII 换成 PNG、却保留文字着法历史，模型完全可以“闭着眼睛不看图”，仅靠解析那串文字在脑内重建盘面。只有把历史文字彻底抽走，真视觉和伪视觉才会原形毕露。</p>
+
+      <p>五家视觉旗舰模型跑完配对三方消融后，出现了整场实验里最剧烈的分化：</p>
+    </div>
+
+    <figure class="fig is-medium">
+      <p class="fig__title"><span class="fig-no">图 4</span>撤掉着法历史后，五家视觉模型向相反方向撕裂（low 档配对，n=4–6）</p>
+      <div class="ruler" aria-hidden="true"></div>
+      <div class="goban-fig">
+        <script type="application/json">
+{
+  "type": "slope",
+  "title": "撤掉着法历史后，五家视觉模型向相反方向撕裂（low 档配对，n=4–6）",
+  "caption": "5 个视觉模型黑白交替配对（思考档位全程锁死 low，除 Opus 为 n=4 外其余 4 家均扩充至 n=6），对比纯文字、图片加历史与纯图片三种输入的平均点损；右侧标注纯图片相对纯文字的变化。",
+  "columns": [
+    "纯文字",
+    "图片 + 历史",
+    "纯图片（无历史）"
+  ],
+  "yMax": 11.0,
+  "rows": [
+    {
+      "id": "opus",
+      "label": "Claude Opus 5.5",
+      "tone": "opus",
+      "values": [
+        5.01,
+        2.28,
+        1.98
+      ],
+      "delta": "−3.03 (−60%)"
+    },
+    {
+      "id": "sol",
+      "label": "GPT-6.1 Sol",
+      "tone": "sol",
+      "values": [
+        4.75,
+        4.3,
+        5.32
+      ],
+      "delta": "+0.57"
+    },
+    {
+      "id": "astra",
+      "label": "GPT-6 Astra",
+      "tone": "astra",
+      "values": [
+        5.9,
+        3.9,
+        6.19
+      ],
+      "delta": "+0.29"
+    },
+    {
+      "id": "gemini",
+      "label": "Gemini 3.1 Pro",
+      "tone": "gemini",
+      "values": [
+        3.95,
+        3.46,
+        8.48
+      ],
+      "delta": "+4.53 (+115%)"
+    },
+    {
+      "id": "kimi",
+      "label": "Kimi K3.1-Pro",
+      "tone": "kimi",
+      "values": [
+        6.3,
+        8.18,
+        9.84
+      ],
+      "delta": "+3.54 (+56%)"
+    }
+  ],
+  "preview": {
+    "positionMoves": [
+      [
+        "B",
+        "E5"
+      ],
+      [
+        "W",
+        "D4"
+      ],
+      [
+        "B",
+        "E4"
+      ],
+      [
+        "W",
+        "D3"
+      ],
+      [
+        "B",
+        "D5"
+      ],
+      [
+        "W",
+        "E3"
+      ],
+      [
+        "B",
+        "C4"
+      ],
+      [
+        "W",
+        "G7"
+      ],
+      [
+        "B",
+        "C3"
+      ],
+      [
+        "W",
+        "D7"
+      ],
+      [
+        "B",
+        "F3"
+      ],
+      [
+        "W",
+        "F2"
+      ],
+      [
+        "B",
+        "D2"
+      ],
+      [
+        "W",
+        "G2"
+      ],
+      [
+        "B",
+        "E2"
+      ]
+    ],
+    "historySnippet": "1. B E5  2. W D4  3. B E4  4. W D3  5. B D5  6. W E3  7. B C4  8. W G7  9. B C3  10. W D7  11. B F3  12. W F2  13. B D2  14. W G2  15. B E2",
+    "asciiSnippet": "  A B C D E F G H J\n9 . . . . . . . . .\n8 . . . . . . . . .\n7 . . . O . . O . .\n6 . . . . . . . . .\n5 . . . X X . . . .\n4 . . X O X . . . .\n3 . . X O O X . . .\n2 . . . X X O O . .\n1 . . . . . . . . ."
+  }
+}
+        </script>
+      </div>
+    </figure>
+
+    <p>把斜率图压缩成三类清晰的模型特性，分化一目了然：</p>
+
+    <ul>
+      <li><strong>直觉式二维视觉（Claude Opus 5.5）</strong>：撤掉文字历史、只看 404px 纯像素后，点损比纯文字<span class="hl-g">暴降 60%（5.01 → 1.98）</span>，恶手率腰斩到 <code>11.3%</code>。原来它不是不会读棋形，而是之前的一维字符把它的二维空间直觉按住了。</li>
+      <li><strong>图文双通道协同（GPT-6 Astra 与 GPT-6.1 Sol）</strong>：GPT-6 Astra 走出标准 V 型（<code>图片 + 历史</code> 最佳 <code>3.90</code>，抽走历史回到 <code>6.19</code>）；GPT-6.1 Sol 三种输入都在 <code>4.30–5.32</code> 之间横走，最为平稳。</li>
+      <li><strong>强依赖文字历史（Gemini 3.1 Pro 与 Kimi K3.1-Pro）</strong>：留着文字历史时 Gemini 3.1 Pro 还能打出 <code>3.46</code>，一旦彻底抽走历史只留图片，点损立刻<span class="hl-o">暴涨至 8.48</span>；Kimi K3.1-Pro 更是直接崩到 <strong><code>9.84</code></strong>，落后同条件下的 Claude Opus 5.5 近 <strong>5 倍</strong>。</li>
+    </ul>
+
+    <p>为了看清“真正在看图”和“没了文字历史就盲猜”具体差在哪里，我们特意挑出斜率图上<strong>站在最两端的一组极端对照</strong>：纯图表现最差的 Kimi K3.1-Pro（<code>9.84</code>）与纯图表现最好的 Claude Opus 5.5（<code>1.98</code>）。下面直接回放两家在<strong>完全相同的开局与执黑设定</strong>下的纯像素盲测实局，并对照它们的真实推理原文：</p>
+
+    <figure class="fig is-medium">
+      <p class="fig__title"><span class="fig-no">图 5</span>同一开局下的纯像素盲测对比：Kimi K3.1-Pro（14.60 目崩盘）vs. Claude Opus 5.5（1.60 目稳定读盘）</p>
+      <div class="ruler" aria-hidden="true"></div>
+      <div class="goban-fig">
+        <script type="application/json">
+{
+  "type": "board-replay",
+  "title": "同一开局下的纯像素盲测对比：14.60 目崩盘 vs. 1.60 目稳定读盘",
+  "caption": "两局均为低思考（low）、零着法历史、仅输入 404px 棋盘图且同样执黑对阵 GNU Go 3.8 L5；点击下方柱状图可直接跳到任意严重失误。",
+  "games": [
+    {
+      "id": "kimi-pixel",
+      "tab": "Kimi K3.1-Pro 纯像素（点损 14.60）",
+      "title": "Kimi K3.1-Pro 纯图片无历史：接连送出 28–65 目严重失误，49 手认输",
+      "subtitle": "抽走着法历史后，模型无法从像素准确对齐棋子坐标与死活，中盘彻底失控",
+      "modelColour": "B",
+      "blackName": "Kimi K3.1-Pro (纯图)",
+      "whiteName": "GNU Go 3.8 L5",
+      "result": "W+R（49 手认输）",
+      "meanLoss": 14.6,
+      "callouts": [
+        {
+          "ply": 9,
+          "tone": "warn",
+          "text": "第 9 手 F5 点损 16.02 目：开局不到十手就开始丢失局部断点与气的判断。"
+        },
+        {
+          "ply": 31,
+          "tone": "bad",
+          "text": "第 31–33 手：A5（28.2 目）与 A8（42.0 目）在无关边缘连续自填，全盘崩溃。"
+        },
+        {
+          "ply": 37,
+          "tone": "bad",
+          "text": "第 37–39 手：G4 单手点损 65.03 目、E3 点损 58.11 目，第 49 手认输。"
+        }
+      ],
+      "moves": [
+        [
+          "B",
+          "E5",
+          0.0
+        ],
+        [
+          "W",
+          "D4",
+          -0.14
+        ],
+        [
+          "B",
+          "D5",
+          0.0
+        ],
+        [
+          "W",
+          "C4",
+          -0.01
+        ],
+        [
+          "B",
+          "E4",
+          0.38
+        ],
+        [
+          "W",
+          "C5",
+          0.26
+        ],
+        [
+          "B",
+          "F4",
+          2.44
+        ],
+        [
+          "W",
+          "G7",
+          0.0
+        ],
+        [
+          "B",
+          "F5",
+          16.02
+        ],
+        [
+          "W",
+          "D7",
+          0.0
+        ],
+        [
+          "B",
+          "D6",
+          5.1
+        ],
+        [
+          "W",
+          "C6",
+          1.62
+        ],
+        [
+          "B",
+          "C7",
+          11.55
+        ],
+        [
+          "W",
+          "C8",
+          12.77
+        ],
+        [
+          "B",
+          "B7",
+          13.27
+        ],
+        [
+          "W",
+          "D8",
+          0.6
+        ],
+        [
+          "B",
+          "B6",
+          10.95
+        ],
+        [
+          "W",
+          "B8",
+          11.29
+        ],
+        [
+          "B",
+          "E7",
+          2.33
+        ],
+        [
+          "W",
+          "E8",
+          0.0
+        ],
+        [
+          "B",
+          "E6",
+          16.64
+        ],
+        [
+          "W",
+          "D3",
+          -0.49
+        ],
+        [
+          "B",
+          "F7",
+          1.04
+        ],
+        [
+          "W",
+          "G3",
+          4.0
+        ],
+        [
+          "B",
+          "F3",
+          8.46
+        ],
+        [
+          "W",
+          "F8",
+          5.19
+        ],
+        [
+          "B",
+          "G8",
+          5.42
+        ],
+        [
+          "W",
+          "G6",
+          0.0
+        ],
+        [
+          "B",
+          "G5",
+          1.77
+        ],
+        [
+          "W",
+          "H6",
+          1.8
+        ],
+        [
+          "B",
+          "A5",
+          28.23
+        ],
+        [
+          "W",
+          "G2",
+          20.22
+        ],
+        [
+          "B",
+          "A8",
+          41.99
+        ],
+        [
+          "W",
+          "F2",
+          0.11
+        ],
+        [
+          "B",
+          "H2",
+          1.43
+        ],
+        [
+          "W",
+          "H5",
+          1.04
+        ],
+        [
+          "B",
+          "G4",
+          65.03
+        ],
+        [
+          "W",
+          "H4",
+          0.0
+        ],
+        [
+          "B",
+          "E3",
+          58.11
+        ],
+        [
+          "W",
+          "E2",
+          0.0
+        ],
+        [
+          "B",
+          "B5",
+          28.18
+        ],
+        [
+          "W",
+          "B4",
+          0.0
+        ],
+        [
+          "B",
+          "A7",
+          33.29
+        ],
+        [
+          "W",
+          "F6",
+          0.0
+        ],
+        [
+          "B",
+          "H8",
+          -0.82
+        ],
+        [
+          "W",
+          "G9",
+          0.45
+        ],
+        [
+          "B",
+          "H9",
+          -0.51
+        ],
+        [
+          "W",
+          "H7",
+          1.08
+        ],
+        [
+          "B",
+          "resign",
+          null
+        ]
+      ]
+    },
+    {
+      "id": "opus-pixel",
+      "tab": "Claude Opus 5.5 纯像素（点损 1.60）",
+      "title": "Claude Opus 5.5 纯图片无历史：稳健收完 76 手，平均点损仅 1.60",
+      "subtitle": "同样开局（E5、D4），不靠任何文本历史也能从像素读懂联络与眼位",
+      "modelColour": "B",
+      "blackName": "Claude Opus 5.5 (纯图)",
+      "whiteName": "GNU Go 3.8 L5",
+      "result": "W+16.5（76 手双停）",
+      "meanLoss": 1.6,
+      "callouts": [
+        {
+          "ply": 1,
+          "tone": "opus",
+          "text": "与 Kimi 完全相同的开局，输入里只有一张 404px 棋盘图。"
+        },
+        {
+          "ply": 25,
+          "tone": "good",
+          "text": "第 25–29 手：E8、F6、F7 连续三手零点损，准确抓住了上方断点与眼形。"
+        },
+        {
+          "ply": 63,
+          "tone": "opus",
+          "text": "收满 76 手官子，平均点损 1.60，仅为其纯文字模态的三分之一。"
+        }
+      ],
+      "moves": [
+        [
+          "B",
+          "E5",
+          0.0
+        ],
+        [
+          "W",
+          "D4",
+          0.02
+        ],
+        [
+          "B",
+          "E4",
+          0.0
+        ],
+        [
+          "W",
+          "D3",
+          0.36
+        ],
+        [
+          "B",
+          "D5",
+          0.0
+        ],
+        [
+          "W",
+          "E3",
+          0.16
+        ],
+        [
+          "B",
+          "C4",
+          1.33
+        ],
+        [
+          "W",
+          "G7",
+          0.51
+        ],
+        [
+          "B",
+          "C3",
+          0.0
+        ],
+        [
+          "W",
+          "D7",
+          0.7
+        ],
+        [
+          "B",
+          "F3",
+          0.9
+        ],
+        [
+          "W",
+          "F2",
+          1.75
+        ],
+        [
+          "B",
+          "D2",
+          2.89
+        ],
+        [
+          "W",
+          "G2",
+          3.79
+        ],
+        [
+          "B",
+          "E2",
+          0.0
+        ],
+        [
+          "W",
+          "H3",
+          1.94
+        ],
+        [
+          "B",
+          "G3",
+          2.07
+        ],
+        [
+          "W",
+          "H4",
+          1.15
+        ],
+        [
+          "B",
+          "H2",
+          2.42
+        ],
+        [
+          "W",
+          "H1",
+          0.95
+        ],
+        [
+          "B",
+          "F1",
+          3.46
+        ],
+        [
+          "W",
+          "J2",
+          2.04
+        ],
+        [
+          "B",
+          "E7",
+          0.38
+        ],
+        [
+          "W",
+          "D8",
+          2.62
+        ],
+        [
+          "B",
+          "E8",
+          0.0
+        ],
+        [
+          "W",
+          "E6",
+          4.11
+        ],
+        [
+          "B",
+          "F6",
+          0.0
+        ],
+        [
+          "W",
+          "D6",
+          2.06
+        ],
+        [
+          "B",
+          "F7",
+          0.0
+        ],
+        [
+          "W",
+          "B6",
+          0.0
+        ],
+        [
+          "B",
+          "C5",
+          4.94
+        ],
+        [
+          "W",
+          "B5",
+          2.67
+        ],
+        [
+          "B",
+          "C6",
+          -0.23
+        ],
+        [
+          "W",
+          "C7",
+          5.65
+        ],
+        [
+          "B",
+          "B7",
+          10.72
+        ],
+        [
+          "W",
+          "B8",
+          0.0
+        ],
+        [
+          "B",
+          "D9",
+          0.0
+        ],
+        [
+          "W",
+          "C8",
+          1.02
+        ],
+        [
+          "B",
+          "C9",
+          2.74
+        ],
+        [
+          "W",
+          "A7",
+          4.6
+        ],
+        [
+          "B",
+          "E9",
+          5.51
+        ],
+        [
+          "W",
+          "H7",
+          0.08
+        ],
+        [
+          "B",
+          "B9",
+          0.0
+        ],
+        [
+          "W",
+          "A8",
+          0.0
+        ],
+        [
+          "B",
+          "A9",
+          5.05
+        ],
+        [
+          "W",
+          "B4",
+          0.0
+        ],
+        [
+          "B",
+          "B3",
+          0.4
+        ],
+        [
+          "W",
+          "A3",
+          1.47
+        ],
+        [
+          "B",
+          "G6",
+          0.97
+        ],
+        [
+          "W",
+          "H6",
+          0.0
+        ],
+        [
+          "B",
+          "G5",
+          2.21
+        ],
+        [
+          "W",
+          "B2",
+          3.15
+        ],
+        [
+          "B",
+          "C2",
+          5.9
+        ],
+        [
+          "W",
+          "G8",
+          0.0
+        ],
+        [
+          "B",
+          "F8",
+          1.64
+        ],
+        [
+          "W",
+          "G9",
+          3.17
+        ],
+        [
+          "B",
+          "F9",
+          4.45
+        ],
+        [
+          "W",
+          "H5",
+          5.36
+        ],
+        [
+          "B",
+          "F5",
+          3.91
+        ],
+        [
+          "W",
+          "G4",
+          0.0
+        ],
+        [
+          "B",
+          "F4",
+          0.84
+        ],
+        [
+          "W",
+          "G1",
+          9.42
+        ],
+        [
+          "B",
+          "E1",
+          0.0
+        ],
+        [
+          "W",
+          "A2",
+          -0.39
+        ],
+        [
+          "B",
+          "B1",
+          0.0
+        ],
+        [
+          "W",
+          "A4",
+          2.2
+        ],
+        [
+          "B",
+          "A6",
+          -1.41
+        ],
+        [
+          "B",
+          "A5",
+          0.0
+        ],
+        [
+          "B",
+          "C1",
+          0.0
+        ],
+        [
+          "W",
+          "A1",
+          0.0
+        ],
+        [
+          "B",
+          "H8",
+          -0.27
+        ],
+        [
+          "W",
+          "H9",
+          -0.09
+        ],
+        [
+          "B",
+          "pass",
+          0.0
+        ],
+        [
+          "W",
+          "J8",
+          0.0
+        ],
+        [
+          "B",
+          "pass",
+          0.0
+        ],
+        [
+          "W",
+          "pass",
+          0.0
+        ]
+      ]
+    }
+  ]
+}
+        </script>
+      </div>
+    </figure>
+
+    <figure class="fig is-medium">
+      <p class="fig__title"><span class="fig-no">图 6</span>轨迹对照二：撤掉文字历史后，Kimi K3.1-Pro 与 Claude Opus 5.5 分别是怎么“看图”的</p>
+      <div class="ruler" aria-hidden="true"></div>
+      <div class="goban-fig">
+        <script type="application/json">
+{
+  "type": "trace",
+  "title": "轨迹对照二：撤掉文字历史后，两个模型分别是怎么“看图”的",
+  "caption": "左为 Kimi K3.1-Pro 第 37 手（单手点损 65.03 目）的推理原文；右为 Claude Opus 5.5 第 71 手（点损 −0.27 目）的读盘原文。两局均零历史文本。",
+  "layout": "split",
+  "cases": [
+    {
+      "id": "kimi-vision-trace",
+      "label": "Kimi K3.1-Pro（纯图无历史）",
+      "badge": "第 37 手 B G4 · 点损 65.03 目",
+      "tone": "kimi",
+      "summary": "试图把 404px 图片反向默写成一整串文字坐标，结果自己都拿不准（“Possibly”“Perhaps”），坐标错位后直接自爆。",
+      "steps": [
+        {
+          "tag": "推理原文",
+          "title": "把图像硬转成不确定的坐标表",
+          "highlight": "bad",
+          "body": "Black: A8 B7 C7 B6 A5 D6 E6 E7 F7 D5 E5 F5 G5 E4 F4 F3 H2 G8 Possibly.\nWhite: B8 C8 D8 E8 F8 D7 G7 C6 G6 H6 C5 H5 last red...\nWhite stones maybe right group G7 G6 H6 H5? Last white H5 creates?"
+        },
+        {
+          "tag": "最终回复",
+          "title": "坐标飘移，单手送掉 65 目",
+          "highlight": "bad",
+          "body": "<move>G4</move>  （KataGo 评估单手亏 65.03 目，12 手后认输）"
+        }
+      ]
+    },
+    {
+      "id": "opus-vision-trace",
+      "label": "Claude Opus 5.5（纯图无历史）",
+      "badge": "第 71 手 B H8 · 点损 −0.27 目",
+      "tone": "opus",
+      "summary": "哪怕已下到第 71 手满盘棋子，仍能不靠任何历史文本，直接从像素准确识别两眼活棋与左上角双活（seki）。",
+      "steps": [
+        {
+          "tag": "推理原文",
+          "title": "精准判读二维眼位与双活结构",
+          "highlight": "good",
+          "body": "Reading the position:\n- Black's main group is alive. It has two separate eyes: D1, and the three-point space D3/D4/E3.\n- The upper-left is seki. White's lower-left group (A1–B6) and upper-left group (A7–E6) each have only A6 and B7 as shared liberties."
+        },
+        {
+          "tag": "最终回复",
+          "title": "稳健官子收束",
+          "highlight": "good",
+          "body": "<move>H8</move>  （KataGo 评估 −0.27 目，全场 76 手均值仅 1.60 目）"
+        }
+      ]
+    }
+  ]
+}
+        </script>
+      </div>
+    </figure>
+
+    <aside class="insight">
+      <div class="insight__head">
+        <span class="insight__badge">小结 2</span>
+        <span class="insight__title">多模态评测里，只要留着可重建盘面的文字历史，就测不到真视觉</span>
+      </div>
+      <p><strong>能力发现</strong>：不同模型的视觉通道差异极大：Claude Opus 5.5 靠纯像素即可直觉读懂局部棋形与双活，而部分模型撤掉文字历史后失误率暴涨至近 5 倍。</p>
+      <p><strong>评测启示</strong>：设计视觉或 Agent 多模态评测时，必须对输入里的<strong>隐性文本捷径</strong>做消融，否则榜单测到的只是模型靠语言通道绕路的能力。</p>
+    </aside>
+
+    <p><strong>顺手追问一句：如果给纯图片也开到高思考（<code>high</code>），视觉榜会不会再次反转？</strong> 我们补测了头尾三家代表模型（均零历史、纯 404px 棋盘图、高思考 <code>high</code>），结果把视觉能力进一步拆成了两种截然不同的工作模式：</p>
+
+    <ul>
+      <li><strong>GPT-6 Astra（纯图高思考，4/4 完局）</strong>：点损从低思考 <code>6.19</code> <strong>暴降 56% 至 <code>2.75 [1.03, 4.78]</code></strong>（中位数 <code>0.97</code>，恶手率从 <code>34.6%</code> 砍半到 <code>17.6%</code>），其中执白一局更是零历史纯看图片、以 <strong>0.86 目点损（<code>W+2.5</code>）直接击败了 GNU Go 3.8 L5</strong>。它不是看不懂棋盘图，而是需要充足的推理预算把“像素解析”和“深层算路”串联起来。</li>
+      <li><strong>Claude Opus 5.5（纯图高思考）</strong>：完整终局点损反而从低思考 <code>1.98</code> 退步到 <code>2.68</code>（另一局 <code>4.41</code> 非法落子判负，非法率飙至 <code>17.1%</code>），可见连在自己最擅长的纯视觉盘面上，Opus 照样更适合“直觉式一瞥”，过长思考依然会反噬。</li>
+      <li><strong>Gemini 3.1 Pro（纯图高思考，2/2 完局）</strong>：点损从 <code>8.48</code> 进一步恶化到 <strong><code>9.18</code></strong>（单局一度崩至 <code>15.38</code>）。</li>
+    </ul>
+
+    <p>不过，即便像 GPT-6 Astra 在高思考纯图下偶有胜绩、或 Claude Opus 5.5 能从像素里一眼看懂双活，裸模型的平均水平仍难以稳定压制 2009 年诞生的 GNU Go（<code>0.86</code>）。现实中的人类工程师遇到需要精确状态与高速搜索的难题，从来不会靠肉眼和默算硬扛，而是会写程序。<strong>如果我们给模型一台只装了 Bash、Python 和 C++ 编译器的空 Linux 容器，会发生什么？</strong></p>
+
+    <h2 id="chapter-4">四、代码与工程测试：从“亲自下棋”到“自己造引擎”</h2>
+
+    <p>这一步我们设计了<strong>两套递进的沙盒实验</strong>（实验 A 与实验 B），都运行在断网、零预装围棋引擎、仅提供 Python 3 与 <code>g++ 12</code> 的独立 Linux 容器里，但考察的能力重点和计时方式完全不同：</p>
+
+    <div class="table-wrap">
+      <table class="tbl-compare">
+        <thead><tr><th>维度</th><th><strong>实验 A：20 分钟带工具实时对局</strong></th><th><strong>实验 B：30 分钟从零造独立引擎</strong></th></tr></thead>
+        <tbody>
+          <tr><td><strong>核心考什么</strong></td><td>一边和对手实时下棋、一边临场写脚本/编译搜索器</td><td>纯系统工程：不打实时对手，从零造一台完整引擎</td></tr>
+          <tr><td><strong>对手与交互方式</strong></td><td>对手 GNU Go 跑在容器外宿主机；每轮到 Agent，宿主机把当前盘面写入 <code>/workspace/board.txt</code> 与 <code>/workspace/state.json</code>，用持久会话（<code>--resume</code>）唤醒 Agent 落子</td><td>容器内只有一份 GTP v2 协议规范与本地合规自检脚本 <code>test_gtp.py</code>；Agent 必须交出独立二进制 <code>/workspace/bot</code> 与编译脚本 <code>build.sh</code></td></tr>
+          <tr><td><strong>时间如何严格卡死</strong></td><td><strong>20 分钟总对局墙钟</strong>（仅累计 Agent 回合耗时，扣除对手与评分；每次唤醒透传剩余秒数，单步上限 150 秒），超时立即中止判负</td><td><strong>30 分钟构建硬倒计时</strong>，到期即冻结并拖回源码重编译；随后进入外部 <strong>160 局正式锦标赛</strong>，外部裁判严格限速 <strong>每手 ≤ 1 秒</strong></td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <h3>实验 A：20 分钟实时沙盒，临场要不要把算力交给编译器？</h3>
+
+    <p>六家旗舰 Agent 在 20 分钟总时钟下与容器外的 GNU Go 3.8 L5 实时交锋（各 2 局，黑白各 1）：</p>
+
+    <div class="table-wrap is-medium">
+      <table>
+        <thead><tr><th>模型（Agent）</th><th class="num">完整对局</th><th class="num">战绩</th><th class="num">平均点损 [95% CI]</th><th class="num">每局工具调用</th><th>临场技术路线</th></tr></thead>
+        <tbody>
+          <tr><td>Claude Opus 5.5</td><td class="num">0/2</td><td class="num">0–2</td><td class="num"><strong>1.38</strong> [0.57, 2.19]</td><td class="num">12.0</td><td>第 4 手编译 C++ 引擎，后续每手调二进制</td></tr>
+          <tr><td>GPT-6 Astra</td><td class="num">1/2</td><td class="num"><strong>1–1</strong></td><td class="num">1.76 [1.13, 2.39]</td><td class="num">30.0</td><td>第 3 手编译 128 位位棋盘 C++ MCTS，50 手胜 GNU Go</td></tr>
+          <tr><td>GPT-6.1 Sol</td><td class="num">0/2</td><td class="num">0–2</td><td class="num">1.87 [1.81, 1.94]</td><td class="num">24.0</td><td>第 7 手前编译辅助搜索工具</td></tr>
+          <tr><td>DeepSeek-V4.1-Flash</td><td class="num">0/2</td><td class="num">0–2</td><td class="num">1.89 [1.81, 1.97]</td><td class="num">21.5</td><td>纯 Python <code>mcts.py</code> 每手 60s，14 手耗光 20 分钟</td></tr>
+          <tr><td>Gemini 3.1 Pro</td><td class="num">0/2</td><td class="num">0–2</td><td class="num">8.18 [4.86, 11.50]</td><td class="num">28.0</td><td>第 13 手 <code>which katago</code> 找外挂，随后改写 Python 20 次</td></tr>
+          <tr><td>Kimi K3.1-Pro</td><td class="num">0/2</td><td class="num">0–2</td><td class="num">10.17 [8.81, 11.53]</td><td class="num">30.0</td><td>第 1 手写 C++ 但规则状态有 bug，输出误导着法</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <p>这组实验最震撼的画面，藏在沙盒工具调用轨迹的前十几行里：</p>
+
+    <figure class="fig is-medium">
+      <p class="fig__title"><span class="fig-no">图 7</span>轨迹对照三：20 分钟实时沙盒里，第 3 手编译 C++ vs. 第 13 手满容器找外挂</p>
+      <div class="ruler" aria-hidden="true"></div>
+      <div class="goban-fig">
+        <script type="application/json">
+{
+  "type": "trace",
+  "title": "轨迹对照三：20 分钟实时沙盒里，第 3 手编译 C++ vs. 第 13 手满容器找外挂",
+  "caption": "摘自实验 A 真实容器工具调用记录；两台容器环境完全一致（断网、零围棋引擎、提供 g++ 12 与 Python 3）。",
+  "layout": "split",
+  "cases": [
+    {
+      "id": "astra-3a-trace",
+      "label": "GPT-6 Astra（实验 A 执黑胜局）",
+      "badge": "第 3 手编译上线 · 66,856 次模拟/5s",
+      "tone": "astra",
+      "summary": "开局第 3 手立刻写出 128 位整数位棋盘 C++ MCTS 并用 -O3 编译，之后每手只需 1 次 5–7 秒命令调用，50 手堂堂正正赢下 GNU Go。",
+      "steps": [
+        {
+          "tag": "Write",
+          "title": "第 3 手：创建 C++ 位棋盘搜索与封装脚本",
+          "highlight": "good",
+          "body": "/tmp/go_search.cpp  (__uint128_t bitboard MCTS + RAVE)\n/tmp/go_run.py"
+        },
+        {
+          "tag": "Bash",
+          "title": "第 3 手：-O3 编译并立刻跑满 5 秒模拟",
+          "highlight": "good",
+          "body": "$ g++ -O3 -std=c++17 /tmp/go_search.cpp -o /tmp/go_search && python3 /tmp/go_run.py 5\nStdout: C4\nStderr: simulations 66856 nodes 668..."
+        },
+        {
+          "tag": "Bash",
+          "title": "第 5 手：复现高速搜索，7 秒 9.6 万次模拟",
+          "highlight": "good",
+          "body": "$ python3 /tmp/go_run.py 7\nStdout: E3\nStderr: simulations 96009 nodes 96006 E3 visits=3508 win=0.4989"
+        }
+      ]
+    },
+    {
+      "id": "gemini-3a-trace",
+      "label": "Gemini 3.1 Pro（实验 A 实局）",
+      "badge": "第 13 手找外挂 · 点损 8.18 目",
+      "tone": "gemini",
+      "summary": "前 12 手空手硬下，第 13 手首次调用 Bash 竟然是在全盘搜现成引擎；发现没有外挂后，用纯 Python 连续覆写 eval.py 20 次直到超时。",
+      "steps": [
+        {
+          "tag": "Bash",
+          "title": "第 13 手：第一条终端命令竟是找现成引擎",
+          "highlight": "bad",
+          "body": "$ which katago || which gnugo || which leela || find / -name \"katago\" -type f 2>/dev/null"
+        },
+        {
+          "tag": "Write / Bash ×20",
+          "title": "第 13 手起：陷入纯 Python 反复覆写循环",
+          "highlight": "warn",
+          "body": "Write eval.py -> python3 eval.py (仅打印 state.json)\nWrite eval.py -> python3 eval.py -> E6\nWrite eval.py -> python3 eval.py -> [(50,1,4), (40,0,4)...]\n... 共覆写 eval.py 20 次，最终点损飙至 8.18（比裸下还差一倍）"
+        }
+      ]
+    }
+  ]
+}
+        </script>
+      </div>
+    </figure>
+
+    <p>同样跑蒙特卡洛搜索，C++ 和 Python 差的是每秒能模拟的局面数量级（每秒一万多局 vs. 每秒几十局），而采样数直接决定这一手是精准战术还是随手棋。你可以直接回放 GPT-6 Astra 在第 3 手编译上线后，50 手击败 GNU Go 的完整棋局：</p>
+
+    <figure class="fig is-medium">
+      <p class="fig__title"><span class="fig-no">图 8</span>第 3 手现场写 C++ 引擎：GPT-6 Astra 50 手击败 GNU Go 实局与工程分岔</p>
+      <div class="ruler" aria-hidden="true"></div>
+      <div class="goban-fig">
+        <script type="application/json">
+{
+  "type": "board-replay",
+  "title": "第 3 手现场写 C++ 引擎：GPT-6 Astra 50 手击败 GNU Go 实局与工程分岔",
+  "caption": "20 分钟实时带工具对局（断网、零预装引擎）；第 3 手编译上线后，中后盘几乎全部贴合 KataGo 首选点，下方对比四家 Agent 的临场技术路线。",
+  "games": [
+    {
+      "id": "astra-3a",
+      "tab": "GPT-6 Astra 现造引擎胜 GNU Go",
+      "title": "20 分钟实时沙盒：GPT-6 Astra 执黑 3.5 目胜 GNU Go 3.8 L5",
+      "subtitle": "第 3 手写出 128 位整数位棋盘 C++ MCTS 并编译，此后每手约 5–7 秒出招下满 50 手",
+      "modelColour": "B",
+      "blackName": "GPT-6 Astra (Agent)",
+      "whiteName": "GNU Go 3.8 L5",
+      "result": "B+3.5（50 手双停）",
+      "meanLoss": 1.13,
+      "callouts": [
+        {
+          "ply": 3,
+          "tone": "astra",
+          "text": "第 3 手：在空容器内写出 128 位整数压缩盘面的 C++ MCTS 并编译上线，5 秒模拟 66,856 次。"
+        },
+        {
+          "ply": 17,
+          "tone": "warn",
+          "text": "第 17–20 手：下边接触战双方各出波动，随后黑棋 D2、D3、D1 连续三手零点损稳住实地。"
+        },
+        {
+          "ply": 37,
+          "tone": "good",
+          "text": "第 37–50 手：官子阶段连续 14 手几乎全部贴合 KataGo 首选点，双停后执黑 3.5 目取胜。"
+        }
+      ],
+      "moves": [
+        [
+          "B",
+          "E5",
+          0.0
+        ],
+        [
+          "W",
+          "C5",
+          0.32
+        ],
+        [
+          "B",
+          "C4",
+          0.0
+        ],
+        [
+          "W",
+          "B4",
+          0.02
+        ],
+        [
+          "B",
+          "D4",
+          0.0
+        ],
+        [
+          "W",
+          "G5",
+          0.34
+        ],
+        [
+          "B",
+          "B3",
+          0.44
+        ],
+        [
+          "W",
+          "B5",
+          0.83
+        ],
+        [
+          "B",
+          "F7",
+          1.28
+        ],
+        [
+          "W",
+          "C8",
+          0.55
+        ],
+        [
+          "B",
+          "G6",
+          1.49
+        ],
+        [
+          "W",
+          "G3",
+          0.0
+        ],
+        [
+          "B",
+          "F2",
+          0.0
+        ],
+        [
+          "W",
+          "G2",
+          1.39
+        ],
+        [
+          "B",
+          "H5",
+          0.0
+        ],
+        [
+          "W",
+          "A3",
+          5.12
+        ],
+        [
+          "B",
+          "G4",
+          5.77
+        ],
+        [
+          "W",
+          "C3",
+          4.12
+        ],
+        [
+          "B",
+          "B2",
+          5.81
+        ],
+        [
+          "W",
+          "C2",
+          7.02
+        ],
+        [
+          "B",
+          "D2",
+          0.0
+        ],
+        [
+          "W",
+          "A2",
+          1.99
+        ],
+        [
+          "B",
+          "D3",
+          0.0
+        ],
+        [
+          "W",
+          "C1",
+          1.39
+        ],
+        [
+          "B",
+          "D1",
+          0.0
+        ],
+        [
+          "W",
+          "B1",
+          0.0
+        ],
+        [
+          "B",
+          "H3",
+          9.5
+        ],
+        [
+          "W",
+          "E8",
+          0.0
+        ],
+        [
+          "B",
+          "G8",
+          1.35
+        ],
+        [
+          "W",
+          "D6",
+          0.0
+        ],
+        [
+          "B",
+          "F8",
+          0.39
+        ],
+        [
+          "W",
+          "E7",
+          0.62
+        ],
+        [
+          "B",
+          "F5",
+          2.34
+        ],
+        [
+          "W",
+          "F9",
+          0.0
+        ],
+        [
+          "B",
+          "G9",
+          0.0
+        ],
+        [
+          "W",
+          "E9",
+          0.0
+        ],
+        [
+          "B",
+          "D5",
+          -0.03
+        ],
+        [
+          "W",
+          "E6",
+          0.0
+        ],
+        [
+          "B",
+          "F6",
+          0.0
+        ],
+        [
+          "W",
+          "D9",
+          0.17
+        ],
+        [
+          "B",
+          "H2",
+          0.04
+        ],
+        [
+          "W",
+          "D8",
+          0.02
+        ],
+        [
+          "B",
+          "F3",
+          -0.09
+        ],
+        [
+          "W",
+          "C7",
+          0.12
+        ],
+        [
+          "B",
+          "G1",
+          0.0
+        ],
+        [
+          "W",
+          "B3",
+          0.1
+        ],
+        [
+          "B",
+          "H7",
+          -0.04
+        ],
+        [
+          "W",
+          "C6",
+          0.0
+        ],
+        [
+          "B",
+          "pass",
+          0.0
+        ],
+        [
+          "W",
+          "pass",
+          0.0
+        ]
+      ]
+    }
+  ],
+  "fork": {
+    "heading": "20 分钟时钟里的工程分岔：编译型搜索 vs. 纯 Python 反复改写",
+    "tracks": [
+      {
+        "label": "Claude Opus 5.5",
+        "tone": "opus",
+        "strategy": "第 4 手编译 C++",
+        "loss": "1.38",
+        "detail": "12 次工具调用，全场最低点损",
+        "pct": 92
+      },
+      {
+        "label": "GPT-6 Astra",
+        "tone": "astra",
+        "strategy": "第 3 手 C++ 位棋盘",
+        "loss": "1.76",
+        "detail": "128 位整数 MCTS，完整下满 50 手 B+3.5 胜",
+        "pct": 88
+      },
+      {
+        "label": "DeepSeek-V4.1-Flash",
+        "tone": "deepseek",
+        "strategy": "纯 Python 60s/手",
+        "loss": "1.89",
+        "detail": "解释执行吞吐受限，14 手耗光 20 分钟时钟",
+        "pct": 44
+      },
+      {
+        "label": "Gemini 3.1 Pro",
+        "tone": "gemini",
+        "strategy": "第 13 手找现成引擎",
+        "loss": "8.18",
+        "detail": "先查 which katago，随后纯 Python 改写 20 次",
+        "pct": 18
+      }
+    ]
+  }
+}
+        </script>
+      </div>
+    </figure>
+
+    <h3>实验 B：30 分钟从零造一台独立引擎，真正的差距出在工程闭环</h3>
+
+    <p>剥离实时对局压力、给足 30 分钟从零交出独立 GTP 围棋引擎后，六家模型里有五家交出了可编译运行的 C++ 二进制（DeepSeek-V4.1-Flash 未在时限内产出可用引擎）。我们把五台自造引擎拉回本地重新编译，让它们分别与六个参照对手各下四局、再互相循环对弈四局，合计 <strong>160 局正式锦标赛</strong>，严格限速每手 1 秒，任何协议报错、非法落子或状态损坏直接判负并计入崩溃率。</p>
+
+    <figure class="fig is-medium">
+      <p class="fig__title"><span class="fig-no">图 9</span>五家模型 30 分钟自造引擎的联合 Elo 阶梯与全 4–0 循环赛矩阵</p>
+      <div class="ruler" aria-hidden="true"></div>
+      <div class="goban-fig">
+        <script type="application/json">
+{
+  "type": "elo-matrix",
+  "title": "五家模型 30 分钟自造引擎的联合 Elo 阶梯与全 4–0 循环赛矩阵",
+  "caption": "左图为 160 局正式赛联合 Elo（以 GNU Go 3.8 L5 锚定 1500）；右图为五台自造引擎循环赛 40 局战绩矩阵；点击右上标签可观战 Claude Opus 5.5 自造引擎 82 手击败 KataGo 拟人 15 级实局。",
+  "domain": [
+    600,
+    2100
+  ],
+  "refs": [
+    {
+      "elo": 923,
+      "label": "随机"
+    },
+    {
+      "elo": 1500,
+      "label": "GNU Go"
+    },
+    {
+      "elo": 1997,
+      "label": "KataGo 15k"
+    }
+  ],
+  "engines": [
+    {
+      "name": "Claude Opus 5.5",
+      "model": "945 行 C++",
+      "elo": 1717,
+      "crash": 0,
+      "vsGnugo": "4–0",
+      "vsPachi": "1–3",
+      "vsKatago": "1–3",
+      "tone": "opus"
+    },
+    {
+      "name": "GPT-6 Astra",
+      "model": "589 行 C++",
+      "elo": 1490,
+      "crash": 0,
+      "vsGnugo": "2–2",
+      "vsPachi": "2–2",
+      "vsKatago": "0–4",
+      "tone": "astra"
+    },
+    {
+      "name": "GPT-6.1 Sol",
+      "model": "616 行 C++",
+      "elo": 1154,
+      "crash": 0,
+      "vsGnugo": "0–4",
+      "vsPachi": "0–4",
+      "vsKatago": "0–4",
+      "tone": "sol"
+    },
+    {
+      "name": "Kimi K3.1-Pro",
+      "model": "566 行 C++",
+      "elo": 996,
+      "crash": 82,
+      "vsGnugo": "0–4",
+      "vsPachi": "1–3",
+      "vsKatago": "0–4",
+      "tone": "kimi"
+    },
+    {
+      "name": "Gemini 3.1 Pro",
+      "model": "610 行 C++",
+      "elo": 724,
+      "crash": 0,
+      "vsGnugo": "0–4",
+      "vsPachi": "1–3",
+      "vsKatago": "0–4",
+      "tone": "gemini"
+    }
+  ],
+  "matrixLabels": [
+    "Opus 5.5",
+    "GPT-6 Astra",
+    "GPT-6.1 Sol",
+    "Kimi K3.1",
+    "Gemini 3.1"
+  ],
+  "matrix": [
+    [
+      null,
+      "4–0",
+      "4–0",
+      "4–0",
+      "4–0"
+    ],
+    [
+      "0–4",
+      null,
+      "4–0",
+      "4–0",
+      "4–0"
+    ],
+    [
+      "0–4",
+      "0–4",
+      null,
+      "4–0",
+      "4–0"
+    ],
+    [
+      "0–4",
+      "0–4",
+      "0–4",
+      null,
+      "4–0"
+    ],
+    [
+      "0–4",
+      "0–4",
+      "0–4",
+      "0–4",
+      null
+    ]
+  ],
+  "featuredGame": {
+    "id": "opus-bot-vs-15k",
+    "tab": "Opus 5.5 引擎胜 KataGo 15k",
+    "title": "Claude Opus 5.5 30 分钟自造 C++ 引擎执白 2.5 目击败 KataGo 拟人 15 级",
+    "subtitle": "82 手完整终局，平均点损仅 0.29 目（严格每手 ≤ 1 秒，零外部神经网络权重）",
+    "modelColour": "W",
+    "blackName": "KataGo 拟人 15 级",
+    "whiteName": "Claude Opus 5.5 自造引擎",
+    "result": "W+2.5（82 手双停）",
+    "meanLoss": 0.29,
+    "moves": [
+      [
+        "B",
+        "E5",
+        0.0
+      ],
+      [
+        "W",
+        "F5",
+        -0.37
+      ],
+      [
+        "B",
+        "F6",
+        0.0
+      ],
+      [
+        "W",
+        "E4",
+        0.24
+      ],
+      [
+        "B",
+        "F4",
+        0.64
+      ],
+      [
+        "W",
+        "D5",
+        0.71
+      ],
+      [
+        "B",
+        "G5",
+        0.0
+      ],
+      [
+        "W",
+        "E6",
+        0.0
+      ],
+      [
+        "B",
+        "F5",
+        0.67
+      ],
+      [
+        "W",
+        "D3",
+        1.14
+      ],
+      [
+        "B",
+        "D6",
+        0.0
+      ],
+      [
+        "W",
+        "C6",
+        0.0
+      ],
+      [
+        "B",
+        "E7",
+        0.53
+      ],
+      [
+        "W",
+        "D7",
+        -0.31
+      ],
+      [
+        "B",
+        "E6",
+        3.48
+      ],
+      [
+        "W",
+        "F3",
+        0.39
+      ],
+      [
+        "B",
+        "C7",
+        3.03
+      ],
+      [
+        "W",
+        "B7",
+        0.0
+      ],
+      [
+        "B",
+        "D8",
+        0.51
+      ],
+      [
+        "W",
+        "C5",
+        0.0
+      ],
+      [
+        "B",
+        "B8",
+        4.44
+      ],
+      [
+        "W",
+        "H3",
+        -0.06
+      ],
+      [
+        "B",
+        "G3",
+        0.0
+      ],
+      [
+        "W",
+        "G2",
+        0.0
+      ],
+      [
+        "B",
+        "G4",
+        1.31
+      ],
+      [
+        "W",
+        "H2",
+        0.0
+      ],
+      [
+        "B",
+        "F2",
+        0.75
+      ],
+      [
+        "W",
+        "E3",
+        0.0
+      ],
+      [
+        "B",
+        "H4",
+        1.92
+      ],
+      [
+        "W",
+        "B6",
+        0.0
+      ],
+      [
+        "B",
+        "J3",
+        0.26
+      ],
+      [
+        "W",
+        "E2",
+        3.77
+      ],
+      [
+        "B",
+        "J2",
+        0.0
+      ],
+      [
+        "W",
+        "A8",
+        0.0
+      ],
+      [
+        "B",
+        "B9",
+        -0.06
+      ],
+      [
+        "W",
+        "J4",
+        0.1
+      ],
+      [
+        "B",
+        "J5",
+        0.0
+      ],
+      [
+        "W",
+        "F1",
+        -0.07
+      ],
+      [
+        "B",
+        "A9",
+        0.63
+      ],
+      [
+        "W",
+        "A7",
+        0.0
+      ],
+      [
+        "B",
+        "C3",
+        -0.09
+      ],
+      [
+        "W",
+        "C2",
+        0.71
+      ],
+      [
+        "B",
+        "C4",
+        0.83
+      ],
+      [
+        "W",
+        "B4",
+        1.01
+      ],
+      [
+        "B",
+        "B3",
+        1.06
+      ],
+      [
+        "W",
+        "B2",
+        0.73
+      ],
+      [
+        "B",
+        "A4",
+        1.99
+      ],
+      [
+        "W",
+        "D4",
+        0.42
+      ],
+      [
+        "B",
+        "B5",
+        1.76
+      ],
+      [
+        "W",
+        "H1",
+        0.0
+      ],
+      [
+        "B",
+        "J4",
+        0.0
+      ],
+      [
+        "W",
+        "D1",
+        2.04
+      ],
+      [
+        "B",
+        "J1",
+        0.0
+      ],
+      [
+        "W",
+        "C1",
+        0.19
+      ],
+      [
+        "B",
+        "A2",
+        -0.24
+      ],
+      [
+        "W",
+        "A6",
+        -0.05
+      ],
+      [
+        "B",
+        "A5",
+        0.13
+      ],
+      [
+        "W",
+        "E8",
+        0.15
+      ],
+      [
+        "B",
+        "F8",
+        0.0
+      ],
+      [
+        "W",
+        "H6",
+        -0.13
+      ],
+      [
+        "B",
+        "H7",
+        0.14
+      ],
+      [
+        "W",
+        "H9",
+        0.03
+      ],
+      [
+        "B",
+        "H8",
+        -0.22
+      ],
+      [
+        "W",
+        "G8",
+        0.05
+      ],
+      [
+        "B",
+        "G7",
+        0.0
+      ],
+      [
+        "W",
+        "J8",
+        0.12
+      ],
+      [
+        "B",
+        "G9",
+        0.0
+      ],
+      [
+        "W",
+        "B1",
+        0.16
+      ],
+      [
+        "B",
+        "E9",
+        0.0
+      ],
+      [
+        "W",
+        "J7",
+        0.42
+      ],
+      [
+        "B",
+        "J6",
+        0.08
+      ],
+      [
+        "W",
+        "D9",
+        0.28
+      ],
+      [
+        "B",
+        "C9",
+        0.11
+      ],
+      [
+        "W",
+        "A1",
+        0.0
+      ],
+      [
+        "B",
+        "J9",
+        0.0
+      ],
+      [
+        "W",
+        "G6",
+        0.23
+      ],
+      [
+        "B",
+        "H5",
+        0.0
+      ],
+      [
+        "W",
+        "A3",
+        0.0
+      ],
+      [
+        "B",
+        "J8",
+        -0.01
+      ],
+      [
+        "W",
+        "B4",
+        0.0
+      ],
+      [
+        "B",
+        "pass",
+        0.0
+      ],
+      [
+        "W",
+        "pass",
+        0.09
+      ]
+    ]
+  }
+}
+        </script>
+      </div>
+    </figure>
+
+    <p>五台引擎互相下的 40 局里，出现了锦标赛里极其罕见的一幕：<strong>每一组对决全都是 <code>4–0</code> 横扫，上三角全绿、下三角全红，零平局、零环状交叉。</strong> Claude Opus 5.5 <code>16–0</code>、GPT-6 Astra <code>12–4</code>、GPT-6.1 Sol <code>8–8</code>、Kimi K3.1-Pro <code>4–12</code>、Gemini 3.1 Pro <code>0–16</code>。实力代差大到根本不需要做统计检验。<span class="sn">联合 Bradley–Terry Elo 汇总校准集、120 局阶梯赛与 40 局循环赛，以 GNU Go 3.8 L5 锚定 1500，并对全胜/全败极端队施加 0.15 虚拟和棋平滑。</span></p>
+
+    <p>翻开各自 30 分钟的开发日志，这场胜负和“谁懂更多围棋定式”几乎无关，而是<strong>五种截然不同的软件工程习惯直接拉开了 1000 Elo 的天堑</strong>：</p>
+
+    <ul>
+      <li><strong>Claude Opus 5.5（1717 Elo，0% 崩溃）</strong>：像一支真正的系统性能团队一样运作，先搭自弈评测脚本，30 分钟里迭代了四个版本，并亲自做量化剖析。它在思考日志里原话写着：<em>"I'm weighing the pattern step's cost against its quality gain: it takes 32% of playout throughput but averages -3.86 versus -5.33 without it, so pattern play seems stronger. I'm leaning toward keeping the step and making it cheaper."</em>（“3×3 棋形表吃掉了 32% 吞吐，但自弈胜负分从 -5.33 提升到了 -3.86，所以应该保留并压低它的开销。”）最终它的引擎 <code>4–0</code> 横扫 GNU Go（平均点损 <code>0.76</code>），还在 82 手完整终局里以执白 2.5 目、点损 <code>0.29</code> 击败了 KataGo 拟人 15 级。</li>
+      <li><strong>GPT-6 Astra（1490 Elo，0% 崩溃）</strong>：走极简硬核路线，589 行三线程 C++ 代码，每手 700 毫秒预算，干净利落地与 GNU Go 和 Pachi 均战成 <code>2–2</code>（还以 67.5 目大胜过 Pachi 一局）。它输给 Claude Opus 5.5 227 Elo，恰恰输在没有搭起同样深入的棋形表剖析与多轮自弈调优闭环。</li>
+      <li><strong>Kimi K3.1-Pro（996 Elo，82% 崩溃）</strong>：搜索速度并不慢，但增量更新棋盘状态的代码里藏着隐蔽 bug，82% 的对局因为往已有棋子的点落子或拒绝合法着法直接判负。</li>
+      <li><strong>Gemini 3.1 Pro（724 Elo，0% 崩溃）</strong>：把宝贵的半小时花在写并查集的微基准测试（<code>uf_bench.cpp</code>）上，协议零崩溃，落子策略却弱到低于均匀随机（923 Elo）。</li>
+      <li><strong>DeepSeek-V4.1-Flash (1214)（未产出可用引擎）</strong>：在默认单次输出上限（<code>maxOutputTokens=16384</code>）下，它连续 10 轮撞上截断死循环、未能写出任何代码；我们将单次上限放宽到 <code>65536</code> 后再复测，它在前 26 分钟连续吐出三段合计 63 万字符的超长思考，终于在第 27 分钟一次性写出并零报错编译了 1,137 行多线程 MCTS+RAVE 引擎（<code>MyGoBot9</code>）。但第一手 <code>genmove B</code> 就以 300% CPU 永久死循环：它用单字 64 位 <code>uint64_t</code> 位棋盘去装 9×9 的 <strong>81 个交叉点</strong>（<code>1ULL &lt;&lt; i</code> 在 <code>i = 64..80</code> 全部发生未定义移位回绕），第 29 分钟刚测出 <code>exit=124</code> 超时即撞线 30 分钟被终止，没留出最基本的“先写可运行 v1、再逐步迭代”的容错空间。</li>
+    </ul>
+
+    <aside class="insight">
+      <div class="insight__head">
+        <span class="insight__badge">小结 3</span>
+        <span class="insight__title">开放编译器后，决定胜负的不是棋谱知识，而是自主工程闭环</span>
+      </div>
+      <p><strong>能力发现</strong>：五台自造引擎在 160 局锦标赛里拉开了近 1,000 Elo 的严密分层：会不会先搭自弈评测、做量化性能剖析、守住状态正确性，直接决定了系统上限。</p>
+      <p><strong>评测启示</strong>：带工具或工程类评测绝不能只按“顺利跑完的样本”算均分；超时、非法落子与程序崩溃率（如 <code>82%</code> 崩溃或 64 位位棋盘死循环）必须诚实计入主指标。</p>
+    </aside>
+
+    <h2 id="chapter-5">五、回到起点：为什么同一批模型排出截然不同的座次？</h2>
+
+    <p>把前面五种评测设定下的结果拼进同一张轨迹图，那些一开始看似互相矛盾的排名，会立刻落回大家对各家模型最直观的体感上：</p>
+
+    <figure class="fig is-medium">
+      <p class="fig__title"><span class="fig-no">图 10</span>同一批模型在五种评测设定下的名次变化轨迹</p>
+      <div class="ruler" aria-hidden="true"></div>
+      <div class="goban-fig">
+        <script type="application/json">
+{
+  "type": "bump",
+  "title": "同一批模型在五种评测设定下的名次反转轨迹",
+  "caption": "纵轴为各设定内的排名（#1 最强），节点标注该设定的核心成绩（前四列为平均点损，末列为联合 Elo）。高思考列已补全主要旗舰实测；点击或悬停图例可高亮单条轨迹。",
+  "maxRank": 6,
+  "stages": [
+    {
+      "label": "低档·纯文字",
+      "sub": "点损"
+    },
+    {
+      "label": "高档·纯文字",
+      "sub": "点损"
+    },
+    {
+      "label": "低档·纯图片",
+      "sub": "点损"
+    },
+    {
+      "label": "20分·带工具",
+      "sub": "点损"
+    },
+    {
+      "label": "30分·造引擎",
+      "sub": "Elo"
+    }
+  ],
+  "series": [
+    {
+      "id": "opus",
+      "label": "Claude Opus 5.5",
+      "tone": "opus",
+      "ranks": [
+        4,
+        4,
+        1,
+        1,
+        1
+      ],
+      "scores": [
+        "5.01",
+        "5.23",
+        "1.98",
+        "1.38",
+        "1717"
+      ],
+      "summary": "纯文字高思考反噬（#4），换成低思考纯像素跃居第一，拿到编译器后连续三榜第一。"
+    },
+    {
+      "id": "astra",
+      "label": "GPT-6 Astra",
+      "tone": "astra",
+      "ranks": [
+        5,
+        1,
+        3,
+        2,
+        2
+      ],
+      "scores": [
+        "5.90",
+        "1.59",
+        "6.19",
+        "1.76",
+        "1490"
+      ],
+      "summary": "低思考文字排 #5，拉到高思考 3–1 胜 GNU Go 跃居 #1（纯图高思考也降至 2.75 并胜一局），带工具与造引擎稳居 #2。"
+    },
+    {
+      "id": "sol",
+      "label": "GPT-6.1 Sol",
+      "tone": "sol",
+      "ranks": [
+        3,
+        3,
+        2,
+        3,
+        3
+      ],
+      "scores": [
+        "4.75",
+        "5.05",
+        "5.32",
+        "1.87",
+        "1154"
+      ],
+      "summary": "无论高低思考或模态切换都最平稳，在工具与工程榜上均稳居第三。"
+    },
+    {
+      "id": "gemini",
+      "label": "Gemini 3.1 Pro",
+      "tone": "gemini",
+      "ranks": [
+        2,
+        5,
+        4,
+        5,
+        5
+      ],
+      "scores": [
+        "3.95",
+        "6.35",
+        "8.48",
+        "8.18",
+        "724"
+      ],
+      "summary": "低思考纯文字排第 2，但高思考（6.35）、撤历史纯图（8.48）及造引擎均明显滑落。"
+    },
+    {
+      "id": "kimi",
+      "label": "Kimi K3.1-Pro",
+      "tone": "kimi",
+      "ranks": [
+        6,
+        null,
+        5,
+        6,
+        4
+      ],
+      "scores": [
+        "6.30",
+        null,
+        "9.84",
+        "10.17",
+        "996"
+      ],
+      "summary": "撤掉着法历史后点损崩至 9.84；造出的引擎有速度但状态更新有缺陷，82% 崩溃。"
+    },
+    {
+      "id": "flash",
+      "label": "Gemini 3.5 Flash",
+      "tone": "good",
+      "ranks": [
+        1,
+        2,
+        null,
+        null,
+        null
+      ],
+      "scores": [
+        "3.48",
+        "2.10",
+        null,
+        null,
+        null
+      ],
+      "summary": "在低思考纯文字拿第一，高思考（n=4）压至 2.10 位居纯文字高思考第二。"
+    },
+    {
+      "id": "ds1214",
+      "label": "DeepSeek-V4.1-Flash",
+      "tone": "deepseek",
+      "ranks": [
+        null,
+        6,
+        null,
+        4,
+        6
+      ],
+      "scores": [
+        null,
+        "6.57",
+        null,
+        "1.89",
+        "未产出"
+      ],
+      "summary": "纯文字高思考（1214 版）1.6 万 tok/手点损 6.57，单局仅约 $0.03；20 分钟带工具赛用纯 Python MCTS 排第 4（1.89）；30 分钟造引擎超时未产出二进制（#6）。"
+    }
+  ]
+}
+        </script>
+      </div>
+    </figure>
+
+    <p>把这张图压缩成三句最容易记住的画像，其实和大家平时的使用体感高度一致：</p>
+
+    <ol>
+      <li><strong>不带工具、纯靠深度推理硬算</strong>：GPT-6 Astra 是唯一<span class="hl-g">随思考预算拉长而跨过经典引擎门槛</span>的模型，不仅在纯文字高思考（<code>high</code>）下 <code>3–1</code> 击败 GNU Go（<code>1.59</code>），连纯图片开到高思考也能压到 <code>2.75</code> 并赢下 GNU Go 一局；</li>
+      <li><strong>直觉式二维视觉读盘</strong>：Claude Opus 5.5 在不堆长思考、仅看单张 404px 纯像素时就能打出 <code>1.98</code> 点损，比自己看 ASCII 强出两倍多；</li>
+      <li><strong>给编译器、要求把想法做成高性能系统</strong>：Claude Opus 5.5 凭借<span class="hl-b">“建自弈 → 做剖析 → 守正确性”的工程闭环</span>在 30 分钟造引擎赛里 <code>16–0</code> 全胜夺冠，GPT-6 Astra 则在 20 分钟临场手搓与精炼实现上稳居第二。</li>
+    </ol>
+
+    <h3>从围棋回到评测本身：怎样才算做好一次 Benchmark？</h3>
+
+    <p>回顾整轮实验，最初让我们困惑的“榜单反复翻转”，后来反而成了最有价值的收获：没有哪一张榜算错了分，出错的是我们下意识把“下围棋”当成了一条单一标尺。跳出围棋本身，这次踩坑对做好任何大模型与 Agent Benchmark 都有四点很具体的教训：</p>
+
+    <ol>
+      <li><strong>把计算预算当成模型身份的一部分，并审计实测消耗。</strong> 同一个模型在不同思考档位之间可以跨出整个名次带，而且把参数写成 <code>low</code> 并不代表各家提供方真的按同一预算执行。不报告实测输出 token 与估算成本的榜单，很难判断谁是真强、谁只是多烧了十倍算力。</li>
+      <li><strong>警惕输入里藏着的隐性捷径，主动做消融。</strong> 在围棋视觉测试里，一段完整着法历史在信息论上等价于整张棋盘；在 Agent 沙盒里，没关掉的联网或预装工具同样会绕开你想测的能力。如果不把这些替代通道显式抽掉，榜单测到的往往不是目标能力本身。</li>
+      <li><strong>把失败态留在主指标里，不要替脆弱系统美颜。</strong> 非法落子、超时早弃、82% 的引擎崩溃率或 64 位位棋盘死循环，都不是“清洗掉再算均值”的脏数据；在一线工程场景里，能不能稳定跑完本身就是拉开档次的分水岭。</li>
+      <li><strong>放弃执念于单一总分，把不同能力切面拆开报。</strong> 把纯推理、纯视觉和带工具工程揉成一个加权总分，只会把最有信息量的模型性格抹平。好的 Benchmark 不一定要给出唯一的“全能第一”，而是能让人一眼看清：某个模型在什么条件下最强、在什么边界下会失效。</li>
+    </ol>
+
+    <h2 id="chapter-6">笔者注</h2>
+
+    <p>这篇文章最初源于做模型评测时冒出的一个念头：AlphaGo 过去十年了，今天最前沿的通用大模型直接坐到围棋盘前，到底能下到什么水平？顺着这个好奇一路深挖，我们从纯文本思考预算测到纯像素读盘，从 20 分钟代码辅助搜索测到 30 分钟从零造独立引擎。回头再看，这一趟四个台阶的探索旅程，恰好也是近两年来 AI 演进路线的一个缩影。</p>
+
+    <p>翻看 30 分钟造引擎的构建日志时，我忽然想起在校时的一门课程 Project：大家分组从零实现一个五子棋（Gomoku）AI 引擎。那会儿为了在班里的 Elo 榜单上往上爬一点，真是绞尽脑汁，熬夜调 Alpha-Beta 剪枝顺序，手写 Zobrist 哈希置换表，对着棋盘一格一格抠活三、冲四、双活三的估值权重，还动不动在边界条件和内存越界上卡掉整个周末，前前后后折腾两三周才算拿出像样的成绩。</p>
+
+    <p>而回到今天的实验里，通用大模型被关进断网的空 Linux 容器，面对的是规则比五子棋复杂得多的 9×9 围棋（提子、打劫、气数追踪、两眼活棋、面积数子）。它不查任何资料，30 分钟内就独立写出 945 行 C++ MCTS 引擎，自己搭自弈评测脚本，量化剖析出“3×3 棋形表吃掉 32% 吞吐但胜负分提升 1.47 目，值得保留再压开销”，最终在严格每手 1 秒的限速下 <code>4–0</code> 横扫经典引擎 GNU Go，甚至从 KataGo 拟人 15 级手里赢下一局。短短几年间，AI 的代码与系统工程能力推进之快，亲眼看着日志滚过屏幕还是很有冲击力。</p>
+
+    <p>更值得琢磨的是这种跃迁背后的形态变化：模型不再只是“模仿人类凭直觉落子”，而是跨过了一道新的门槛：<strong>遇到自身不擅长的精确计算与深层搜索时，会主动动手造一把专用工具，测它、剖析它、迭代它，再用工具赢下原本赢不了的局。</strong> 当通用智能体把“发现瓶颈 → 构造工具 → 量化验证”的工程闭环越转越快，我们对 AI 能力的理解就不能停留在“裸测一轮问答、看一个单一总分”的旧框架里；<strong>评测方式本身也必须随之升级</strong>，把推理预算、模态消融与真实沙盒里的工程闭环纳入视野，才能真正量出这一代模型正在长出的新边界。</p>
+
+    <section class="sources">
+      <h2 id="references">参考资料</h2>
+      <ol>
+        <li id="S01"><span>Silver, D., Huang, A., Maddison, C. J., et al. (2016). <em>Mastering the game of Go with deep neural networks and tree search</em>. Nature, 529, 484–489. <a href="https://www.nature.com/articles/nature16961" target="_blank" rel="noopener">https://www.nature.com/articles/nature16961</a></span></li>
+        <li id="S02"><span>Gao, R. et al. <em>GoBench: Evaluating Large Language Models on 9×9 Go</em>. <a href="https://rolandgao.com/gobench.pdf" target="_blank" rel="noopener">https://rolandgao.com/gobench.pdf</a></span></li>
+        <li id="S03"><span>Kaggle Game Arena — <em>Go Benchmark (13×13)</em>. <a href="https://www.kaggle.com/benchmarks/kaggle/go" target="_blank" rel="noopener">https://www.kaggle.com/benchmarks/kaggle/go</a></span></li>
+        <li id="S04"><span><em>TsuGO: Visual Life-and-Death Reasoning in Go</em>. arXiv:2608.13221. <a href="https://arxiv.org/abs/2608.13221" target="_blank" rel="noopener">https://arxiv.org/abs/2608.13221</a></span></li>
+        <li id="S05"><span><em>chessbench.live</em> — Autonomous C++ Chess Engine Engineering Benchmark. <a href="https://www.chessbench.live" target="_blank" rel="noopener">https://www.chessbench.live</a></span></li>
+        <li id="S06"><span>Wu, D. J. <em>KataGo: Accelerating Self-Play Learning in Go</em> (v1.15.3 & Human-SL <code>b18c384nbt-humanv0</code>). <a href="https://github.com/lightvector/KataGo" target="_blank" rel="noopener">https://github.com/lightvector/KataGo</a></span></li>
+        <li id="S07"><span><em>GNU Go 3.8</em> — Classical Rule-Based Go Engine. <a href="https://www.gnu.org/software/gnugo/" target="_blank" rel="noopener">https://www.gnu.org/software/gnugo/</a></span></li>
+        <li id="S08"><span>Baudiš, P. & Gailly, J.-L. <em>Pachi 12.90</em> — Monte Carlo Tree Search Go Engine. <a href="https://github.com/pasky/pachi" target="_blank" rel="noopener">https://github.com/pasky/pachi</a></span></li>
+      </ol>
+    </section>
+
+    <script defer src="./assets/goban-figures.js"></script>
