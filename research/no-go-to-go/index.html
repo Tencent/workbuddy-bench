@@ -4,22 +4,22 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>No-Go to Go: AlphaGo 十年后，大模型如何下围棋？ — Tencent WorkBuddy Bench</title>
-  <meta name="description" content="同一批前沿大模型放在同一副 9×9 围棋棋盘前，只要改变三个设置——思考预算、纯图像还是图文混合、允不允许调用编译器——排行榜就会彻底反转三次。">
+  <meta name="description" content="同一批前沿大模型放在同一副 9×9 围棋棋盘前，只要改变思考档位、纯图像还是图文混合、以及是否允许调用编译器这三个设置，排行榜就会彻底反转三次。">
   <meta property="og:type" content="article">
   <meta property="og:site_name" content="Tencent WorkBuddy Bench">
   <meta property="og:title" content="No-Go to Go: AlphaGo 十年后，大模型如何下围棋？">
-  <meta property="og:description" content="同一批前沿大模型放在同一副 9×9 围棋棋盘前，只要改变三个设置——思考预算、纯图像还是图文混合、允不允许调用编译器——排行榜就会彻底反转三次。">
+  <meta property="og:description" content="同一批前沿大模型放在同一副 9×9 围棋棋盘前，只要改变思考档位、纯图像还是图文混合、以及是否允许调用编译器这三个设置，排行榜就会彻底反转三次。">
   <meta property="og:url" content="https://workbuddybench.com/research/no-go-to-go/">
   <meta property="og:image" content="https://workbuddybench.com/static/img/research/no-go-to-go/cover.jpg">
   <meta name="twitter:card" content="summary_large_image">
   <meta name="twitter:title" content="No-Go to Go: AlphaGo 十年后，大模型如何下围棋？">
-  <meta name="twitter:description" content="同一批前沿大模型放在同一副 9×9 围棋棋盘前，只要改变三个设置——思考预算、纯图像还是图文混合、允不允许调用编译器——排行榜就会彻底反转三次。">
+  <meta name="twitter:description" content="同一批前沿大模型放在同一副 9×9 围棋棋盘前，只要改变思考档位、纯图像还是图文混合、以及是否允许调用编译器这三个设置，排行榜就会彻底反转三次。">
   <meta name="twitter:image" content="https://workbuddybench.com/static/img/research/no-go-to-go/cover.jpg">
   <link rel="icon" type="image/png" href="/static/img/wb-icon.png?v=6">
   <link rel="canonical" href="https://workbuddybench.com/research/no-go-to-go/">
   <link rel="alternate" hreflang="zh-Hans" href="https://workbuddybench.com/research/no-go-to-go/">
   <link rel="alternate" hreflang="x-default" href="https://workbuddybench.com/research/no-go-to-go/">
-  <script type="application/ld+json">{"@context":"https://schema.org","@type":"BlogPosting","headline":"No-Go to Go: AlphaGo 十年后，大模型如何下围棋？","description":"同一批前沿大模型放在同一副 9×9 围棋棋盘前，只要改变三个设置——思考预算、纯图像还是图文混合、允不允许调用编译器——排行榜就会彻底反转三次。","datePublished":"2026-12-17","inLanguage":"zh-Hans","url":"https://workbuddybench.com/research/no-go-to-go/","mainEntityOfPage":{"@type":"WebPage","@id":"https://workbuddybench.com/research/no-go-to-go/"},"image":["https://workbuddybench.com/static/img/research/no-go-to-go/cover.jpg"],"author":[{"@type":"Person","name":"Eason"},{"@type":"Organization","name":"WorkBuddy Bench Team","url":"https://workbuddybench.com/"}],"publisher":{"@type":"Organization","name":"Tencent WorkBuddy Bench","url":"https://workbuddybench.com/","logo":{"@type":"ImageObject","url":"https://workbuddybench.com/static/img/wb-icon.png"}}}</script>
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"BlogPosting","headline":"No-Go to Go: AlphaGo 十年后，大模型如何下围棋？","description":"同一批前沿大模型放在同一副 9×9 围棋棋盘前，只要改变思考档位、纯图像还是图文混合、以及是否允许调用编译器这三个设置，排行榜就会彻底反转三次。","datePublished":"2026-12-17","inLanguage":"zh-Hans","url":"https://workbuddybench.com/research/no-go-to-go/","mainEntityOfPage":{"@type":"WebPage","@id":"https://workbuddybench.com/research/no-go-to-go/"},"image":["https://workbuddybench.com/static/img/research/no-go-to-go/cover.jpg"],"author":[{"@type":"Person","name":"Eason"},{"@type":"Organization","name":"WorkBuddy Bench Team","url":"https://workbuddybench.com/"}],"publisher":{"@type":"Organization","name":"Tencent WorkBuddy Bench","url":"https://workbuddybench.com/","logo":{"@type":"ImageObject","url":"https://workbuddybench.com/static/img/wb-icon.png"}}}</script>
   <link rel="stylesheet" href="/wbds-detail.css?v=058bb2d1">
   <link rel="stylesheet" href="/wbds-chrome.css?v=d63965ce">
   <link rel="stylesheet" href="/blog-post.css?v=4b3251e0">
@@ -68,7 +68,7 @@
         <span>17 分钟阅读</span>
       </div>
       <h1>No-Go to Go:<span class="title-sub">AlphaGo 十年后，大模型如何下围棋？</span></h1>
-      <p class="post-alt">Ten Years After AlphaGo, How Frontier Models Play Go — and Flip the Leaderboard Three Times</p>
+      <p class="post-alt">How Frontier Models Play Go Ten Years After AlphaGo</p>
       <div class="post-byline"><strong>Eason</strong><span class="post-byline__team">WorkBuddy Bench Team</span></div>
       <div class="ruler" aria-hidden="true"></div>
     </header>
@@ -80,9 +80,9 @@
 
 <p>十年前，<a href="https://www.nature.com/articles/nature16961" target="_blank" rel="noopener">AlphaGo</a> 用专用神经网络与树搜索攻克了 19×19 围棋；十年后，我们把同一副棋盘缩到 9×9，搬到了今天最前沿的通用大模型与 Coding Agent 面前。</p>
 
-    <p>标题里的 <strong>No-Go to Go</strong>，正是这轮实验最直观的写照：直接让裸模型下 9×9 围棋，几乎清一色是 <span class="hl-o">No-Go——对经典引擎全员 0 胜，落子质量贴着随机线打转</span>；但只要把<strong>思考预算、纯图像输入与代码工具</strong>这三个维度逐一拆开，同样一批模型里，有的靠深度推理正面击败了经典引擎 GNU Go，有的仅凭一张 404 像素棋盘图把失误率压降六成，还有的在断网容器里从零写出 C++ 搜索引擎、一路赢到了业余级位水平。</p>
+    <p>标题里的 <strong>No-Go to Go</strong>，正是这轮实验最直观的写照：直接让裸模型下 9×9 围棋，几乎清一色是 <span class="hl-o">No-Go（对经典引擎全员 0 胜，落子质量贴着随机线打转）</span>；但只要把<strong>思考预算、纯图像输入与代码工具</strong>这三个维度逐一拆开，同样一批模型里，有的靠深度推理正面击败了经典引擎 GNU Go，有的仅凭一张 404 像素棋盘图把失误率压降六成，还有的在断网容器里从零写出 C++ 搜索引擎、一路赢到了业余级位水平。</p>
 
-    <p>这篇文章沿着<strong>两条主线</strong>展开：一条看<strong>能力</strong>——今天的前沿大模型到底能把围棋下到什么程度；另一条看<strong>评测</strong>——在测这件事的过程中，我们发现只要改动三个平时很少写进榜单标题的设置，同一批模型的排名就会彻底洗牌。把这几个坑拆清楚，或许比围棋分数本身更有参考价值。</p>
+    <p>这篇文章沿着<strong>两条主线</strong>展开：一条看<strong>能力</strong>，探究今天的前沿大模型到底能把围棋下到什么程度；另一条看<strong>评测</strong>，展示只要改动三个平时很少写进榜单标题的设置，同一批模型的排名就会彻底洗牌。把这几个坑拆清楚，或许比围棋分数本身更有参考价值。</p>
 
     <details class="go-primer">
       <summary>
@@ -107,14 +107,14 @@
     <div class="sn-flow">
       <p>在贴出任何模型分数之前，先交代清楚这套实验的计量方式。对于不常下围棋的读者，有三个前置设计需要先说明。</p>
 
-      <p><strong>为什么选 9×9，而不是 19×19 或 7×7？</strong> 标准 19×19 一局动辄 250–350 手，深度推理模型跑完一局要三到五个小时，几乎无法做多组受控消融；而且当前裸模型在 81 个交叉点上都还接近随机，放到 361 个点上只会产出几百手噪声。反过来，7×7 又太小——把 <a href="https://www.gnu.org/software/gnugo/" target="_blank" rel="noopener">GNU Go 3.8</a> 放到 7×7 上，各档棋力的失误率几乎全部坍缩到 0.00，刻度挤成一团。9×9 至今未被数学完全求解（<a href="https://rolandgao.com/gobench.pdf" target="_blank" rel="noopener">GoBench</a> 也选了同一尺寸），40–80 手一局，完整包含死活、劫争与官子，是当下能拉开清晰分辨率的尺寸。<span class="sn">全部对局采用统一裁判规则：9×9 棋盘、黑贴 7.5 目、Tromp-Taylor 面积计分、禁全局同形（positional superko）、禁自杀、双方连续停一手（two passes）终局，不引入人工死活判定，避免争议收官。</span></p>
+      <p><strong>为什么选 9×9，而不是 19×19 或 7×7？</strong> 标准 19×19 一局动辄 250–350 手，深度推理模型跑完一局要三到五个小时，几乎无法做多组受控消融；而且当前裸模型在 81 个交叉点上都还接近随机，放到 361 个点上只会产出几百手噪声。反过来，7×7 又太小，把 <a href="https://www.gnu.org/software/gnugo/" target="_blank" rel="noopener">GNU Go 3.8</a> 放到 7×7 上，各档棋力的失误率几乎全部坍缩到 0.00，刻度挤成一团。9×9 至今未被数学完全求解（<a href="https://rolandgao.com/gobench.pdf" target="_blank" rel="noopener">GoBench</a> 也选了同一尺寸），40–80 手一局，完整包含死活、劫争与官子，是当下能拉开清晰分辨率的尺寸。<span class="sn">统一裁判规则：9×9 棋盘、黑贴 7.5 目、Tromp-Taylor 面积计分、禁全局同形与自杀、连续两手停着终局。</span></p>
 
-      <p><strong>为什么不直接比胜率，而是用 KataGo 算“平均每手点损”？</strong> 因为在裸模型阶段，胜率几乎没有信息量——后面你会看到，六个旗舰模型在低思考下对最基础的经典规则引擎 GNU Go 也只能拿 <code>0–6</code>。只报胜率就是一排 0%，完全看不出谁接近引擎、谁在乱下。我们引入开源界最强的 AlphaZero 系引擎 <a href="https://github.com/lightvector/KataGo" target="_blank" rel="noopener">KataGo</a>（远超人类职业九段，采用 <code>b18c384nbt-humanv0</code> 权重与 64 visits 分析），角色类似国际象棋评测里的 Stockfish：终局后逐手比对“模型实际落点”与“KataGo 首选点”的预期目数差，取均值得到<span class="hl-b">平均每手点损（mean point loss，单位为目，越接近 0 越强）</span>，把一堵全是 0% 的胜率墙拆成连续刻度。<span class="sn">逐手点损评分固定使用本地 CPU 版 KataGo v1.15.3（<code>b18c384nbt-humanv0.bin.gz</code>，64 visits；实验 B 的 160 局锦标赛使用 32 visits）。若某步未被主搜索访问，评测器会强制对该着法追加一次同预算搜索以保证无偏估计。</span></p>
+      <p><strong>为什么不直接比胜率，而是用 KataGo 算“平均每手点损”？</strong> 因为在裸模型阶段，胜率几乎没有信息量：后面你会看到，六个旗舰模型在低思考下对最基础的经典规则引擎 GNU Go 也只能拿 <code>0–6</code>。只报胜率就是一排 0%，完全看不出谁接近引擎、谁在乱下。我们引入开源界最强的 AlphaZero 系引擎 <a href="https://github.com/lightvector/KataGo" target="_blank" rel="noopener">KataGo</a>（远超人类职业九段，采用 <code>b18c384nbt-humanv0</code> 权重与 64 visits 分析），角色类似国际象棋评测里的 Stockfish：终局后逐手比对“模型实际落点”与“KataGo 首选点”的预期目数差，取均值得到<span class="hl-b">平均每手点损（mean point loss，单位为目，越接近 0 越强）</span>，把一堵全是 0% 的胜率墙拆成连续刻度。<span class="sn">评分使用本地 CPU 版 KataGo v1.15.3（<code>b18c384nbt-humanv0</code>，64 visits；实验 B 锦标赛 32 visits），未访问着法强制追加同预算搜索。</span></p>
 
-      <p><strong>点损怎么对应到棋力直觉？</strong> 围棋业余棋力从低到高分为级位（kyu，数字越小越强，如 15 级 → 5 级）和段位（dan，数字越大越强，如 1 段 → 5 段）。我们让 KataGo 官方拟人策略头（Human-SL）、经典规则引擎 GNU Go 3.8 L5、无神经网络的蒙特卡洛引擎 <a href="https://github.com/pasky/pachi" target="_blank" rel="noopener">Pachi</a>（2000 次模拟）以及均匀随机落子，各自与 GNU Go 3.8 L5 黑白交替对弈 12 局，先刻出整条参照标尺：<span class="sn">校准集全部由本地引擎与 GNU Go 3.8 L5 黑白交替对弈 12 局（6 黑 6 白，8 档合计 96 局）生成，零外部模型调用。95% 置信区间采用 3,000 次非参数局级 Bootstrap 重采样计算。</span></p>
+      <p><strong>点损怎么对应到棋力直觉？</strong> 围棋业余棋力从低到高分为级位（kyu，数字越小越强，如 15 级 → 5 级）和段位（dan，数字越大越强，如 1 段 → 5 段）。我们让 KataGo 官方拟人策略头（Human-SL）、经典规则引擎 GNU Go 3.8 L5、无神经网络的蒙特卡洛引擎 <a href="https://github.com/pasky/pachi" target="_blank" rel="noopener">Pachi</a>（2000 次模拟）以及均匀随机落子，各自与 GNU Go 3.8 L5 黑白交替对弈 12 局，先刻出整条参照标尺：<span class="sn">8 档参照各与 GNU Go 3.8 L5 黑白交替 12 局（共 96 局）；95% 置信区间用 3,000 次局级 Bootstrap 计算。</span></p>
     </div>
 
-    <figure class="fig is-wide">
+    <figure class="fig">
       <p class="fig__title"><span class="fig-no">图 1</span>八个参照对手在 9×9 棋盘上的点损标尺（每档 n=12 局，按传统棋力从高到低排列）</p>
       <div class="ruler" aria-hidden="true"></div>
       <div class="goban-fig">
@@ -261,7 +261,7 @@
 
     <h2 id="chapter-2">二、纯文本测试：为什么“想得更久”反而越想越错？</h2>
 
-    <p>先看最常规的测法：统一把思考档位压到最低（<code>low</code>），只提供 ASCII 字符棋盘与极简规则，让六个旗舰模型各与 GNU Go 3.8 L5 下满 6 局（3 黑 3 白），同时纳入 DeepSeek-V4.1-Flash (1214) 以及当前较强的小参数 MoE 模型 Qwen4-35B-A3B 作为参照。因为“秒/手”高度受不同 API 提供商的并发与推理吞吐影响，这里统一用<strong>每手平均输出 token</strong>与<strong>按 OpenRouter 公开单价估算的单局费用</strong>来衡量成本：<span class="sn">单局费用按 OpenRouter 2026-12-15 公开挂牌价与实测 token 折算（输入按 50% 前缀缓存命中估算，95%+ 成本来自输出思考 token）；各模型单价明细见表下注释。</span></p>
+    <p>先看最常规的测法：统一把思考档位压到最低（<code>low</code>），只提供 ASCII 字符棋盘与极简规则，让六个旗舰模型各与 GNU Go 3.8 L5 下满 6 局（3 黑 3 白），同时纳入 DeepSeek-V4.1-Flash (1214) 以及当前较强的小参数 MoE 模型 Qwen4-35B-A3B 作为参照。因为“秒/手”高度受不同 API 提供商的并发与推理吞吐影响，这里统一用<strong>每手平均输出 token</strong>与<strong>按 OpenRouter 公开单价估算的单局费用</strong>来衡量成本：</p>
 
     <div class="table-wrap is-wide">
       <table>
@@ -286,12 +286,12 @@
 
       <p>但这个结论错在两个地方。</p>
 
-      <p>第一，<strong>把参数写成 <code>low</code>，并不意味着各家模型都在用同一套预算运行。</strong><span class="sn"><code>low</code> 档对应各提供方接口的最低思考档位（如 OpenAI <code>reasoning_effort=low</code>、Anthropic 扩展思考预算 1,500 token）。但实测发现部分推理模型（如 DeepSeek-V4.1-Flash）会忽略低预算参数，仍每手输出 1.8 万以上 token。</span> GPT-6 Astra、GPT-6.1 Sol 和 Gemini 两个型号每手实际只输出 500 到 988 token，而 Claude Opus 5.5 在 <code>low</code> 档就已经每手吐出 2,690 token；DeepSeek-V4.1-Flash（无论旧版还是 1214 新版）与 Qwen4-35B-A3B 更是每手狂吐 1.6 万 token 以上。不审计实际输出 token 的“同档位对比”，本质上是在用不同尺子量人。</p>
+      <p>第一，<strong>把参数写成 <code>low</code>，并不意味着各家模型都在用同一套预算运行。</strong><span class="sn">各厂商接口的思考档位参数命名不同（如 OpenAI 的 <code>reasoning_effort</code>、Anthropic 与 Google 的 <code>thinking</code> 预算），下文统一简称为 <code>low</code>（低思考）与 <code>high</code>（高思考）；部分模型会忽略低预算限制。</span> GPT-6 Astra、GPT-6.1 Sol 和 Gemini 两个型号每手实际只输出 500 到 988 token，而 Claude Opus 5.5 在 <code>low</code> 档就已经每手吐出 2,690 token；DeepSeek-V4.1-Flash（无论旧版还是 1214 新版）与 Qwen4-35B-A3B 更是每手狂吐 1.6 万 token 以上。不审计实际输出 token 的“同档位对比”，本质上是在用不同尺子量人。</p>
 
-      <p>第二，当我们松开限制、把各家前沿模型推到 <strong><code>high</code> 高思考</strong> 扫频时，更反直觉的事情发生了——<strong>它们没有一起变强，而是朝着截然相反的方向裂开了：</strong></p>
+      <p>第二，当我们松开限制、把各家前沿模型推到<strong>高思考（<code>high</code>）</strong>扫频时，更反直觉的事情发生了：<strong>它们没有一起变强，而是朝着截然相反的方向裂开了：</strong></p>
     </div>
 
-    <figure class="fig is-wide">
+    <figure class="fig">
       <p class="fig__title"><span class="fig-no">图 2</span>增加思考预算后，不同前沿模型走出相反的曲线</p>
       <div class="ruler" aria-hidden="true"></div>
       <div class="goban-fig">
@@ -433,7 +433,7 @@
       </div>
     </figure>
 
-    <p>GPT-6 Astra 是全场唯一<span class="hl-g">靠拉长思考真正算通棋盘的模型</span>——这也和大家对 GPT 系列符号推理能力的直觉一致。从最低档（每手 514 token，点损 <code>5.90</code>；消融对照组 489 token，点损 <code>4.18</code>）推到 <code>high</code> 档（每手 4,776 token）后，它在 4 局平衡对局（2 黑 2 白）里<strong>以 <code>3–1</code> 正面击败经典引擎 GNU Go 3.8 L5</strong>（平均点损 <strong><code>1.59 [1.16, 1.90]</code></strong>，执白两局均净胜 12.5 目，恶手率低至 <code>9.2%</code>）。代价同样清晰：按 OpenRouter 公开价估算单局成本约 <strong>$7.90</strong>（相比之下 DeepSeek-V4.1-Flash (1214) 尽管每手吐出 1.6 万 token，单局仅约 <strong>$0.03</strong>，相差超过 260 倍）。</p>
+    <p>GPT-6 Astra 是全场唯一<span class="hl-g">靠拉长思考真正算通棋盘的模型</span>，这也和大家对 GPT 系列符号推理能力的直觉一致。从低思考（<code>low</code>，每手 514 token，点损 <code>5.90</code>；消融对照组 489 token，点损 <code>4.18</code>）推到高思考（<code>high</code>，每手 4,776 token）后，它在 4 局平衡对局（2 黑 2 白）里<strong>以 <code>3–1</code> 正面击败经典引擎 GNU Go 3.8 L5</strong>（平均点损 <strong><code>1.59 [1.16, 1.90]</code></strong>，执白两局均净胜 12.5 目，恶手率低至 <code>9.2%</code>）。代价同样清晰：按 OpenRouter 公开价估算单局成本约 <strong>$7.90</strong>（相比之下 DeepSeek-V4.1-Flash (1214) 尽管每手吐出 1.6 万 token，单局仅约 <strong>$0.03</strong>，相差超过 260 倍）。</p>
 
     <p>其余旗舰切到 <code>high</code> 档后，则普遍出现<span class="hl-o">横走甚至明显反噬</span>：</p>
 
@@ -445,7 +445,7 @@
 
     <p>为什么“想得更久”反而会把棋想坏？直接对照两家模型的<strong>真实推理原文</strong>就能看清机制：</p>
 
-    <figure class="fig is-wide">
+    <figure class="fig is-medium">
       <p class="fig__title"><span class="fig-no">图 3</span>轨迹对照一：ASCII 文本盘面下，长思考如何把幻觉滚成 19.89 目严重失误</p>
       <div class="ruler" aria-hidden="true"></div>
       <div class="goban-fig">
@@ -510,7 +510,7 @@
         <span class="insight__badge">小结 1</span>
         <span class="insight__title">没有状态验证器时，长思考既可能算通棋盘，也可能放大幻觉</span>
       </div>
-      <p><strong>能力发现</strong>：在二维空间状态推演上，延长思考并不保证单调变强——一旦思维链前段把气数或眼位算错，后续几千字推理只会把错误前提当成铁律继续演绎。</p>
+      <p><strong>能力发现</strong>：在二维空间状态推演上，延长思考并不保证单调变强；一旦思维链前段把气数或眼位算错，后续几千字推理只会把错误前提当成铁律继续演绎。</p>
       <p><strong>评测启示</strong>：思考档位名（<code>low</code> / <code>high</code>）在不同提供方之间并不可比，必须把<strong>实测输出 token 消耗</strong>和参数设置一起写入榜单。</p>
     </aside>
 
@@ -518,7 +518,7 @@
 
     <h2 id="chapter-3">三、图像测试：撤掉文字历史后，真视觉与伪视觉如何分家</h2>
 
-    <p>为了把“输入模态”和上一节的“思考长度”彻底解耦，这一节<strong>把所有模型的思考档位统一锁死在 <code>low</code></strong>，固定相同的种子与黑白顺序，只改变一件事——模型每一手到底能看到什么输入：</p>
+    <p>为了把“输入模态”和上一节的“思考长度”彻底解耦，这一节<strong>把所有模型的思考档位统一锁死在低思考（<code>low</code>）</strong>，固定相同的种子与黑白顺序，只改变模型每一手能看到的输入：</p>
 
     <div class="table-wrap">
       <table>
@@ -532,12 +532,12 @@
     </div>
 
     <div class="sn-flow">
-      <p>为什么要多拆出第三列“纯图片（无历史）”？因为一段完整的着法序列在信息论上等价于整张棋盘。<span class="sn">在 9×9 围棋中，从空盘开始的完整着法列表与当前盘面是一一对应的确定性状态映射；因此“图片 + 历史”并不构成严格的纯视觉测试。</span> 常规多模态评测只把 ASCII 换成 PNG、却保留文字着法历史，模型完全可以“闭着眼睛不看图”，仅靠解析那串文字在脑内重建盘面。只有把历史文字彻底抽走，真视觉和伪视觉才会原形毕露。</p>
+      <p>为什么要多拆出第三列“纯图片（无历史）”？因为一段完整的着法序列在信息论上等价于整张棋盘。常规多模态评测只把 ASCII 换成 PNG、却保留文字着法历史，模型完全可以“闭着眼睛不看图”，仅靠解析那串文字在脑内重建盘面。只有把历史文字彻底抽走，真视觉和伪视觉才会原形毕露。</p>
 
       <p>五家视觉旗舰模型跑完配对三方消融后，出现了整场实验里最剧烈的分化：</p>
     </div>
 
-    <figure class="fig is-wide">
+    <figure class="fig">
       <p class="fig__title"><span class="fig-no">图 4</span>撤掉着法历史后，五家视觉模型向相反方向撕裂（low 档配对，n=4–6）</p>
       <div class="ruler" aria-hidden="true"></div>
       <div class="goban-fig">
@@ -690,7 +690,7 @@
 
     <p>为了看清“真正在看图”和“没了文字历史就盲猜”具体差在哪里，我们特意挑出斜率图上<strong>站在最两端的一组极端对照</strong>：纯图表现最差的 Kimi K3.1-Pro（<code>9.84</code>）与纯图表现最好的 Claude Opus 5.5（<code>1.98</code>）。下面直接回放两家在<strong>完全相同的开局与执黑设定</strong>下的纯像素盲测实局，并对照它们的真实推理原文：</p>
 
-    <figure class="fig is-wide">
+    <figure class="fig is-medium">
       <p class="fig__title"><span class="fig-no">图 5</span>同一开局下的纯像素盲测对比：Kimi K3.1-Pro（14.60 目崩盘）vs. Claude Opus 5.5（1.60 目稳定读盘）</p>
       <div class="ruler" aria-hidden="true"></div>
       <div class="goban-fig">
@@ -698,7 +698,7 @@
 {
   "type": "board-replay",
   "title": "同一开局下的纯像素盲测对比：14.60 目崩盘 vs. 1.60 目稳定读盘",
-  "caption": "两局均为最低思考档、零着法历史、仅输入 404px 棋盘图且同样执黑对阵 GNU Go 3.8 L5；点击下方柱状图可直接跳到任意严重失误。",
+  "caption": "两局均为低思考（low）、零着法历史、仅输入 404px 棋盘图且同样执黑对阵 GNU Go 3.8 L5；点击下方柱状图可直接跳到任意严重失误。",
   "games": [
     {
       "id": "kimi-pixel",
@@ -1391,7 +1391,7 @@
       </div>
     </figure>
 
-    <figure class="fig is-wide">
+    <figure class="fig is-medium">
       <p class="fig__title"><span class="fig-no">图 6</span>轨迹对照二：撤掉文字历史后，Kimi K3.1-Pro 与 Claude Opus 5.5 分别是怎么“看图”的</p>
       <div class="ruler" aria-hidden="true"></div>
       <div class="goban-fig">
@@ -1431,7 +1431,7 @@
       "summary": "哪怕已下到第 71 手满盘棋子，仍能不靠任何历史文本，直接从像素准确识别两眼活棋与左上角双活（seki）。",
       "steps": [
         {
-          "tag": "读盘原文",
+          "tag": "推理原文",
           "title": "精准判读二维眼位与双活结构",
           "highlight": "good",
           "body": "Reading the position:\n- Black's main group is alive. It has two separate eyes: D1, and the three-point space D3/D4/E3.\n- The upper-left is seki. White's lower-left group (A1–B6) and upper-left group (A7–E6) each have only A6 and B7 as shared liberties."
@@ -1455,23 +1455,23 @@
         <span class="insight__badge">小结 2</span>
         <span class="insight__title">多模态评测里，只要留着可重建盘面的文字历史，就测不到真视觉</span>
       </div>
-      <p><strong>能力发现</strong>：不同模型的视觉通道差异极大——Claude Opus 5.5 靠纯像素即可直觉读懂局部棋形与双活，而部分模型撤掉文字历史后失误率暴涨至近 5 倍。</p>
+      <p><strong>能力发现</strong>：不同模型的视觉通道差异极大：Claude Opus 5.5 靠纯像素即可直觉读懂局部棋形与双活，而部分模型撤掉文字历史后失误率暴涨至近 5 倍。</p>
       <p><strong>评测启示</strong>：设计视觉或 Agent 多模态评测时，必须对输入里的<strong>隐性文本捷径</strong>做消融，否则榜单测到的只是模型靠语言通道绕路的能力。</p>
     </aside>
 
-    <p><strong>顺手追问一句：如果给纯图片也开到 <code>high</code> 思考，视觉榜会不会再次反转？</strong> 我们补测了头尾三家代表模型（均零历史、纯 404px 棋盘图、<code>thinking=high</code>），结果把视觉能力进一步拆成了两种截然不同的工作模式：</p>
+    <p><strong>顺手追问一句：如果给纯图片也开到高思考（<code>high</code>），视觉榜会不会再次反转？</strong> 我们补测了头尾三家代表模型（均零历史、纯 404px 棋盘图、高思考 <code>high</code>），结果把视觉能力进一步拆成了两种截然不同的工作模式：</p>
 
     <ul>
-      <li><strong>GPT-6 Astra（纯图 <code>high</code>，4/4 完局）</strong>：点损从 <code>low</code> 档的 <code>6.19</code> <strong>暴降 56% 至 <code>2.75 [1.03, 4.78]</code></strong>（中位数 <code>0.97</code>，恶手率从 <code>34.6%</code> 砍半到 <code>17.6%</code>），其中执白一局更是零历史纯看图片、以 <strong>0.86 目点损（<code>W+2.5</code>）直接击败了 GNU Go 3.8 L5</strong>。它不是看不懂棋盘图，而是需要充足的推理预算把“像素解析”和“深层算路”串联起来。</li>
-      <li><strong>Claude Opus 5.5（纯图 <code>high</code>）</strong>：完整终局点损反而从 <code>low</code> 档 <code>1.98</code> 退步到 <code>2.68</code>（另一局 <code>4.41</code> 非法落子判负，非法率飙至 <code>17.1%</code>）——连在自己最擅长的纯视觉盘面上，Opus 照样更适合“直觉式一瞥”，过长思考依然会反噬。</li>
-      <li><strong>Gemini 3.1 Pro（纯图 <code>high</code>，2/2 完局）</strong>：点损从 <code>8.48</code> 进一步恶化到 <strong><code>9.18</code></strong>（单局一度崩至 <code>15.38</code>）。</li>
+      <li><strong>GPT-6 Astra（纯图高思考，4/4 完局）</strong>：点损从低思考 <code>6.19</code> <strong>暴降 56% 至 <code>2.75 [1.03, 4.78]</code></strong>（中位数 <code>0.97</code>，恶手率从 <code>34.6%</code> 砍半到 <code>17.6%</code>），其中执白一局更是零历史纯看图片、以 <strong>0.86 目点损（<code>W+2.5</code>）直接击败了 GNU Go 3.8 L5</strong>。它不是看不懂棋盘图，而是需要充足的推理预算把“像素解析”和“深层算路”串联起来。</li>
+      <li><strong>Claude Opus 5.5（纯图高思考）</strong>：完整终局点损反而从低思考 <code>1.98</code> 退步到 <code>2.68</code>（另一局 <code>4.41</code> 非法落子判负，非法率飙至 <code>17.1%</code>），可见连在自己最擅长的纯视觉盘面上，Opus 照样更适合“直觉式一瞥”，过长思考依然会反噬。</li>
+      <li><strong>Gemini 3.1 Pro（纯图高思考，2/2 完局）</strong>：点损从 <code>8.48</code> 进一步恶化到 <strong><code>9.18</code></strong>（单局一度崩至 <code>15.38</code>）。</li>
     </ul>
 
     <p>不过，即便像 GPT-6 Astra 在高思考纯图下偶有胜绩、或 Claude Opus 5.5 能从像素里一眼看懂双活，裸模型的平均水平仍难以稳定压制 2009 年诞生的 GNU Go（<code>0.86</code>）。现实中的人类工程师遇到需要精确状态与高速搜索的难题，从来不会靠肉眼和默算硬扛，而是会写程序。<strong>如果我们给模型一台只装了 Bash、Python 和 C++ 编译器的空 Linux 容器，会发生什么？</strong></p>
 
     <h2 id="chapter-4">四、代码与工程测试：从“亲自下棋”到“自己造引擎”</h2>
 
-    <p>这一步我们设计了<strong>两套递进的沙盒实验</strong>（实验 A 与实验 B），都运行在断网、零预装围棋引擎、仅提供 Python 3 与 <code>g++ 12</code> 的独立 Linux 容器里，但考察的能力重点和计时方式完全不同：<span class="sn">所有 Agent 运行在断网隔离的 Linux 容器内，仅预装 Python 3 与 <code>g++ 12</code>，关闭全部联网与搜索工具，不预装任何围棋引擎或棋谱库，对外暴露统一的文件系统与 Bash 工具面。</span></p>
+    <p>这一步我们设计了<strong>两套递进的沙盒实验</strong>（实验 A 与实验 B），都运行在断网、零预装围棋引擎、仅提供 Python 3 与 <code>g++ 12</code> 的独立 Linux 容器里，但考察的能力重点和计时方式完全不同：</p>
 
     <div class="table-wrap">
       <table class="tbl-compare">
@@ -1484,7 +1484,7 @@
       </table>
     </div>
 
-    <h3>实验 A：20 分钟实时沙盒——临场要不要把算力交给编译器？</h3>
+    <h3>实验 A：20 分钟实时沙盒，临场要不要把算力交给编译器？</h3>
 
     <p>六家旗舰 Agent 在 20 分钟总时钟下与容器外的 GNU Go 3.8 L5 实时交锋（各 2 局，黑白各 1）：</p>
 
@@ -1504,7 +1504,7 @@
 
     <p>这组实验最震撼的画面，藏在沙盒工具调用轨迹的前十几行里：</p>
 
-    <figure class="fig is-wide">
+    <figure class="fig is-medium">
       <p class="fig__title"><span class="fig-no">图 7</span>轨迹对照三：20 分钟实时沙盒里，第 3 手编译 C++ vs. 第 13 手满容器找外挂</p>
       <div class="ruler" aria-hidden="true"></div>
       <div class="goban-fig">
@@ -1570,7 +1570,7 @@
 
     <p>同样跑蒙特卡洛搜索，C++ 和 Python 差的是每秒能模拟的局面数量级（每秒一万多局 vs. 每秒几十局），而采样数直接决定这一手是精准战术还是随手棋。你可以直接回放 GPT-6 Astra 在第 3 手编译上线后，50 手击败 GNU Go 的完整棋局：</p>
 
-    <figure class="fig is-wide">
+    <figure class="fig is-medium">
       <p class="fig__title"><span class="fig-no">图 8</span>第 3 手现场写 C++ 引擎：GPT-6 Astra 50 手击败 GNU Go 实局与工程分岔</p>
       <div class="ruler" aria-hidden="true"></div>
       <div class="goban-fig">
@@ -1903,11 +1903,11 @@
       </div>
     </figure>
 
-    <h3>实验 B：30 分钟从零造一台独立引擎——真正的差距出在工程闭环</h3>
+    <h3>实验 B：30 分钟从零造一台独立引擎，真正的差距出在工程闭环</h3>
 
-    <p>剥离实时对局压力、给足 30 分钟从零交出独立 GTP 围棋引擎后，六家模型里有五家交出了可编译运行的 C++ 二进制（DeepSeek-V4.1-Flash 未在时限内产出可用引擎）。我们把五台自造引擎拉回本地重新编译，让它们分别与六个参照对手各下四局、再互相循环对弈四局，合计 <strong>160 局正式锦标赛</strong>，严格限速每手 1 秒，任何协议报错、非法落子或状态损坏直接判负并计入崩溃率。<span class="sn">为便于阅读，正文与图表主体均直接标注模型名；原始对局日志中各模型给自造引擎取的代号依次为 Claude Opus 5.5 → Kestrel、GPT-6 Astra → StoneForge、GPT-6.1 Sol → Cairn9、Kimi K3.1-Pro → Kite、Gemini 3.1 Pro → Super9x9。</span></p>
+    <p>剥离实时对局压力、给足 30 分钟从零交出独立 GTP 围棋引擎后，六家模型里有五家交出了可编译运行的 C++ 二进制（DeepSeek-V4.1-Flash 未在时限内产出可用引擎）。我们把五台自造引擎拉回本地重新编译，让它们分别与六个参照对手各下四局、再互相循环对弈四局，合计 <strong>160 局正式锦标赛</strong>，严格限速每手 1 秒，任何协议报错、非法落子或状态损坏直接判负并计入崩溃率。</p>
 
-    <figure class="fig is-wide">
+    <figure class="fig">
       <p class="fig__title"><span class="fig-no">图 9</span>五家模型 30 分钟自造引擎的联合 Elo 阶梯与全 4–0 循环赛矩阵</p>
       <div class="ruler" aria-hidden="true"></div>
       <div class="goban-fig">
@@ -2458,16 +2458,16 @@
       </div>
     </figure>
 
-    <p>五台引擎互相下的 40 局里，出现了锦标赛里极其罕见的一幕：<strong>每一组对决全都是 <code>4–0</code> 横扫，上三角全绿、下三角全红，零平局、零环状交叉。</strong> Claude Opus 5.5 <code>16–0</code>、GPT-6 Astra <code>12–4</code>、GPT-6.1 Sol <code>8–8</code>、Kimi K3.1-Pro <code>4–12</code>、Gemini 3.1 Pro <code>0–16</code>。实力代差大到根本不需要做统计检验。<span class="sn">联合 Bradley–Terry Elo 汇总校准集、120 局阶梯赛与 40 局循环赛结果，以 GNU Go 3.8 L5 锚定 1500，并对全胜/全败极端队施加极小拉普拉斯平滑（0.15 虚拟和棋）以保证数值有限。</span></p>
+    <p>五台引擎互相下的 40 局里，出现了锦标赛里极其罕见的一幕：<strong>每一组对决全都是 <code>4–0</code> 横扫，上三角全绿、下三角全红，零平局、零环状交叉。</strong> Claude Opus 5.5 <code>16–0</code>、GPT-6 Astra <code>12–4</code>、GPT-6.1 Sol <code>8–8</code>、Kimi K3.1-Pro <code>4–12</code>、Gemini 3.1 Pro <code>0–16</code>。实力代差大到根本不需要做统计检验。<span class="sn">联合 Bradley–Terry Elo 汇总校准集、120 局阶梯赛与 40 局循环赛，以 GNU Go 3.8 L5 锚定 1500，并对全胜/全败极端队施加 0.15 虚拟和棋平滑。</span></p>
 
     <p>翻开各自 30 分钟的开发日志，这场胜负和“谁懂更多围棋定式”几乎无关，而是<strong>五种截然不同的软件工程习惯直接拉开了 1000 Elo 的天堑</strong>：</p>
 
     <ul>
-      <li><strong>Claude Opus 5.5（1717 Elo，0% 崩溃）</strong>：像一支真正的系统性能团队一样运作——先搭自弈评测脚本，30 分钟里迭代了四个版本，并亲自做量化剖析。它在思考日志里原话写着：<em>"I'm weighing the pattern step's cost against its quality gain: it takes 32% of playout throughput but averages -3.86 versus -5.33 without it, so pattern play seems stronger. I'm leaning toward keeping the step and making it cheaper."</em>（“3×3 棋形表吃掉了 32% 吞吐，但自弈胜负分从 -5.33 提升到了 -3.86，所以应该保留并压低它的开销。”）最终它的引擎 <code>4–0</code> 横扫 GNU Go（平均点损 <code>0.76</code>），还在 82 手完整终局里以执白 2.5 目、点损 <code>0.29</code> 击败了 KataGo 拟人 15 级。</li>
-      <li><strong>GPT-6 Astra（1490 Elo，0% 崩溃）</strong>：极简硬核路线——589 行三线程 C++ 代码，每手 700 毫秒预算，干净利落地与 GNU Go 和 Pachi 均战成 <code>2–2</code>（还以 67.5 目大胜过 Pachi 一局）。它输给 Claude Opus 5.5 227 Elo，恰恰输在没有搭起同样深入的棋形表剖析与多轮自弈调优闭环。</li>
+      <li><strong>Claude Opus 5.5（1717 Elo，0% 崩溃）</strong>：像一支真正的系统性能团队一样运作，先搭自弈评测脚本，30 分钟里迭代了四个版本，并亲自做量化剖析。它在思考日志里原话写着：<em>"I'm weighing the pattern step's cost against its quality gain: it takes 32% of playout throughput but averages -3.86 versus -5.33 without it, so pattern play seems stronger. I'm leaning toward keeping the step and making it cheaper."</em>（“3×3 棋形表吃掉了 32% 吞吐，但自弈胜负分从 -5.33 提升到了 -3.86，所以应该保留并压低它的开销。”）最终它的引擎 <code>4–0</code> 横扫 GNU Go（平均点损 <code>0.76</code>），还在 82 手完整终局里以执白 2.5 目、点损 <code>0.29</code> 击败了 KataGo 拟人 15 级。</li>
+      <li><strong>GPT-6 Astra（1490 Elo，0% 崩溃）</strong>：走极简硬核路线，589 行三线程 C++ 代码，每手 700 毫秒预算，干净利落地与 GNU Go 和 Pachi 均战成 <code>2–2</code>（还以 67.5 目大胜过 Pachi 一局）。它输给 Claude Opus 5.5 227 Elo，恰恰输在没有搭起同样深入的棋形表剖析与多轮自弈调优闭环。</li>
       <li><strong>Kimi K3.1-Pro（996 Elo，82% 崩溃）</strong>：搜索速度并不慢，但增量更新棋盘状态的代码里藏着隐蔽 bug，82% 的对局因为往已有棋子的点落子或拒绝合法着法直接判负。</li>
       <li><strong>Gemini 3.1 Pro（724 Elo，0% 崩溃）</strong>：把宝贵的半小时花在写并查集的微基准测试（<code>uf_bench.cpp</code>）上，协议零崩溃，落子策略却弱到低于均匀随机（923 Elo）。</li>
-      <li><strong>DeepSeek-V4.1-Flash (1214)（未产出可用引擎）</strong>：在默认单次输出上限（<code>maxOutputTokens=16384</code>）下，它连续 10 轮撞上截断死循环、未能写出任何代码；我们将单次上限放宽到 <code>65536</code> 后再复测，它在前 26 分钟连续吐出三段合计 63 万字符的超长思考，终于在第 27 分钟一次性写出并零报错编译了 1,137 行多线程 MCTS+RAVE 引擎（<code>MyGoBot9</code>）——但第一手 <code>genmove B</code> 就以 300% CPU 永久死循环：它用单字 64 位 <code>uint64_t</code> 位棋盘去装 9×9 的 <strong>81 个交叉点</strong>（<code>1ULL &lt;&lt; i</code> 在 <code>i = 64..80</code> 全部发生未定义移位回绕），第 29 分钟刚测出 <code>exit=124</code> 超时即撞线 30 分钟被终止，没留出最基本的“先写可运行 v1、再逐步迭代”的容错空间。</li>
+      <li><strong>DeepSeek-V4.1-Flash (1214)（未产出可用引擎）</strong>：在默认单次输出上限（<code>maxOutputTokens=16384</code>）下，它连续 10 轮撞上截断死循环、未能写出任何代码；我们将单次上限放宽到 <code>65536</code> 后再复测，它在前 26 分钟连续吐出三段合计 63 万字符的超长思考，终于在第 27 分钟一次性写出并零报错编译了 1,137 行多线程 MCTS+RAVE 引擎（<code>MyGoBot9</code>）。但第一手 <code>genmove B</code> 就以 300% CPU 永久死循环：它用单字 64 位 <code>uint64_t</code> 位棋盘去装 9×9 的 <strong>81 个交叉点</strong>（<code>1ULL &lt;&lt; i</code> 在 <code>i = 64..80</code> 全部发生未定义移位回绕），第 29 分钟刚测出 <code>exit=124</code> 超时即撞线 30 分钟被终止，没留出最基本的“先写可运行 v1、再逐步迭代”的容错空间。</li>
     </ul>
 
     <aside class="insight">
@@ -2475,7 +2475,7 @@
         <span class="insight__badge">小结 3</span>
         <span class="insight__title">开放编译器后，决定胜负的不是棋谱知识，而是自主工程闭环</span>
       </div>
-      <p><strong>能力发现</strong>：五台自造引擎在 160 局锦标赛里拉开了近 1,000 Elo 的严密分层——会不会先搭自弈评测、做量化性能剖析、守住状态正确性，直接决定了系统上限。</p>
+      <p><strong>能力发现</strong>：五台自造引擎在 160 局锦标赛里拉开了近 1,000 Elo 的严密分层：会不会先搭自弈评测、做量化性能剖析、守住状态正确性，直接决定了系统上限。</p>
       <p><strong>评测启示</strong>：带工具或工程类评测绝不能只按“顺利跑完的样本”算均分；超时、非法落子与程序崩溃率（如 <code>82%</code> 崩溃或 64 位位棋盘死循环）必须诚实计入主指标。</p>
     </aside>
 
@@ -2483,7 +2483,7 @@
 
     <p>把前面五种评测设定下的结果拼进同一张轨迹图，那些一开始看似互相矛盾的排名，会立刻落回大家对各家模型最直观的体感上：</p>
 
-    <figure class="fig is-wide">
+    <figure class="fig is-medium">
       <p class="fig__title"><span class="fig-no">图 10</span>同一批模型在五种评测设定下的名次变化轨迹</p>
       <div class="ruler" aria-hidden="true"></div>
       <div class="goban-fig">
@@ -2534,7 +2534,7 @@
         "1.38",
         "1717"
       ],
-      "summary": "纯文字高思考反噬（#4），换成低档纯像素跃居第一，拿到编译器后连续三榜第一。"
+      "summary": "纯文字高思考反噬（#4），换成低思考纯像素跃居第一，拿到编译器后连续三榜第一。"
     },
     {
       "id": "astra",
@@ -2554,7 +2554,7 @@
         "1.76",
         "1490"
       ],
-      "summary": "低档文字排 #5，拉到高思考 3–1 胜 GNU Go 跃居 #1（纯图开 high 也降至 2.75 并胜一局），带工具与造引擎稳居 #2。"
+      "summary": "低思考文字排 #5，拉到高思考 3–1 胜 GNU Go 跃居 #1（纯图高思考也降至 2.75 并胜一局），带工具与造引擎稳居 #2。"
     },
     {
       "id": "sol",
@@ -2594,7 +2594,7 @@
         "8.18",
         "724"
       ],
-      "summary": "低档纯文字排第 2，但开高思考（6.35）、撤历史纯图（8.48）及造引擎均明显滑落。"
+      "summary": "低思考纯文字排第 2，但高思考（6.35）、撤历史纯图（8.48）及造引擎均明显滑落。"
     },
     {
       "id": "kimi",
@@ -2634,7 +2634,7 @@
         null,
         null
       ],
-      "summary": "在低档纯文字拿第一，高档思考（n=4）压至 2.10 位居纯文字高思考第二。"
+      "summary": "在低思考纯文字拿第一，高思考（n=4）压至 2.10 位居纯文字高思考第二。"
     },
     {
       "id": "ds1214",
@@ -2665,31 +2665,31 @@
     <p>把这张图压缩成三句最容易记住的画像，其实和大家平时的使用体感高度一致：</p>
 
     <ol>
-      <li><strong>不带工具、纯靠深度推理硬算</strong>：GPT-6 Astra 是唯一<span class="hl-g">随思考预算拉长而跨过经典引擎门槛</span>的模型——不仅在纯文字 <code>high</code> 档下 <code>3–1</code> 击败 GNU Go（<code>1.59</code>），连纯图片开到 <code>high</code> 也能压到 <code>2.75</code> 并赢下 GNU Go 一局；</li>
+      <li><strong>不带工具、纯靠深度推理硬算</strong>：GPT-6 Astra 是唯一<span class="hl-g">随思考预算拉长而跨过经典引擎门槛</span>的模型，不仅在纯文字高思考（<code>high</code>）下 <code>3–1</code> 击败 GNU Go（<code>1.59</code>），连纯图片开到高思考也能压到 <code>2.75</code> 并赢下 GNU Go 一局；</li>
       <li><strong>直觉式二维视觉读盘</strong>：Claude Opus 5.5 在不堆长思考、仅看单张 404px 纯像素时就能打出 <code>1.98</code> 点损，比自己看 ASCII 强出两倍多；</li>
       <li><strong>给编译器、要求把想法做成高性能系统</strong>：Claude Opus 5.5 凭借<span class="hl-b">“建自弈 → 做剖析 → 守正确性”的工程闭环</span>在 30 分钟造引擎赛里 <code>16–0</code> 全胜夺冠，GPT-6 Astra 则在 20 分钟临场手搓与精炼实现上稳居第二。</li>
     </ol>
 
     <h3>从围棋回到评测本身：怎样才算做好一次 Benchmark？</h3>
 
-    <p>回顾整轮实验，最初让我们困惑的“榜单反复翻转”，后来反而成了最有价值的收获——没有哪一张榜算错了分，出错的是我们下意识把“下围棋”当成了一条单一标尺。跳出围棋本身，这次踩坑对做好任何大模型与 Agent Benchmark 都有四点很具体的教训：</p>
+    <p>回顾整轮实验，最初让我们困惑的“榜单反复翻转”，后来反而成了最有价值的收获：没有哪一张榜算错了分，出错的是我们下意识把“下围棋”当成了一条单一标尺。跳出围棋本身，这次踩坑对做好任何大模型与 Agent Benchmark 都有四点很具体的教训：</p>
 
     <ol>
       <li><strong>把计算预算当成模型身份的一部分，并审计实测消耗。</strong> 同一个模型在不同思考档位之间可以跨出整个名次带，而且把参数写成 <code>low</code> 并不代表各家提供方真的按同一预算执行。不报告实测输出 token 与估算成本的榜单，很难判断谁是真强、谁只是多烧了十倍算力。</li>
       <li><strong>警惕输入里藏着的隐性捷径，主动做消融。</strong> 在围棋视觉测试里，一段完整着法历史在信息论上等价于整张棋盘；在 Agent 沙盒里，没关掉的联网或预装工具同样会绕开你想测的能力。如果不把这些替代通道显式抽掉，榜单测到的往往不是目标能力本身。</li>
-      <li><strong>把失败态留在主指标里，不要替脆弱系统美颜。</strong> 非法落子、超时早弃、82% 的引擎崩溃率或 64 位位棋盘死循环，都不是“清洗掉再算均值”的脏数据——在一线工程场景里，能不能稳定跑完本身就是拉开档次的分水岭。</li>
+      <li><strong>把失败态留在主指标里，不要替脆弱系统美颜。</strong> 非法落子、超时早弃、82% 的引擎崩溃率或 64 位位棋盘死循环，都不是“清洗掉再算均值”的脏数据；在一线工程场景里，能不能稳定跑完本身就是拉开档次的分水岭。</li>
       <li><strong>放弃执念于单一总分，把不同能力切面拆开报。</strong> 把纯推理、纯视觉和带工具工程揉成一个加权总分，只会把最有信息量的模型性格抹平。好的 Benchmark 不一定要给出唯一的“全能第一”，而是能让人一眼看清：某个模型在什么条件下最强、在什么边界下会失效。</li>
     </ol>
 
     <h2 id="chapter-6">笔者注</h2>
 
-    <p>这篇文章最初源于做模型评测时冒出的一个念头：AlphaGo 过去十年了，今天最前沿的通用大模型直接坐到围棋盘前，到底能下到什么水平？顺着这个好奇一路深挖，我们从纯文本思考预算测到纯像素读盘，从 20 分钟代码辅助搜索测到 30 分钟从零造独立引擎——回头再看，这一趟四个台阶的探索旅程，恰好也是近两年来 AI 演进路线的一个缩影。</p>
+    <p>这篇文章最初源于做模型评测时冒出的一个念头：AlphaGo 过去十年了，今天最前沿的通用大模型直接坐到围棋盘前，到底能下到什么水平？顺着这个好奇一路深挖，我们从纯文本思考预算测到纯像素读盘，从 20 分钟代码辅助搜索测到 30 分钟从零造独立引擎。回头再看，这一趟四个台阶的探索旅程，恰好也是近两年来 AI 演进路线的一个缩影。</p>
 
-    <p>翻看 30 分钟造引擎的构建日志时，我忽然想起在校时的一门课程 Project：大家分组从零实现一个五子棋（Gomoku）AI 引擎。那会儿为了在班里的 Elo 榜单上往上爬一点，真是绞尽脑汁——熬夜调 Alpha-Beta 剪枝顺序，手写 Zobrist 哈希置换表，对着棋盘一格一格抠活三、冲四、双活三的估值权重，还动不动在边界条件和内存越界上卡掉整个周末，前前后后折腾两三周才算拿出像样的成绩。</p>
+    <p>翻看 30 分钟造引擎的构建日志时，我忽然想起在校时的一门课程 Project：大家分组从零实现一个五子棋（Gomoku）AI 引擎。那会儿为了在班里的 Elo 榜单上往上爬一点，真是绞尽脑汁，熬夜调 Alpha-Beta 剪枝顺序，手写 Zobrist 哈希置换表，对着棋盘一格一格抠活三、冲四、双活三的估值权重，还动不动在边界条件和内存越界上卡掉整个周末，前前后后折腾两三周才算拿出像样的成绩。</p>
 
-    <p>而回到今天的实验里，通用大模型被关进断网的空 Linux 容器，面对的是规则比五子棋复杂得多的 9×9 围棋——提子、打劫、气数追踪、两眼活棋、面积数子。它不查任何资料，30 分钟内就独立写出 945 行 C++ MCTS 引擎，自己搭自弈评测脚本，量化剖析出“3×3 棋形表吃掉 32% 吞吐但胜负分提升 1.47 目，值得保留再压开销”，最终在严格每手 1 秒的限速下 <code>4–0</code> 横扫经典引擎 GNU Go，甚至从 KataGo 拟人 15 级手里赢下一局。短短几年间，AI 的代码与系统工程能力推进之快，亲眼看着日志滚过屏幕还是很有冲击力。</p>
+    <p>而回到今天的实验里，通用大模型被关进断网的空 Linux 容器，面对的是规则比五子棋复杂得多的 9×9 围棋（提子、打劫、气数追踪、两眼活棋、面积数子）。它不查任何资料，30 分钟内就独立写出 945 行 C++ MCTS 引擎，自己搭自弈评测脚本，量化剖析出“3×3 棋形表吃掉 32% 吞吐但胜负分提升 1.47 目，值得保留再压开销”，最终在严格每手 1 秒的限速下 <code>4–0</code> 横扫经典引擎 GNU Go，甚至从 KataGo 拟人 15 级手里赢下一局。短短几年间，AI 的代码与系统工程能力推进之快，亲眼看着日志滚过屏幕还是很有冲击力。</p>
 
-    <p>更值得琢磨的是这种跃迁背后的形态变化：模型不再只是“模仿人类凭直觉落子”，而是跨过了一道新的门槛——<strong>遇到自身不擅长的精确计算与深层搜索时，会主动动手造一把专用工具，测它、剖析它、迭代它，再用工具赢下原本赢不了的局。</strong> 当通用智能体把“发现瓶颈 → 构造工具 → 量化验证”的工程闭环越转越快，我们对 AI 能力的理解就不能停留在“裸测一轮问答、看一个单一总分”的旧框架里；<strong>评测方式本身也必须随之升级</strong>——把推理预算、模态消融与真实沙盒里的工程闭环纳入视野，才能真正量出这一代模型正在长出的新边界。</p>
+    <p>更值得琢磨的是这种跃迁背后的形态变化：模型不再只是“模仿人类凭直觉落子”，而是跨过了一道新的门槛：<strong>遇到自身不擅长的精确计算与深层搜索时，会主动动手造一把专用工具，测它、剖析它、迭代它，再用工具赢下原本赢不了的局。</strong> 当通用智能体把“发现瓶颈 → 构造工具 → 量化验证”的工程闭环越转越快，我们对 AI 能力的理解就不能停留在“裸测一轮问答、看一个单一总分”的旧框架里；<strong>评测方式本身也必须随之升级</strong>，把推理预算、模态消融与真实沙盒里的工程闭环纳入视野，才能真正量出这一代模型正在长出的新边界。</p>
 
     <section class="sources">
       <h2 id="references">参考资料</h2>

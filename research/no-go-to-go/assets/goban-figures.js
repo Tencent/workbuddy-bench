@@ -590,7 +590,15 @@
     var grid = el('div', { class: 'gfig-trace-grid' });
     (spec.cases || []).forEach(function (c) {
       var prov = detectProvider(c.label);
-      var card = el('div', { class: 'gfig-trace-card', style: { borderTop: '3px solid ' + toneVar(c.tone) } }, [
+      var verdict = c.verdict;
+      if (!verdict) {
+        var hs = (c.steps || []).map(function (st) { return st.highlight; });
+        if (hs.indexOf('bad') !== -1) verdict = 'bad';
+        else if (hs.indexOf('good') !== -1) verdict = 'good';
+        else if (hs.indexOf('warn') !== -1) verdict = 'warn';
+      }
+      var cardCls = 'gfig-trace-card' + (verdict ? ' is-' + verdict : '');
+      var card = el('div', { class: cardCls }, [
         el('div', { class: 'gfig-trace-top' }, [
           el('span', { class: 'gfig-trace-name' }, [
             prov ? makeIconEl(prov, 'md') : null,
@@ -1292,7 +1300,7 @@
             st.msg = '✓ 提子成功！黑棋落 ' + ptName(r, c) + ' 后白子气尽被提走。模型在纯文本里经常算错气数而白送棋子。';
             st.tone = 'ok';
           } else {
-            st.msg = '这一步还没堵住白子的最后一口气——试试点青色提示圈所在的 D3！';
+            st.msg = '这一步还没堵住白子的最后一口气，试试点青色提示圈所在的 D3！';
             st.tone = 'err';
           }
         },
@@ -1304,7 +1312,7 @@
       {
         tab: '③ 眼与活棋',
         title: '做出两只“真眼”，就永远杀不死',
-        desc: '被己方棋子完全围住的单个空点叫“眼”。只要一块棋拥有两只互不相连的真眼，对手无论往哪只眼里填子都是 0 气自杀，永远无法一口气堵死两口气——这就是“活棋”。',
+        desc: '被己方棋子完全围住的单个空点叫“眼”。只要一块棋拥有两只互不相连的真眼，对手无论往哪只眼里填子都是 0 气自杀，永远无法一口气堵死两口气，这就是“活棋”。',
         init: function () {
           var b = emptyBoard();
           // Black living corner group with two eyes at A7 (0,0) and C7 (0,2)

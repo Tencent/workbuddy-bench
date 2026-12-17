@@ -318,11 +318,18 @@
   gap: 4px;
 }
 
+.post > .fig.is-medium {
+  grid-column: wide;
+  width: 100%;
+  max-width: 820px;
+  justify-self: center;
+}
+
 .gfig-ruler-row,
 .gfig-ruler-axis {
   display: grid;
-  grid-template-columns: minmax(175px, 235px) 1fr minmax(136px, 162px);
-  gap: 14px;
+  grid-template-columns: minmax(156px, 196px) 1fr minmax(128px, 146px);
+  gap: 12px;
   align-items: center;
 }
 
@@ -516,21 +523,44 @@
 
 .gfig-trace-step {
   border: 1px solid var(--gf-bd);
+  border-left: 3px solid var(--gf-bd2);
   border-radius: 6px;
   background: var(--gf-bg);
   padding: 9px 11px;
 }
 
 .gfig-trace-step.is-good {
-  border-left: 3px solid var(--gf-good);
+  border-left-color: var(--gf-good);
 }
 
 .gfig-trace-step.is-warn {
-  border-left: 3px solid var(--gf-warn);
+  border-left-color: var(--gf-warn);
 }
 
 .gfig-trace-step.is-bad {
-  border-left: 3px solid var(--gf-bad);
+  border-left-color: var(--gf-bad);
+}
+
+.gfig-trace-card.is-good {
+  border-top: 3px solid var(--gf-good);
+}
+
+.gfig-trace-card.is-bad {
+  border-top: 3px solid var(--gf-bad);
+}
+
+.gfig-trace-card.is-warn {
+  border-top: 3px solid var(--gf-warn);
+}
+
+.gfig-trace-card.is-good .gfig-trace-badge {
+  color: var(--gf-good);
+  border-color: color-mix(in srgb, var(--gf-good) 32%, transparent);
+}
+
+.gfig-trace-card.is-bad .gfig-trace-badge {
+  color: var(--gf-bad);
+  border-color: color-mix(in srgb, var(--gf-bad) 32%, transparent);
 }
 
 .gfig-trace-sthead {
