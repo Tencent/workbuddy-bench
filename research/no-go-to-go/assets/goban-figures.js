@@ -1677,7 +1677,176 @@
     });
   }
 
+  /* ============================================================
+     0. PARADIGM OVERVIEW (AlphaGo vs 3 LLM Play Modes)
+     ============================================================ */
+  function renderParadigmOverview(spec) {
+    var root = el('div', { class: 'gfig' });
+    var wrap = el('div', { class: 'po-wrap' });
+
+    // Top reference bar: AlphaGo (2016)
+    var refFlow = el('div', { class: 'po-flow' }, [
+      el('span', { class: 'po-node', text: T('棋盘', 'Board') }),
+      el('span', { class: 'po-arr', text: '→' }),
+      el('span', { class: 'po-node po-node--hi', text: T('策略/价值网', 'Policy + Value') }),
+      el('span', { class: 'po-arr', text: '⇄' }),
+      el('span', { class: 'po-node po-node--hi', text: T('MCTS 万级模拟', 'MCTS (10k+)') }),
+      el('span', { class: 'po-arr', text: '→' }),
+      el('span', { class: 'po-node', text: T('落子', 'Move') }),
+    ]);
+
+    var refDiff = el('p', { class: 'po-ref__diff' });
+    refDiff.innerHTML = T(
+      '<strong>与通用大模型的根本差异：</strong>AlphaGo 把“棋盘直觉网络”和“显式树搜索”焊死在一起；通用大模型默认既没有为棋盘特化的价值网，也没有外部前瞻搜索树，只能靠上下文窗口一步猜出坐标。',
+      '<strong>Core gap vs. general LLMs:</strong> AlphaGo fuses specialized board intuition with explicit lookahead search. A bare LLM has neither a Go-trained value net nor an external search tree, predicting one move directly from context.'
+    );
+
+    var refBox = el('div', { class: 'po-ref' }, [
+      el('div', {}, [
+        el('div', { class: 'po-ref__head' }, [
+          el('span', { class: 'po-badge po-badge--ref', text: T('参照系 · 2016', 'Reference · 2016') }),
+          el('span', { class: 'po-ref__title', text: T('AlphaGo：专用神经直觉 + 显式树搜索', 'AlphaGo: Specialized Nets + Tree Search') }),
+        ]),
+        refFlow,
+      ]),
+      refDiff,
+    ]);
+    wrap.appendChild(refBox);
+
+    wrap.appendChild(el('div', {
+      class: 'po-divider',
+      text: T('vs. 本实验：让通用大模型下 9×9 围棋的三种方式', 'vs. This study: three ways to put general LLMs on a 9×9 Go board'),
+    }));
+
+    // Mini SVG visualizers for each mode
+    function miniTextSvg() {
+      var s = svgEl('svg', { viewBox: '0 0 210 56', style: { width: '100%', height: '56px' } });
+      s.appendChild(svgEl('rect', { x: 4, y: 4, width: 88, height: 48, rx: 5, fill: 'var(--gf-bg)', stroke: 'var(--gf-grid)' }));
+      var lines = ['5 . . X O .', '4 . X O . .', '3 . . . X .', 'hist: E5 D4...'];
+      lines.forEach(function (ln, idx) {
+        s.appendChild(svgEl('text', {
+          x: 11, y: 16 + idx * 10.5, fill: idx === 3 ? 'var(--gf-muted)' : 'var(--gf-ink)',
+          'font-size': 8.2, 'font-family': 'ui-monospace, monospace', text: ln,
+        }));
+      });
+      s.appendChild(svgEl('text', { x: 102, y: 31, fill: 'var(--gf-muted)', 'font-size': 11, 'font-weight': 700, text: '→' }));
+      s.appendChild(svgEl('rect', { x: 118, y: 8, width: 88, height: 40, rx: 5, fill: 'rgba(59,130,246,0.10)', stroke: '#3B82F6', 'stroke-width': 1.2 }));
+      s.appendChild(svgEl('text', { x: 162, y: 24, 'text-anchor': 'middle', fill: 'var(--gf-ink)', 'font-size': 8.8, 'font-weight': 700, text: T('CoT 文字推演', 'Text CoT') }));
+      s.appendChild(svgEl('text', { x: 162, y: 38, 'text-anchor': 'middle', fill: '#3B82F6', 'font-size': 8.5, 'font-family': 'ui-monospace, monospace', text: 'move: D5' }));
+      return s;
+    }
+
+    function miniVisionSvg() {
+      var s = svgEl('svg', { viewBox: '0 0 210 56', style: { width: '100%', height: '56px' } });
+      // Mini wooden board
+      s.appendChild(svgEl('rect', { x: 14, y: 4, width: 48, height: 48, rx: 4, fill: '#E0B973', stroke: '#8C6730', 'stroke-width': 1 }));
+      for (var i = 0; i < 5; i++) {
+        var p = 21 + i * 8.5;
+        var q = 11 + i * 8.5;
+        s.appendChild(svgEl('line', { x1: 21, y1: q, x2: 55, y2: q, stroke: '#6B4E23', 'stroke-width': 0.7 }));
+        s.appendChild(svgEl('line', { x1: p, y1: 11, x2: p, y2: 45, stroke: '#6B4E23', 'stroke-width': 0.7 }));
+      }
+      [[29.5, 19.5, '#1A1F24'], [38, 28, '#FFFFFF'], [38, 19.5, '#1A1F24'], [29.5, 36.5, '#FFFFFF'], [46.5, 28, '#1A1F24']].forEach(function (st) {
+        s.appendChild(svgEl('circle', { cx: st[0], cy: st[1], r: 3.4, fill: st[2], stroke: '#1A1F24', 'stroke-width': 0.6 }));
+      });
+      s.appendChild(svgEl('text', { x: 70, y: 23, fill: '#D97706', 'font-size': 7.8, 'font-family': 'ui-monospace, monospace', 'font-weight': 700, text: '404px PNG' }));
+      s.appendChild(svgEl('text', { x: 70, y: 36, fill: 'var(--gf-muted)', 'font-size': 7.5, text: T('无文字历史', 'No move text') }));
+      s.appendChild(svgEl('text', { x: 128, y: 31, fill: 'var(--gf-muted)', 'font-size': 11, 'font-weight': 700, text: '→' }));
+      s.appendChild(svgEl('rect', { x: 142, y: 10, width: 64, height: 36, rx: 5, fill: 'rgba(217,119,6,0.10)', stroke: '#D97706', 'stroke-width': 1.2 }));
+      s.appendChild(svgEl('text', { x: 174, y: 25, 'text-anchor': 'middle', fill: 'var(--gf-ink)', 'font-size': 8.5, 'font-weight': 700, text: T('空间直觉', '2D Vision') }));
+      s.appendChild(svgEl('text', { x: 174, y: 38, 'text-anchor': 'middle', fill: '#D97706', 'font-size': 8.2, 'font-family': 'ui-monospace, monospace', text: 'move: E4' }));
+      return s;
+    }
+
+    function miniCodeSvg() {
+      var s = svgEl('svg', { viewBox: '0 0 210 56', style: { width: '100%', height: '56px' } });
+      s.appendChild(svgEl('rect', { x: 4, y: 5, width: 92, height: 46, rx: 5, fill: '#181C22', stroke: 'var(--gf-grid)' }));
+      s.appendChild(svgEl('text', { x: 10, y: 18, fill: '#34D399', 'font-size': 7.8, 'font-family': 'ui-monospace, monospace', text: '$ g++ -O3 bot.cpp' }));
+      s.appendChild(svgEl('text', { x: 10, y: 30, fill: '#E5E7EB', 'font-size': 7.6, 'font-family': 'ui-monospace, monospace', text: 'MCTS + RAVE' }));
+      s.appendChild(svgEl('text', { x: 10, y: 42, fill: '#9CA3AF', 'font-size': 7.4, 'font-family': 'ui-monospace, monospace', text: 'self-play & profile' }));
+      s.appendChild(svgEl('text', { x: 103, y: 31, fill: 'var(--gf-muted)', 'font-size': 11, 'font-weight': 700, text: '→' }));
+      s.appendChild(svgEl('rect', { x: 118, y: 8, width: 88, height: 40, rx: 5, fill: 'rgba(40,184,148,0.12)', stroke: '#28B894', 'stroke-width': 1.2 }));
+      s.appendChild(svgEl('text', { x: 162, y: 24, 'text-anchor': 'middle', fill: 'var(--gf-ink)', 'font-size': 8.5, 'font-weight': 700, text: T('自造独立引擎', 'Built Engine') }));
+      s.appendChild(svgEl('text', { x: 162, y: 38, 'text-anchor': 'middle', fill: '#15803D', 'font-size': 7.5, 'font-family': 'ui-monospace, monospace', text: '1s/mv · 1717 Elo' }));
+      return s;
+    }
+
+    var modes = [
+      {
+        cls: 'text',
+        badge: T('路径 ① · 纯文本', 'Mode 1 · Text'),
+        title: T('文本下棋（Text-Only）', 'Text-Only Play'),
+        svg: miniTextSvg(),
+        rows: [
+          [T('输入', 'Input'), T('ASCII 字符棋盘 + 完整着法历史', 'ASCII board + full move history')],
+          [T('机制', 'How'), T('纯语言长思考推演，无外部搜索', 'Pure language CoT, no external search')],
+          [T('胜负手', 'Key knob'), T('思考档位（low vs. high）与真实 token 预算', 'Thinking level (low vs. high) & real tokens')],
+        ],
+        peak: T('最高：1.59 点损（3–1 胜 GNU Go）', 'Peak: 1.59 loss (3–1 vs GNU Go)'),
+        href: '#chapter-2',
+        jump: T('→ 第 2 节', '→ Sec 2'),
+      },
+      {
+        cls: 'vision',
+        badge: T('路径 ② · 纯视觉', 'Mode 2 · Vision'),
+        title: T('视觉下棋（Pure Vision）', 'Pure-Vision Play'),
+        svg: miniVisionSvg(),
+        rows: [
+          [T('输入', 'Input'), T('仅单张 404×404 棋盘截图，撤掉文字历史', 'Single 404×404 board PNG, no move history')],
+          [T('机制', 'How'), T('端到端二维视觉读盘，切断文本重建捷径', 'End-to-end 2D perception, zero text shortcuts')],
+          [T('胜负手', 'Key knob'), T('真视觉直觉 vs. 依赖文字历史的伪视觉', 'True visual reading vs. text-history reliance')],
+        ],
+        peak: T('最高：1.98 点损（较文本降损 60%）', 'Peak: 1.98 loss (−60% vs text)'),
+        href: '#chapter-3',
+        jump: T('→ 第 3 节', '→ Sec 3'),
+      },
+      {
+        cls: 'code',
+        badge: T('路径 ③ · 代码工程', 'Mode 3 · Code'),
+        title: T('代码与造引擎（Agent）', 'Code & Engine Build'),
+        svg: miniCodeSvg(),
+        rows: [
+          [T('输入', 'Input'), T('离线 Linux 沙箱 + 编译器 + 限时预算', 'Offline Linux sandbox + compiler + clock')],
+          [T('机制', 'How'), T('先写脚本算一步，再 30 分钟从零造 C++ 引擎', 'Scripted play → 30-min standalone C++ MCTS')],
+          [T('胜负手', 'Key knob'), T('正确性守护 + 自弈剖析的工程闭环', 'Correctness + self-play profiling loop')],
+        ],
+        peak: T('最高：1717 Elo（16–0 夺冠，胜 15 级）', 'Peak: 1717 Elo (16–0, beats 15k)'),
+        href: '#chapter-4',
+        jump: T('→ 第 4 节', '→ Sec 4'),
+      },
+    ];
+
+    var grid = el('div', { class: 'po-grid' });
+    modes.forEach(function (m) {
+      var ul = el('ul', { class: 'po-kv' });
+      m.rows.forEach(function (r) {
+        var li = el('li');
+        li.appendChild(el('strong', { text: r[0] + (IS_EN ? ': ' : '：') }));
+        li.appendChild(document.createTextNode(r[1]));
+        ul.appendChild(li);
+      });
+      var card = el('div', { class: 'po-card po-card--' + m.cls }, [
+        el('div', { class: 'po-card__top' }, [
+          el('span', { class: 'po-badge po-badge--' + m.cls, text: m.badge }),
+        ]),
+        el('h4', { class: 'po-card__title', text: m.title }),
+        el('div', { class: 'po-mini' }, [m.svg]),
+        ul,
+        el('div', { class: 'po-card__foot' }, [
+          el('span', { class: 'po-peak', text: m.peak }),
+          el('a', { class: 'po-jump', href: m.href, text: m.jump }),
+        ]),
+      ]);
+      grid.appendChild(card);
+    });
+    wrap.appendChild(grid);
+    root.appendChild(wrap);
+    if (spec.caption) root.appendChild(el('div', { class: 'gfig-cap', text: spec.caption }));
+    return root;
+  }
+
   var RENDERERS = {
+    'paradigm-overview': renderParadigmOverview,
     ruler: renderRuler,
     divergence: renderDivergence,
     trace: renderTrace,

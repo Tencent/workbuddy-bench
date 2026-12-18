@@ -1,8 +1,23 @@
     <p>十年前，<a href="https://www.nature.com/articles/nature16961" target="_blank" rel="noopener">AlphaGo</a> 用专用神经网络与树搜索攻克了 19×19 围棋；十年后，我们把同一副棋盘缩到 9×9，搬到了今天最前沿的通用大模型与 Coding Agent 面前。</p>
 
-    <p>标题里的 <strong>No-Go to Go</strong>，正是这轮实验最直观的写照：直接让裸模型下 9×9 围棋，几乎清一色是 <span class="hl-o">No-Go（对经典引擎全员 0 胜，落子质量贴着随机线打转）</span>；但只要把<strong>思考预算、纯图像输入与代码工具</strong>这三个维度逐一拆开，同样一批模型里，有的靠深度推理正面击败了经典引擎 GNU Go，有的仅凭一张 404 像素棋盘图把失误率压降六成，还有的在断网容器里从零写出 C++ 搜索引擎、一路赢到了业余级位水平。</p>
+    <p>看到这个题目，读者最直接的疑问通常是两个：<strong>今天的通用大模型能下过十年前的 AlphaGo 吗？如果差得远，机制到底差在哪？</strong> 先给结论：远不能。直接让裸模型下 9×9 围棋，几乎清一色是 <span class="hl-o">No-Go（对经典开源引擎全员 0 胜，落子质量贴着随机线打转）</span>。原因也很直白：AlphaGo 把<strong>为棋盘特化的策略/价值网络</strong>与<strong>显式蒙特卡洛树搜索（MCTS）</strong>焊死在一起，每一步都会在脑外推演成千上万个分支；而通用大模型默认只有上下文里的语言推理，既没有棋盘专用价值网，也没有外部搜索树。</p>
 
-    <p>这篇文章沿着<strong>两条主线</strong>展开：一条看<strong>能力</strong>，探究今天的前沿大模型到底能把围棋下到什么程度；另一条看<strong>评测</strong>，展示只要改动三个平时很少写进榜单标题的设置，同一批模型的排名就会彻底洗牌。把这几个坑拆清楚，或许比围棋分数本身更有参考价值。</p>
+    <p>但“大模型如何下围棋”并不只有“把棋盘贴给对话框让它猜一步”这一种玩法。当我们把同一批模型放进<strong>纯文本思考、纯图像读盘、代码与造引擎</strong>这三种截然不同的交互方式里，局面立刻反转：有的模型靠深度文本推理正面击败经典引擎 GNU Go，有的仅凭一张 404 像素棋盘图把失误率压降六成，还有的在断网容器里从零写出 C++ 搜索引擎（等于亲手重造一台微型搜索器）、一路赢到了业余级位水平。</p>
+
+    <figure class="fig is-medium">
+      <p class="fig__title"><span class="fig-no">概览</span>AlphaGo 与大模型下围棋的三种方式有何不同？</p>
+      <div class="ruler" aria-hidden="true"></div>
+      <div class="goban-fig">
+        <script type="application/json">
+{
+  "type": "paradigm-overview",
+  "caption": "上方为十年前 AlphaGo 的专用架构参照；下方为本文评测通用大模型的三条路径，覆盖纯文本推理、纯视觉读盘与代码工程闭环，对应第 2–4 节实验。"
+}
+        </script>
+      </div>
+    </figure>
+
+    <p>整篇文章沿着<strong>两条主线</strong>展开：一条看<strong>能力</strong>，探究今天的前沿大模型在不同形态下到底能把围棋下到什么程度；另一条看<strong>评测</strong>，展示只要改动三个平时很少写进榜单标题的设置（思考预算、图像去捷径、代码工具），同一批模型的排名就会彻底洗牌。把这几个评测陷阱拆清楚，或许比围棋分数本身更有参考价值。</p>
 
     <details class="go-primer">
       <summary>
@@ -24,15 +39,13 @@
 
     <h2 id="chapter-1">一、先把标尺校准：为什么是 9×9 与 KataGo 点损</h2>
 
-    <div class="sn-flow">
-      <p>在贴出任何模型分数之前，先交代清楚这套实验的计量方式。对于不常下围棋的读者，有三个前置设计需要先说明。</p>
+    <p>在贴出任何模型分数之前，先交代清楚这套实验的计量方式。对于不常下围棋的读者，有三个前置设计需要先说明。</p>
 
-      <p><strong>为什么选 9×9，而不是 19×19 或 7×7？</strong> 标准 19×19 一局动辄 250–350 手，深度推理模型跑完一局要三到五个小时，几乎无法做多组受控消融；而且当前裸模型在 81 个交叉点上都还接近随机，放到 361 个点上只会产出几百手噪声。反过来，7×7 又太小，把 <a href="https://www.gnu.org/software/gnugo/" target="_blank" rel="noopener">GNU Go 3.8</a> 放到 7×7 上，各档棋力的失误率几乎全部坍缩到 0.00，刻度挤成一团。9×9 至今未被数学完全求解（<a href="https://rolandgao.com/gobench.pdf" target="_blank" rel="noopener">GoBench</a> 也选了同一尺寸），40–80 手一局，完整包含死活、劫争与官子，是当下能拉开清晰分辨率的尺寸。<span class="sn">统一裁判规则：9×9 棋盘、黑贴 7.5 目、Tromp-Taylor 面积计分、禁全局同形与自杀、连续两手停着终局。</span></p>
+    <p><strong>为什么选 9×9，而不是 19×19 或 7×7？</strong> 标准 19×19 一局动辄 250–350 手，深度推理模型跑完一局要三到五个小时，几乎无法做多组受控消融；而且当前裸模型在 81 个交叉点上都还接近随机，放到 361 个点上只会产出几百手噪声。反过来，7×7 又太小，把 <a href="https://www.gnu.org/software/gnugo/" target="_blank" rel="noopener">GNU Go 3.8</a> 放到 7×7 上，各档棋力的失误率几乎全部坍缩到 0.00，刻度挤成一团。9×9 至今未被数学完全求解（<a href="https://rolandgao.com/gobench.pdf" target="_blank" rel="noopener">GoBench</a> 也选了同一尺寸），40–80 手一局，完整包含死活、劫争与官子，是当下能拉开清晰分辨率的尺寸。<sup class="fn-ref"><a id="fnref-1" href="#fn-1">[1]</a></sup></p>
 
-      <p><strong>为什么不直接比胜率，而是用 KataGo 算“平均每手点损”？</strong> 因为在裸模型阶段，胜率几乎没有信息量：后面你会看到，六个旗舰模型在低思考下对最基础的经典规则引擎 GNU Go 也只能拿 <code>0–6</code>。只报胜率就是一排 0%，完全看不出谁接近引擎、谁在乱下。我们引入开源界最强的 AlphaZero 系引擎 <a href="https://github.com/lightvector/KataGo" target="_blank" rel="noopener">KataGo</a>（远超人类职业九段，采用 <code>b18c384nbt-humanv0</code> 权重与 64 visits 分析），角色类似国际象棋评测里的 Stockfish：终局后逐手比对“模型实际落点”与“KataGo 首选点”的预期目数差，取均值得到<span class="hl-b">平均每手点损（mean point loss，单位为目，越接近 0 越强）</span>，把一堵全是 0% 的胜率墙拆成连续刻度。<span class="sn">评分使用本地 CPU 版 KataGo v1.15.3（<code>b18c384nbt-humanv0</code>，64 visits；实验 B 锦标赛 32 visits），未访问着法强制追加同预算搜索。</span></p>
+    <p><strong>为什么不直接比胜率，而是用 KataGo 算“平均每手点损”？</strong> 因为在裸模型阶段，胜率几乎没有信息量：后面你会看到，六个旗舰模型在低思考下对最基础的经典规则引擎 GNU Go 也只能拿 <code>0–6</code>。只报胜率就是一排 0%，完全看不出谁接近引擎、谁在乱下。我们引入开源界最强的 AlphaZero 系引擎 <a href="https://github.com/lightvector/KataGo" target="_blank" rel="noopener">KataGo</a>（远超人类职业九段，采用 <code>b18c384nbt-humanv0</code> 权重与 64 visits 分析），角色类似国际象棋评测里的 Stockfish：终局后逐手比对“模型实际落点”与“KataGo 首选点”的预期目数差，取均值得到<span class="hl-b">平均每手点损（mean point loss，单位为目，越接近 0 越强）</span>，把一堵全是 0% 的胜率墙拆成连续刻度。<sup class="fn-ref"><a id="fnref-2" href="#fn-2">[2]</a></sup></p>
 
-      <p><strong>点损怎么对应到棋力直觉？</strong> 围棋业余棋力从低到高分为级位（kyu，数字越小越强，如 15 级 → 5 级）和段位（dan，数字越大越强，如 1 段 → 5 段）。我们让 KataGo 官方拟人策略头（Human-SL）、经典规则引擎 GNU Go 3.8 L5、无神经网络的蒙特卡洛引擎 <a href="https://github.com/pasky/pachi" target="_blank" rel="noopener">Pachi</a>（2000 次模拟）以及均匀随机落子，各自与 GNU Go 3.8 L5 黑白交替对弈 12 局，先刻出整条参照标尺：<span class="sn">8 档参照各与 GNU Go 3.8 L5 黑白交替 12 局（共 96 局）；95% 置信区间用 3,000 次局级 Bootstrap 计算。</span></p>
-    </div>
+    <p><strong>点损怎么对应到棋力直觉？</strong> 围棋业余棋力从低到高分为级位（kyu，数字越小越强，如 15 级 → 5 级）和段位（dan，数字越大越强，如 1 段 → 5 段）。我们让 KataGo 官方拟人策略头（Human-SL）、经典规则引擎 GNU Go 3.8 L5、无神经网络的蒙特卡洛引擎 <a href="https://github.com/pasky/pachi" target="_blank" rel="noopener">Pachi</a>（2000 次模拟）以及均匀随机落子，各自与 GNU Go 3.8 L5 黑白交替对弈 12 局，先刻出整条参照标尺：<sup class="fn-ref"><a id="fnref-3" href="#fn-3">[3]</a></sup></p>
 
     <figure class="fig is-medium">
       <p class="fig__title"><span class="fig-no">图 1</span>八个参照对手在 9×9 棋盘上的点损标尺（每档 n=12 局，按传统棋力从高到低排列）</p>
@@ -201,15 +214,13 @@
 
     <p class="tbl-note">* 注：DeepSeek-V4.1-Flash (1214) 在 <code>low</code> 档仍持续输出超长思考并触发单局 3600 秒硬超时，表中列其完整终局的 <code>high</code> 档实测。OpenRouter 2026-12-15 单价（美元/百万 token，输入 / 输出 / 缓存读）：GPT-6 Astra $10/$50/$1、Claude Opus 5.5 $4/$20/$0.2、Gemini 3.1 Pro $2/$12/$0.2、GPT-6.1 Sol $2/$10/$0.1、Gemini 3.5 Flash $1.5/$9/$0.15、Kimi K3.1-Pro $0.21/$8.1/$0.18、DeepSeek-V4.1-Flash (1214) $0.08/$0.10/$0.006、Qwen4-35B-A3B $0.024/$0.144/$0.0012。</p>
 
-    <div class="sn-flow">
-      <p>结果一眼望去非常“符合常识”：六家旗舰全军覆没，点损挤在 <code>3.48</code> 到 <code>6.30</code> 之间，恰好围着随机落子线（<code>4.37</code>）打转，DeepSeek-V4.1-Flash (1214) 落在 <code>6.57</code>，35B 小模型更是跌到 <code>9.36</code>，连向来以推理见长的 GPT-6 Astra 都排在旗舰靠后。如果实验到此为止，我们就能轻松写出一个爆款结论：“大语言模型根本不会下围棋。”</p>
+    <p>结果一眼望去非常“符合常识”：六家旗舰全军覆没，点损挤在 <code>3.48</code> 到 <code>6.30</code> 之间，恰好围着随机落子线（<code>4.37</code>）打转，DeepSeek-V4.1-Flash (1214) 落在 <code>6.57</code>，35B 小模型更是跌到 <code>9.36</code>，连向来以推理见长的 GPT-6 Astra 都排在旗舰靠后。如果实验到此为止，我们就能轻松写出一个爆款结论：“大语言模型根本不会下围棋。”</p>
 
-      <p>但这个结论错在两个地方。</p>
+    <p>但这个结论错在两个地方。</p>
 
-      <p>第一，<strong>把参数写成 <code>low</code>，并不意味着各家模型都在用同一套预算运行。</strong><span class="sn">各厂商接口的思考档位参数命名不同（如 OpenAI 的 <code>reasoning_effort</code>、Anthropic 与 Google 的 <code>thinking</code> 预算），下文统一简称为 <code>low</code>（低思考）与 <code>high</code>（高思考）；部分模型会忽略低预算限制。</span> GPT-6 Astra、GPT-6.1 Sol 和 Gemini 两个型号每手实际只输出 500 到 988 token，而 Claude Opus 5.5 在 <code>low</code> 档就已经每手吐出 2,690 token；DeepSeek-V4.1-Flash（无论旧版还是 1214 新版）与 Qwen4-35B-A3B 更是每手狂吐 1.6 万 token 以上。不审计实际输出 token 的“同档位对比”，本质上是在用不同尺子量人。</p>
+    <p>第一，<strong>把参数写成 <code>low</code>，并不意味着各家模型都在用同一套预算运行。</strong><sup class="fn-ref"><a id="fnref-4" href="#fn-4">[4]</a></sup> GPT-6 Astra、GPT-6.1 Sol 和 Gemini 两个型号每手实际只输出 500 到 988 token，而 Claude Opus 5.5 在 <code>low</code> 档就已经每手吐出 2,690 token；DeepSeek-V4.1-Flash（无论旧版还是 1214 新版）与 Qwen4-35B-A3B 更是每手狂吐 1.6 万 token 以上。不审计实际输出 token 的“同档位对比”，本质上是在用不同尺子量人。</p>
 
-      <p>第二，当我们松开限制、把各家前沿模型推到<strong>高思考（<code>high</code>）</strong>扫频时，更反直觉的事情发生了：<strong>它们没有一起变强，而是朝着截然相反的方向裂开了：</strong></p>
-    </div>
+    <p>第二，当我们松开限制、把各家前沿模型推到<strong>高思考（<code>high</code>）</strong>扫频时，更反直觉的事情发生了：<strong>它们没有一起变强，而是朝着截然相反的方向裂开了：</strong></p>
 
     <figure class="fig is-medium">
       <p class="fig__title"><span class="fig-no">图 2</span>增加思考预算后，不同前沿模型走出相反的曲线</p>
@@ -452,11 +463,9 @@
       </table>
     </div>
 
-    <div class="sn-flow">
-      <p>为什么要多拆出第三列“纯图片（无历史）”？因为一段完整的着法序列在信息论上等价于整张棋盘。常规多模态评测只把 ASCII 换成 PNG、却保留文字着法历史，模型完全可以“闭着眼睛不看图”，仅靠解析那串文字在脑内重建盘面。只有把历史文字彻底抽走，真视觉和伪视觉才会原形毕露。</p>
+    <p>为什么要多拆出第三列“纯图片（无历史）”？因为一段完整的着法序列在信息论上等价于整张棋盘。常规多模态评测只把 ASCII 换成 PNG、却保留文字着法历史，模型完全可以“闭着眼睛不看图”，仅靠解析那串文字在脑内重建盘面。只有把历史文字彻底抽走，真视觉和伪视觉才会原形毕露。</p>
 
-      <p>五家视觉旗舰模型跑完配对三方消融后，出现了整场实验里最剧烈的分化：</p>
-    </div>
+    <p>五家视觉旗舰模型跑完配对三方消融后，出现了整场实验里最剧烈的分化：</p>
 
     <figure class="fig is-medium">
       <p class="fig__title"><span class="fig-no">图 4</span>撤掉着法历史后，五家视觉模型向相反方向撕裂（low 档配对，n=4–6）</p>
@@ -2380,7 +2389,7 @@
       </div>
     </figure>
 
-    <p>五台引擎互相下的 40 局里，出现了锦标赛里极其罕见的一幕：<strong>每一组对决全都是 <code>4–0</code> 横扫，上三角全绿、下三角全红，零平局、零环状交叉。</strong> Claude Opus 5.5 <code>16–0</code>、GPT-6 Astra <code>12–4</code>、GPT-6.1 Sol <code>8–8</code>、Kimi K3.1-Pro <code>4–12</code>、Gemini 3.1 Pro <code>0–16</code>。实力代差大到根本不需要做统计检验。<span class="sn">联合 Bradley–Terry Elo 汇总校准集、120 局阶梯赛与 40 局循环赛，以 GNU Go 3.8 L5 锚定 1500，并对全胜/全败极端队施加 0.15 虚拟和棋平滑。</span></p>
+    <p>五台引擎互相下的 40 局里，出现了锦标赛里极其罕见的一幕：<strong>每一组对决全都是 <code>4–0</code> 横扫，上三角全绿、下三角全红，零平局、零环状交叉。</strong> Claude Opus 5.5 <code>16–0</code>、GPT-6 Astra <code>12–4</code>、GPT-6.1 Sol <code>8–8</code>、Kimi K3.1-Pro <code>4–12</code>、Gemini 3.1 Pro <code>0–16</code>。实力代差大到根本不需要做统计检验。<sup class="fn-ref"><a id="fnref-5" href="#fn-5">[5]</a></sup></p>
 
     <p>翻开各自 30 分钟的开发日志，这场胜负和“谁懂更多围棋定式”几乎无关，而是<strong>五种截然不同的软件工程习惯直接拉开了 1000 Elo 的天堑</strong>：</p>
 
@@ -2592,6 +2601,8 @@
       <li><strong>给编译器、要求把想法做成高性能系统</strong>：Claude Opus 5.5 凭借<span class="hl-b">“建自弈 → 做剖析 → 守正确性”的工程闭环</span>在 30 分钟造引擎赛里 <code>16–0</code> 全胜夺冠，GPT-6 Astra 则在 20 分钟临场手搓与精炼实现上稳居第二。</li>
     </ol>
 
+    <p>回到开头关于 AlphaGo 的问题：十年过去，通用大模型在“裸下围棋”这件事上依然远不是专用超人引擎的对手，单靠语言推理或视觉直觉，它们充其量刚摸到经典规则引擎的门槛。但耐人寻味的是，当它们拿到编译器，最强的模型已经能在 30 分钟内<strong>从零写出一个带 MCTS 树搜索的独立 C++ 引擎</strong>，等于用通用工程能力把十年前那套“评估 + 搜索”的范式现场复现了一个微型版本。AlphaGo 证明了机器可以把单一棋类做到极致，而今天的通用大模型展示的是另一种截然不同的能力：<strong>自己动手，造出解决问题的专用机器。</strong></p>
+
     <h3>从围棋回到评测本身：怎样才算做好一次 Benchmark？</h3>
 
     <p>回顾整轮实验，最初让我们困惑的“榜单反复翻转”，后来反而成了最有价值的收获：没有哪一张榜算错了分，出错的是我们下意识把“下围棋”当成了一条单一标尺。跳出围棋本身，这次踩坑对做好任何大模型与 Agent Benchmark 都有四点很具体的教训：</p>
@@ -2612,6 +2623,17 @@
     <p>而回到今天的实验里，通用大模型被关进断网的空 Linux 容器，面对的是规则比五子棋复杂得多的 9×9 围棋（提子、打劫、气数追踪、两眼活棋、面积数子）。它不查任何资料，30 分钟内就独立写出 945 行 C++ MCTS 引擎，自己搭自弈评测脚本，量化剖析出“3×3 棋形表吃掉 32% 吞吐但胜负分提升 1.47 目，值得保留再压开销”，最终在严格每手 1 秒的限速下 <code>4–0</code> 横扫经典引擎 GNU Go，甚至从 KataGo 拟人 15 级手里赢下一局。短短几年间，AI 的代码与系统工程能力推进之快，亲眼看着日志滚过屏幕还是很有冲击力。</p>
 
     <p>更值得琢磨的是这种跃迁背后的形态变化：模型不再只是“模仿人类凭直觉落子”，而是跨过了一道新的门槛：<strong>遇到自身不擅长的精确计算与深层搜索时，会主动动手造一把专用工具，测它、剖析它、迭代它，再用工具赢下原本赢不了的局。</strong> 当通用智能体把“发现瓶颈 → 构造工具 → 量化验证”的工程闭环越转越快，我们对 AI 能力的理解就不能停留在“裸测一轮问答、看一个单一总分”的旧框架里；<strong>评测方式本身也必须随之升级</strong>，把推理预算、模态消融与真实沙盒里的工程闭环纳入视野，才能真正量出这一代模型正在长出的新边界。</p>
+
+    <section class="footnotes" aria-label="脚注">
+      <p class="footnotes__title">脚注</p>
+      <ol>
+        <li id="fn-1">统一裁判规则：9×9 棋盘、黑贴 7.5 目、Tromp-Taylor 面积计分、禁全局同形与自杀、连续两手停着终局。<a class="fn-back" href="#fnref-1" aria-label="返回正文">↩</a></li>
+        <li id="fn-2">评分使用本地 CPU 版 KataGo v1.15.3（<code>b18c384nbt-humanv0</code>，64 visits；实验 B 锦标赛 32 visits），未访问着法强制追加同预算搜索。<a class="fn-back" href="#fnref-2" aria-label="返回正文">↩</a></li>
+        <li id="fn-3">8 档参照各与 GNU Go 3.8 L5 黑白交替 12 局（共 96 局）；95% 置信区间用 3,000 次局级 Bootstrap 计算。<a class="fn-back" href="#fnref-3" aria-label="返回正文">↩</a></li>
+        <li id="fn-4">各厂商接口的思考档位参数命名不同（如 OpenAI 的 <code>reasoning_effort</code>、Anthropic 与 Google 的 <code>thinking</code> 预算），正文统一简称为 <code>low</code>（低思考）与 <code>high</code>（高思考）；部分模型会忽略低预算限制。<a class="fn-back" href="#fnref-4" aria-label="返回正文">↩</a></li>
+        <li id="fn-5">联合 Bradley–Terry Elo 汇总校准集、120 局阶梯赛与 40 局循环赛，以 GNU Go 3.8 L5 锚定 1500，并对全胜/全败极端队施加 0.15 虚拟和棋平滑。<a class="fn-back" href="#fnref-5" aria-label="返回正文">↩</a></li>
+      </ol>
+    </section>
 
     <section class="sources">
       <h2 id="references">参考资料</h2>

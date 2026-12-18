@@ -1,8 +1,23 @@
     <p>Ten years ago, <a href="https://www.nature.com/articles/nature16961" target="_blank" rel="noopener">AlphaGo</a> conquered 19×19 Go with specialized neural networks and tree search. A decade later, we shrank the same board to 9×9 and placed it in front of today's frontier general-purpose LLMs and coding agents.</p>
 
-    <p>The title <strong>No-Go to Go</strong> captures the entire arc of our findings: ask bare models to play 9×9 Go at default low thinking and the result is uniformly <span class="hl-o">No-Go (0 wins against a classical engine, move quality hovering near random play)</span>. Yet as soon as we unpack three evaluation knobs (<strong>thinking budget, pure image input, and code tools</strong>), the exact same models transform: one beats classical engine GNU Go head-to-head through pure text reasoning, another cuts its error rate by 60% from a single 404-pixel board image, and a third writes a standalone C++ search engine from scratch inside an offline container and defeats amateur kyu-level play.</p>
+    <p>Two immediate questions follow from the title: <strong>can today's frontier LLMs beat AlphaGo, and if not, where does the architectural gap lie?</strong> The short answer is not even close. Ask bare models to play 9×9 Go at default low thinking and the result is uniformly <span class="hl-o">No-Go (0 wins against a classical open-source engine, move quality hovering near random play)</span>. The reason is structural: AlphaGo fused <strong>Go-specialized policy and value networks</strong> with <strong>explicit Monte Carlo Tree Search (MCTS)</strong> that simulates tens of thousands of future lines per move. A bare LLM has neither a board-trained value net nor an external search tree, relying solely on in-context language reasoning to predict one coordinate at a time.</p>
 
-    <p>This post follows <strong>two parallel threads</strong>: one tracks <strong>capability</strong> (how well frontier models actually play Go today), and the other examines <strong>evaluation design</strong> (how three settings rarely mentioned in leaderboard headlines completely shuffle the rankings of the same models). Unpacking those evaluation traps may be even more useful than the Go scores themselves.</p>
+    <p>Yet "how LLMs play Go" is not limited to pasting a board into a chat box and asking for a move. When we place the exact same models into <strong>three distinct play modes (pure text, pure pixel vision, and code/engineering)</strong>, the picture flips: one beats classical engine GNU Go head-to-head through pure text reasoning, another cuts its error rate by 60% from a single 404-pixel board image, and a third writes a standalone C++ MCTS search engine from scratch inside an offline container, effectively reinventing a miniature search engine to defeat amateur kyu-level play.</p>
+
+    <figure class="fig is-medium">
+      <p class="fig__title"><span class="fig-no">Overview</span>How AlphaGo compares to three ways of letting LLMs play Go</p>
+      <div class="ruler" aria-hidden="true"></div>
+      <div class="goban-fig">
+        <script type="application/json">
+{
+  "type": "paradigm-overview",
+  "caption": "Top: AlphaGo's specialized architecture from 2016 as a reference point. Bottom: the three evaluation modes tested on general-purpose LLMs in Sections 2–4."
+}
+        </script>
+      </div>
+    </figure>
+
+    <p>This post follows <strong>two parallel threads</strong>: one tracks <strong>capability</strong> (how well frontier models actually play Go across these three modes), and the other examines <strong>evaluation design</strong> (how three settings rarely mentioned in leaderboard headlines: thinking budget, vision shortcut ablation, and code tools completely shuffle the rankings of the same models). Unpacking those evaluation traps may be even more useful than the Go scores themselves.</p>
 
     <details class="go-primer">
       <summary>
@@ -24,15 +39,13 @@
 
     <h2 id="chapter-1">1. Calibrating the Ruler: Why 9×9 and KataGo Point Loss</h2>
 
-    <div class="sn-flow">
-      <p>Before reporting any model scores, we need to establish how strength is measured. Three upfront design choices anchor the entire study.</p>
+    <p>Before reporting any model scores, we need to establish how strength is measured. Three upfront design choices anchor the entire study.</p>
 
-      <p><strong>Why 9×9 instead of 19×19 or 7×7?</strong> A full 19×19 game runs 250–350 moves, taking three to five hours per game for long-reasoning models and making controlled ablations impractical; worse, bare models already play near randomly on 81 intersections, so 361 intersections only add noise. Conversely, 7×7 is too small: when <a href="https://www.gnu.org/software/gnugo/" target="_blank" rel="noopener">GNU Go 3.8</a> plays 7×7, error rates collapse toward 0.00 across strength tiers. 9×9 remains mathematically unsolved (<a href="https://rolandgao.com/gobench.pdf" target="_blank" rel="noopener">GoBench</a> adopts the same size), finishes in 40–80 moves, and preserves life-and-death, ko fights, and endgame precision.<span class="sn">Unified rules across all games: 9×9 board, 7.5-point komi for White, Tromp-Taylor area scoring, positional superko, no suicide, game ends on two consecutive passes.</span></p>
+    <p><strong>Why 9×9 instead of 19×19 or 7×7?</strong> A full 19×19 game runs 250–350 moves, taking three to five hours per game for long-reasoning models and making controlled ablations impractical; worse, bare models already play near randomly on 81 intersections, so 361 intersections only add noise. Conversely, 7×7 is too small: when <a href="https://www.gnu.org/software/gnugo/" target="_blank" rel="noopener">GNU Go 3.8</a> plays 7×7, error rates collapse toward 0.00 across strength tiers. 9×9 remains mathematically unsolved (<a href="https://rolandgao.com/gobench.pdf" target="_blank" rel="noopener">GoBench</a> adopts the same size), finishes in 40–80 moves, and preserves life-and-death, ko fights, and endgame precision.<sup class="fn-ref"><a id="fnref-1" href="#fn-1">[1]</a></sup></p>
 
-      <p><strong>Why KataGo mean point loss instead of win rate?</strong> For bare models, win rate carries almost no signal: as we will see, all six frontier models go <code>0–6</code> against classical rule-based engine GNU Go at low thinking. Reporting win rate produces a flat wall of zeros. We therefore introduce <a href="https://github.com/lightvector/KataGo" target="_blank" rel="noopener">KataGo</a> (a superhuman AlphaZero-style engine using <code>b18c384nbt-humanv0</code> weights at 64 visits), playing the role Stockfish plays in chess evaluation: after each game, we measure the expected score gap between the model's move and KataGo's top move, averaging across the game to obtain <span class="hl-b">mean point loss (in points per move; closer to 0 is stronger)</span>.<span class="sn">All point-loss scores use local CPU KataGo v1.15.3 (<code>b18c384nbt-humanv0</code>, 64 visits; 32 visits for the 160-game Exp B tournament), with forced search on any unvisited move.</span></p>
+    <p><strong>Why KataGo mean point loss instead of win rate?</strong> For bare models, win rate carries almost no signal: as we will see, all six frontier models go <code>0–6</code> against classical rule-based engine GNU Go at low thinking. Reporting win rate produces a flat wall of zeros. We therefore introduce <a href="https://github.com/lightvector/KataGo" target="_blank" rel="noopener">KataGo</a> (a superhuman AlphaZero-style engine using <code>b18c384nbt-humanv0</code> weights at 64 visits), playing the role Stockfish plays in chess evaluation: after each game, we measure the expected score gap between the model's move and KataGo's top move, averaging across the game to obtain <span class="hl-b">mean point loss (in points per move; closer to 0 is stronger)</span>.<sup class="fn-ref"><a id="fnref-2" href="#fn-2">[2]</a></sup></p>
 
-      <p><strong>How does point loss map to Go strength?</strong> Amateur ranks run from kyu (lower number is stronger, e.g., 15k → 5k) up to dan (higher number is stronger, 1d → 5d). We had KataGo's Human-SL policy heads, GNU Go 3.8 L5, neural-free MCTS engine <a href="https://github.com/pasky/pachi" target="_blank" rel="noopener">Pachi</a> (2000 simulations), and uniform random legal play each play 12 alternating-color games against GNU Go 3.8 L5 to calibrate the ruler:<span class="sn">All 8 reference tiers played 12 color-alternating games vs. GNU Go 3.8 L5 (96 games total); 95% CIs use 3,000 game-level bootstrap resamples.</span></p>
-    </div>
+    <p><strong>How does point loss map to Go strength?</strong> Amateur ranks run from kyu (lower number is stronger, e.g., 15k → 5k) up to dan (higher number is stronger, 1d → 5d). We had KataGo's Human-SL policy heads, GNU Go 3.8 L5, neural-free MCTS engine <a href="https://github.com/pasky/pachi" target="_blank" rel="noopener">Pachi</a> (2000 simulations), and uniform random legal play each play 12 alternating-color games against GNU Go 3.8 L5 to calibrate the ruler:<sup class="fn-ref"><a id="fnref-3" href="#fn-3">[3]</a></sup></p>
 
     <figure class="fig is-medium">
       <p class="fig__title"><span class="fig-no">Fig 1</span>Point-loss ruler for eight reference opponents on 9×9 Go (n=12 games each)</p>
@@ -201,15 +214,13 @@
 
     <p class="tbl-note">* Note: DeepSeek-V4.1-Flash (1214) ignores low-budget caps and hits the 3600s game timeout at <code>low</code>; the row shows its completed <code>high</code> games. OpenRouter 2026-12-15 list pricing (USD/1M tokens, input / output / cache-read): GPT-6 Astra $10/$50/$1, Claude Opus 5.5 $4/$20/$0.2, Gemini 3.1 Pro $2/$12/$0.2, GPT-6.1 Sol $2/$10/$0.1, Gemini 3.5 Flash $1.5/$9/$0.15, Kimi K3.1-Pro $0.21/$8.1/$0.18, DeepSeek-V4.1-Flash (1214) $0.08/$0.10/$0.006, Qwen4-35B-A3B $0.024/$0.144/$0.0012.</p>
 
-    <div class="sn-flow">
-      <p>At first glance, the table looks like an open-and-shut verdict: all six frontier models go winless, clustering between <code>3.48</code> and <code>6.30</code> right around the random baseline (<code>4.37</code>), with DeepSeek-V4.1-Flash at <code>6.57</code> and the 35B model at <code>9.36</code>. Stop here and the headline writes itself: "LLMs cannot play Go."</p>
+    <p>At first glance, the table looks like an open-and-shut verdict: all six frontier models go winless, clustering between <code>3.48</code> and <code>6.30</code> right around the random baseline (<code>4.37</code>), with DeepSeek-V4.1-Flash at <code>6.57</code> and the 35B model at <code>9.36</code>. Stop here and the headline writes itself: "LLMs cannot play Go."</p>
 
-      <p>That conclusion is wrong for two reasons.</p>
+    <p>That conclusion is wrong for two reasons.</p>
 
-      <p>First, <strong>passing <code>low</code> does not mean providers run under the same compute budget.</strong><span class="sn">Providers name thinking controls differently (OpenAI <code>reasoning_effort</code>, Anthropic/Google <code>thinking</code> budgets); we refer to them uniformly as <code>low</code> and <code>high</code> thinking. Some models ignore low-budget caps.</span> GPT-6 Astra, GPT-6.1 Sol, and both Gemini models emit 500–988 tokens per move, whereas Claude Opus 5.5 already emits 2,690 tokens at <code>low</code>, and DeepSeek-V4.1-Flash and Qwen4-35B-A3B emit over 16,000 tokens per move. Comparing "matched settings" without auditing actual output tokens measures models with different rulers.</p>
+    <p>First, <strong>passing <code>low</code> does not mean providers run under the same compute budget.</strong><sup class="fn-ref"><a id="fnref-4" href="#fn-4">[4]</a></sup> GPT-6 Astra, GPT-6.1 Sol, and both Gemini models emit 500–988 tokens per move, whereas Claude Opus 5.5 already emits 2,690 tokens at <code>low</code>, and DeepSeek-V4.1-Flash and Qwen4-35B-A3B emit over 16,000 tokens per move. Comparing "matched settings" without auditing actual output tokens measures models with different rulers.</p>
 
-      <p>Second, when we lift the cap and sweep frontier models up to <strong>high thinking (<code>high</code>)</strong>, they do not improve together. Instead, <strong>they diverge in opposite directions:</strong></p>
-    </div>
+    <p>Second, when we lift the cap and sweep frontier models up to <strong>high thinking (<code>high</code>)</strong>, they do not improve together. Instead, <strong>they diverge in opposite directions:</strong></p>
 
     <figure class="fig is-medium">
       <p class="fig__title"><span class="fig-no">Fig 2</span>Scaling thinking budget drives frontier models in opposite directions</p>
@@ -452,11 +463,9 @@
       </table>
     </div>
 
-    <div class="sn-flow">
-      <p>Why add the third column, "Image only (no history)"? Because a complete move sequence from an empty board is information-theoretically equivalent to the entire board state. Standard multimodal benchmarks swap ASCII for PNG while leaving move history in text, letting models ignore the image and reconstruct the board through language. Only when text history is removed do true vision and text shortcuts part ways.</p>
+    <p>Why add the third column, "Image only (no history)"? Because a complete move sequence from an empty board is information-theoretically equivalent to the entire board state. Standard multimodal benchmarks swap ASCII for PNG while leaving move history in text, letting models ignore the image and reconstruct the board through language. Only when text history is removed do true vision and text shortcuts part ways.</p>
 
-      <p>Running the paired three-way ablation across five frontier vision models produces the sharpest split in the entire study:</p>
-    </div>
+    <p>Running the paired three-way ablation across five frontier vision models produces the sharpest split in the entire study:</p>
 
     <figure class="fig is-medium">
       <p class="fig__title"><span class="fig-no">Fig 4</span>Removing move history splits five multimodal models in opposite directions (paired at low thinking, n=4–6)</p>
@@ -2378,7 +2387,7 @@
       </div>
     </figure>
 
-    <p>Across the 40 round-robin games among the five engines, something remarkably rare occurred: <strong>every single pairing was a <code>4–0</code> sweep, all green above the diagonal and all red below, with zero draws and zero cycles.</strong> Claude Opus 5.5 went <code>16–0</code>, GPT-6 Astra <code>12–4</code>, GPT-6.1 Sol <code>8–8</code>, Kimi K3.1-Pro <code>4–12</code>, and Gemini 3.1 Pro <code>0–16</code>.<span class="sn">Joint Bradley–Terry Elo combines calibration, 120 ladder games, and 40 round-robin games, anchored at GNU Go 3.8 L5 = 1500 with 0.15 virtual-draw smoothing for undefeated/winless extremes.</span></p>
+    <p>Across the 40 round-robin games among the five engines, something remarkably rare occurred: <strong>every single pairing was a <code>4–0</code> sweep, all green above the diagonal and all red below, with zero draws and zero cycles.</strong> Claude Opus 5.5 went <code>16–0</code>, GPT-6 Astra <code>12–4</code>, GPT-6.1 Sol <code>8–8</code>, Kimi K3.1-Pro <code>4–12</code>, and Gemini 3.1 Pro <code>0–16</code>.<sup class="fn-ref"><a id="fnref-5" href="#fn-5">[5]</a></sup></p>
 
     <p>Reading the 30-minute build logs shows this 1,000-Elo spread had little to do with Go joseki knowledge and everything to do with <strong>five distinct software engineering habits</strong>:</p>
 
@@ -2590,6 +2599,8 @@
       <li><strong>Turning ideas into fast systems with a compiler</strong>: Claude Opus 5.5 sweeps the 30-minute engine tournament <code>16–0</code> via a <span class="hl-b">"self-play → profile → verify" engineering loop</span>, while GPT-6 Astra finishes a clean second in both live tool play and standalone builds.</li>
     </ol>
 
+    <p>Returning to the AlphaGo question from the opening: a decade later, bare general-purpose LLMs are still nowhere near specialized superhuman Go engines. Relying purely on language reasoning or visual intuition, even the best models only reach the threshold of classical rule-based engines. What makes the result striking is what happens once they get a compiler: within 30 minutes, the strongest agent writes a <strong>standalone C++ MCTS search engine from scratch</strong>, reconstructing a miniature version of the "evaluation + search" paradigm on the fly. AlphaGo proved how far a machine can go when engineered for one game; today's frontier models point to a different capability altogether: <strong>building the specialized machine themselves.</strong></p>
+
     <h3>From Go back to evaluation: four lessons for building rigorous benchmarks</h3>
 
     <p>What first looked like contradictory leaderboards turned out to be the central finding: none of the rankings were miscalculated, but treating "playing Go" as a single scalar axis was. Beyond Go, four concrete lessons apply to any LLM or agent benchmark:</p>
@@ -2610,6 +2621,17 @@
     <p>In today's experiment, a general-purpose model locked inside an offline Linux container faces 9×9 Go, whose rules (captures, ko, liberty tracking, two-eye life, area scoring) are far thornier than Gomoku. Without looking up a single reference, it writes a 945-line C++ MCTS engine in 30 minutes, builds its own self-play harness, profiles that a 3×3 pattern table costs 32% throughput for a 1.47-point gain and should be kept and optimized, sweeps GNU Go <code>4–0</code> at 1 second per move, and takes a game off KataGo Human 15k. Watching those logs scroll by makes the pace of progress in coding and systems engineering hard to ignore.</p>
 
     <p>Even more striking is the shift in how models solve hard problems: rather than merely imitating human intuition move by move, they have crossed a new threshold. <strong>When facing exact computation and deep search beyond their raw intuition, they build a specialized tool, benchmark it, profile it, iterate on it, and win games they could never win bare-handed.</strong> As general agents spin the "spot bottleneck → build tool → measure" loop faster and faster, our understanding of AI capability can no longer rest on single-turn bare prompts and one headline score. <strong>Evaluation itself has to evolve</strong>, bringing compute budgets, modality ablations, and real sandboxed engineering loops into view.</p>
+
+    <section class="footnotes" aria-label="Footnotes">
+      <p class="footnotes__title">Footnotes</p>
+      <ol>
+        <li id="fn-1">Unified rules across all games: 9×9 board, 7.5-point komi for White, Tromp-Taylor area scoring, positional superko, no suicide, game ends on two consecutive passes.<a class="fn-back" href="#fnref-1" aria-label="Back to text">↩</a></li>
+        <li id="fn-2">All point-loss scores use local CPU KataGo v1.15.3 (<code>b18c384nbt-humanv0</code>, 64 visits; 32 visits for the 160-game Exp B tournament), with forced search on any unvisited move.<a class="fn-back" href="#fnref-2" aria-label="Back to text">↩</a></li>
+        <li id="fn-3">All 8 reference tiers played 12 color-alternating games vs. GNU Go 3.8 L5 (96 games total); 95% CIs use 3,000 game-level bootstrap resamples.<a class="fn-back" href="#fnref-3" aria-label="Back to text">↩</a></li>
+        <li id="fn-4">Providers name thinking controls differently (OpenAI <code>reasoning_effort</code>, Anthropic/Google <code>thinking</code> budgets); we refer to them uniformly as <code>low</code> and <code>high</code> thinking. Some models ignore low-budget caps.<a class="fn-back" href="#fnref-4" aria-label="Back to text">↩</a></li>
+        <li id="fn-5">Joint Bradley–Terry Elo combines calibration, 120 ladder games, and 40 round-robin games, anchored at GNU Go 3.8 L5 = 1500 with 0.15 virtual-draw smoothing for undefeated/winless extremes.<a class="fn-back" href="#fnref-5" aria-label="Back to text">↩</a></li>
+      </ol>
+    </section>
 
     <section class="sources">
       <h2 id="references">References</h2>
