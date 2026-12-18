@@ -529,7 +529,6 @@ window.LEADERBOARD_DATA = {
           // re-verification (2026-10-17) and restored from the 2026-12-18
           // consolidated results table. TOKEN_STATS keeps its older snapshot.
           "scores": {
-            "GLM-5.2": "76.27%(think)",
             "MiniMax-M3": "74.10%(think)",
             "DeepSeek-V4.1-Flash-1214": "73.86%(think)",
             "Hy4": "73.16%(think)",
@@ -541,6 +540,7 @@ window.LEADERBOARD_DATA = {
             "DeepSeek-V4.1-Flash": "69.54%(think)",
             "Minimax-M4": "69.45%(think)",
             "GLM-5.4": "69.44%(think)",
+            "GLM-5.2": "68.74%(think)",
             "Kimi K3.1-Pro": "68.36%(think)",
             "Step-5 Preview": "66.31%(think)",
             "GLM-5.3-Flash": "66.18%(think)",
