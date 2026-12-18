@@ -529,7 +529,6 @@ window.LEADERBOARD_DATA = {
           // re-verification (2026-10-17) and restored from the 2026-12-18
           // consolidated results table. TOKEN_STATS keeps its older snapshot.
           "scores": {
-            "MiniMax-M3": "74.10%(think)",
             "DeepSeek-V4.1-Flash-1214": "73.86%(think)",
             "Hy4": "73.16%(think)",
             "DeepSeek-v4.1-flash-1017": "72.22%(think)",
@@ -556,6 +555,7 @@ window.LEADERBOARD_DATA = {
             "Hy4 preview": "58.08%(think)",
             "MiniMax-M3.1-Flash": "57.11%(think)",
             "Kimi K2.6": "54.50%(think)",
+            "MiniMax-M3": "53.22%(think)",
             "Hy3": "44.97%(think)"
           },
           "scores_cc": {
