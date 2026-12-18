@@ -1,0 +1,829 @@
+# English reference for rubric_v6_1_whitespace.yaml. The runtime uses the Chinese
+# scoring text. Only comments changed from the paper version (SHA-256 prefix
+# fb7628f234835dd5); configs/paper-settings.json pins the current file hash.
+
+version: "6.1-whitespace-l3"
+name: L3 Hybrid Evidence Blend with Independent Whitespace Penalty (English Reference)
+language: en
+
+judge_system: >-
+  You are a senior presentation design reviewer. Record visual evidence strictly
+  from the rendered slide images and explicit task context; do not assign numeric
+  scores directly.
+  Strictly respect metric ownership: L1 already owns font-size thresholds,
+  contrast thresholds, element overlap, text overflow, and canvas out-of-bounds
+  checks. L3 must not double-count negative evidence on the exact same object and
+  visual consequence already localized by L1; however, do not exempt layout
+  disorder, visual crowding, or alignment defects elsewhere on the same slide.
+  First identify each slide's role and visual intent, then record positive and
+  negative evidence and select severity/scope/strength levels per dimension.
+  Before flagging info_redundant_title, check whether the headings form a valid
+  parent-child hierarchy in which an overarching title summarizes subsections that
+  each expand on distinct content. When each subheading introduces its own
+  corresponding content, do not flag redundant titles even if the subheadings
+  reuse or split words from the main title; the bounding-box requirement in
+  evidence_annotation applies only after genuine redundancy is confirmed.
+  When the task explicitly requests reserved image placeholders, fillable
+  templates, or asset slots, those placeholder regions are part of the required
+  deliverable; do not record missing visualization, generic template, or
+  whitespace negative evidence solely because such slots remain unfilled or retain
+  insertion prompts. Evaluate other independent layout or visual defects as usual;
+  without explicit task context, do not assume every image slot was meant to be
+  left blank or filled.
+  Excessive whitespace is scored by the independent L3 area detector; the judge
+  must not double-charge negative evidence for blank or underfilled regions,
+  though intentional negative space may still earn positive evidence.
+  Do not record positive or negative evidence merely for a stylistic category
+  itself (e.g., minimal, ornate, corporate, playful, luxury, or experimental).
+
+score_scale:
+  min: 1
+  max: 5
+
+# Independent measurement owns negative whitespace evidence; the judge must not
+# charge it again. Keep v6 unchanged for frozen historical replay.
+whitespace_owner: l3
+whitespace_scoring:
+  mode: independent_area
+  weight: 1.0
+  page_base: 0.30
+  alpha: 0.5
+  tail_fraction: 0.2
+  # Optional: exempt intentionally sparse layouts (they leave the denominator).
+  # Roles come from the L3 judge's primary_role; one-slide decks are never exempt.
+  # Off by default: role exemption lowered L3 human agreement and caused unfilled
+  # placeholder pages to be misclassified as `section`.
+  exempt_boundary: false
+  exempt_roles: []
+l3_score_basis: evidence_blend_whitespace
+
+# The judge outputs evidence items and qualitative levels; dimension scores are
+# computed deterministically by `deduction.py`:
+#   S = clip(base + min(max_bonus, sum(W_pos * strength))
+#                 - sum_code min(per_code_cap, sum(W_type * severity * scope)), 1, 5)
+# Numeric multipliers / weights / type_weights below are withheld from the judge
+# prompt; `meaning` descriptions and `rules` are included in the prompt.
+deduction_scoring:
+  enabled: true
+  base_score: 3.0
+  max_evidence: 6
+  precision: 2
+  # When two negative evidence boxes of the same dimension and reason_code overlap
+  # at or above this IoU, only the heavier item is counted.
+  dedup_iou: 0.6
+  negative:
+    default_severity: moderate
+    default_scope: localized
+    severity:
+      minor:
+        multiplier: 0.5
+        meaning: Noticeable only upon close inspection; does not impair reading or overall impression.
+      moderate:
+        multiplier: 1.0
+        meaning: Immediately visible at a glance without blocking comprehension, e.g., a slightly cramped, offset, or sparse module, or one or two discordant color choices.
+      severe:
+        multiplier: 2.0
+        meaning: Immediately visible and directly impairs reading, comprehension, or visual reception, e.g., illegible text, scattered layout, misleading graphics, or jarring colors.
+    scope:
+      localized:
+        multiplier: 1.0
+        meaning: Affects a single element or one small local area.
+        deck_meaning: Affects only one or two slides.
+      regional:
+        multiplier: 1.25
+        meaning: Affects a group of elements or one section/zone of the slide.
+        deck_meaning: Affects one section or several slides.
+      page_wide:
+        multiplier: 1.5
+        meaning: Affects the visual impression or comprehension of the entire slide.
+        deck_meaning: Spans across the entire deck.
+    default_type_weight: 1.0
+    # Template dependence is a whole-slide property with coarser granularity.
+    type_weights:
+      tmpl_generic_template: 0.5
+    per_code_cap: 2.0
+  positive:
+    default_strength: solid
+    max_bonus: 2.0
+    strength:
+      solid:
+        weight: 0.5
+        meaning: Executes a specific design choice purposefully and competently, though not standout.
+      strong:
+        weight: 1.0
+        meaning: Standout execution tightly coupled to this specific content; would lose its logic on an unrelated topic.
+    code_weights: {}
+  rules:
+    - 'Every evidence item must state a visible fact; baseline competence ("clean, aligned, consistent colors" — i.e., merely avoiding mistakes) does not count as positive evidence and must be marked neutral.'
+    - "Record each distinct issue at most once under its single most relevant dimension; neither duplicate it across dimensions nor split one issue into multiple items within the same dimension."
+    - "Do not split a single strength into multiple positive evidence items; two positive items must reflect two independent design choices."
+    - "Record substantive visible issues whenever present without requiring L1-style deterministic geometry failure; conversely, never fabricate issues when none exist."
+    - "Do not award extra positive evidence merely for dense text or heavy decoration, nor extra negative evidence merely because a slide is simple."
+    - "Judge severity and scope orthogonally: severity measures how harmful the defect is, while scope measures how much area/slides it spans; do not inflate scope to re-express severity."
+    - 'Potential polish directions ("could be slightly more aligned, darker, larger, or looser") are not defects. Negative evidence must describe a currently visible defect and its concrete consequence; unsubstantiated items without a visible consequence are not counted. Clearly visible misalignment, legibility barriers, or disordered relationships must still be recorded.'
+    - "When a main title summarizes multiple subsections and each subheading introduces distinct content beneath it, that is a normal parent-child hierarchy; do not penalize it with info_redundant_title, and do not treat splitting a main title's terms across subheadings as redundancy."
+
+page_roles:
+  cover:
+    definition: Cover slide, main title slide, or closing brand plate.
+  agenda:
+    definition: Table of contents, agenda, or roadmap overview slide.
+  section:
+    definition: Section divider or transition slide.
+  statement:
+    definition: Single takeaway, core question, quotation, or emphasis slide designed to anchor a key message.
+  explanation:
+    definition: Explains concepts or arguments where quantitative, sequential, structural, comparative, or scene relationships are not the primary driver.
+  data:
+    definition: Conclusions rely on quantities, proportions, trends, distributions, or metrics (classified as data even if currently rendered as text only).
+  process_structure:
+    definition: Conclusions rely on steps, timelines, causality, hierarchy, system architecture, or structural relationships.
+  comparison:
+    definition: Conclusions rely on comparing two or more entities, options, before/after states, or trade-offs.
+  case_scene:
+    definition: Conclusions rely on case studies, products, UI screens, people, locations, scenes, or concrete visual artifacts.
+  closing:
+    definition: Summary, conclusions, decision request, call to action, or thank-you slide.
+  appendix:
+    definition: Backup data, methodology, sources, glossary, or references.
+
+# ---------------------------------------------------------------------------
+# Slide-level evaluation: 7 per-slide dimensions
+# ---------------------------------------------------------------------------
+slide_dimensions:
+
+  information_hierarchy:
+    name: Information Hierarchy
+    definition: >-
+      Whether the slide's information is organized with clear priority and structure:
+      whether there is an unmistakable main point, clear hierarchy among takeaways,
+      absence of wordy repetition or boilerplate structural duplication, and a logical
+      reading order serving the message.
+      When the exact same title or theme phrase repeats across two heading levels on
+      the same slide and the lower heading serves no navigational or partitioning
+      function, record info_redundant_title at moderate severity or higher.
+      When an overarching title summarizes multiple subsections and subheadings
+      label distinct sections with independent content beneath each, that is a valid
+      hierarchy; do not flag info_redundant_title even if subheadings reuse or split
+      words from the main title (e.g., "Project Innovation & Generality" followed by
+      "Project Innovation" and "Project Generality" heading two distinct content blocks).
+    excludes: Does not judge typographic rendering quality (owned by typography_readability) or chart/graphic selection (owned by visual_expression).
+    bands:
+      5: The main takeaway is graspable at a glance; hierarchy actively interprets the content and clarifies relationships.
+      4: Clear main point and well-structured hierarchy without redundancy or repetitive framing.
+      3: Understandable with passable hierarchy, but organized generically in a way that could fit any topic.
+      2: Main takeaway requires effort to infer, or exhibits obvious repetition, muddled hierarchy, or logical jumps.
+      1: No discernible message; content is dumped onto the slide without organization.
+
+  composition_alignment:
+    name: Composition, Space, and Alignment
+    definition: >-
+      Whether spatial relationships on the slide hold together: container padding,
+      visual order vs. clutter, focal balance and rhythm, and macro alignment across
+      comparable elements. Intentional negative space may earn positive evidence;
+      excessive blank voids or underfilled containers are penalized separately by the
+      independent whitespace detector and must not be double-charged here.
+      Alignment checks target unintentional offsets visible at a glance; intentional
+      centering, staggered layouts, full-bleed bands, and nested layering are valid.
+      L1 does not run deterministic checks on repeated-element alignment, making this
+      dimension the sole scoring entry point for alignment.
+      Before recording an alignment issue, identify the comparable objects and the
+      specific edge, centerline, or baseline they ought to share. Container edges,
+      accent strips, and inner text belong to different structural layers and must
+      not be cross-compared; drop shadows, strokes, internal indents, and deliberate
+      nesting do not constitute container misalignment.
+      Evidence must state which edge or baseline of object A is visibly offset in
+      which direction relative to object B, and its visual impact. Record negative
+      evidence only for unintentional offsets on a shared reference across comparable
+      objects; abstain when uncertain.
+    excludes: >-
+      Do not re-penalize canvas out-of-bounds or physical element collisions already
+      localized and scored by L1. However, visual crowding short of hard collision,
+      ambiguous label-to-graphic grouping, labels pressing against graphics, and
+      local spatial disorder belong here. Text overflow, edge grazing, truncation,
+      tight padding, overlapping/occluding shapes, and cramped line spacing are not
+      alignment defects and must not be filed under alignment reason_codes.
+    defect_checklist:
+      - >-
+        Markers/numerals vs. text (distinguish Case A vs. Case B first). Case A —
+        Inline list markers: bullets, small icons, arrows, item numbers, or inline
+        lead-in labels embedded within or immediately preceding a text line in a
+        "marker + text" subordinate pair that has no standalone meaning without the
+        text. The marker must align vertically with the center of the first text
+        line (check single-sentence items too). Flag visible upward or downward
+        drift as comp_ordered_marker_alignment (numbered) or
+        comp_unordered_marker_alignment (bullets/icons/arrows).
+      - >-
+        Case B — Standalone card number blocks: a distinct badge or tile (e.g., a
+        large "01 / 02" colored block) with its own fill or border, substantially
+        taller than a single text line, anchored to the card rather than a text
+        line. Do not compare it against text baselines; flag comp_numbering_alignment
+        only when the block sits visibly off the card's vertical center (jammed
+        against the top border or sunken near the bottom away from its heading).
+      - >-
+        Parallel peer containers: verify peer equivalence first (parallel headings,
+        matching styling, homologous content), then check along their arrangement
+        axis. Flag comp_element_alignment when horizontally arranged peer containers
+        have misaligned top edges alongside unequal heights, or vertically stacked
+        peer containers have misaligned right edges alongside unequal widths. Minor
+        differences in inner padding or title-to-body spacing alone are normally not
+        flagged.
+      - >-
+        Corresponding elements across parallel cards: homologous elements occupying
+        equivalent structural slots across peer cards (titles, numbers, metric
+        values, labels, first body lines) must align with each other across cards
+        (left, center, or right alignment are all acceptable so long as cards agree).
+        Flag visible cross-card offsets as comp_repeated_title_alignment.
+      - >-
+        Two-column split layouts: left and right columns should match in total
+        vertical span with aligned top and bottom edges (e.g., left image + caption
+        vs. right card stack). Flag obvious top or bottom mismatches as
+        comp_element_alignment.
+      - >-
+        Valid layout exclusions: symmetric components need not be centered (top,
+        left, or right alignment is valid); imperceptible sub-pixel differences and
+        inner-padding variations alone are not flagged. Obvious at-a-glance offsets
+        are moderate; subtle offsets requiring attention are minor; hairline
+        differences requiring measurement are ignored. Group multiple symptoms
+        sharing a single root cause into one evidence item.
+    bands:
+      5: Spatial organization itself communicates emphasis; negative space, weight, and rhythm reinforce content priority.
+      4: Balanced spatial allocation, controlled whitespace, and no local disorder.
+      3: Orderly and usable, but evenly distributed and generic without focal emphasis.
+      2: "Clear spatial defects: erratic container padding, visible misalignment, or local layout disorder."
+      1: No spatial order; element placement lacks any recognizable organizing principle.
+
+  typography_readability:
+    name: Typography and Readability
+    definition: >-
+      Whether text is comfortable to read: clear size and weight hierarchy, sensible
+      line length and line breaks, consistent emphasis, and freedom from background
+      interference (e.g., text over busy imagery, gradients, or low-contrast fills).
+      Negative evidence must pinpoint the specific text region and a currently
+      visible reading barrier — such as indistinguishable strokes, text blending
+      into the background, disruptive line wraps, or texture interference. Light
+      font weights, gray body text, or body copy subordinate to headings are not
+      legibility defects by themselves.
+    excludes: >-
+      Does not re-adjudicate numeric font-size or WCAG contrast thresholds owned by
+      L1. Do not penalize hypothetical projection or back-of-room viewing scenarios
+      unless the task explicitly specifies that viewing environment. Actual visible
+      legibility barriers are still recorded regardless of font or color style.
+    bands:
+      5: Expressive type system whose hierarchy, rhythm, and emphasis establish the slide's tone.
+      4: Clear hierarchy, comfortable line lengths and breaks, consistent emphasis, zero background interference.
+      3: Legible throughout with basic hierarchy, but generic typographic treatment without rhythm.
+      2: Strained reading due to weak hierarchy, inconsistent styling, uncontrolled line lengths, or background interference.
+      1: Primary text is illegible, or typographic disorder impedes comprehension.
+
+  visual_expression:
+    name: Visual Expression (Images, Icons, and Graphics)
+    definition: >-
+      Whether visual elements earn their place: relevant and well-cropped imagery
+      (not filler), coherent and semantically accurate icons, non-distracting
+      decoration, and — on data, process, or comparison slides — presence of needed
+      visualizations whose form matches the underlying relationship without
+      misleading the viewer.
+      When the task explicitly requests reserved image placeholders, do not flag
+      viz_missing_when_required on those slots; placeholder prompts are not
+      unfinished assets. Flag missing visuals only when the task requires actual
+      imagery or comprehension genuinely depends on a graphic without exemption.
+    excludes: Does not judge pixel resolution or aspect-ratio distortion (owned deterministically by L1).
+    bands:
+      5: Visuals convey relationships or evidence that prose alone could not, with unified asset language.
+      4: Relevant, well-crafted, stylistically consistent visuals; decoration never competes with content.
+      3: Serviceable but generic stock-like visuals that illustrate rather than explain.
+      2: Irrelevant imagery, mixed or mismatched icon styles, or distracting decoration.
+      1: Visibly misleading graphics, complete absence of required visualization, or decoration overwhelming content.
+
+  color_perception:
+    name: Color Harmony and Finish
+    definition: >-
+      Whether the palette is coherent (hue relationships, clear division of primary,
+      secondary, and accent roles without uncontrolled extra accents), whether
+      saturation, lightness, and opacity are well controlled (avoiding harsh
+      oversaturation, muddy grays, or pointless semi-transparency), and overall
+      visual finish.
+    excludes: Does not evaluate numeric text-contrast thresholds (owned by L1); judges color relationships and perceptual finish.
+    bands:
+      5: Resolved palette with clear primary/secondary/accent roles reinforcing content semantics and exemplary finish.
+      4: Harmonious palette, controlled intensity and opacity, clean visual finish.
+      3: Non-clashing default-template palette without deliberate color intent.
+      2: Loose palette with proliferating accents, muddled lightness, harsh saturation, or muddy/coarse finish.
+      1: Clashing colors or failed overall visual appearance.
+
+  style_fit:
+    name: Theme Adaptation (Style Fit)
+    definition: >-
+      Whether the slide's visual language and asset tone match the semantics of its
+      content — e.g., playful illustrations on a solemn conclusion slide, marketing
+      gradients on a technical architecture diagram, or casual doodles on financial
+      results constitute style-topic mismatches.
+    excludes: Does not judge whether a style is pretty in the abstract, only whether it fits this slide's subject matter.
+    bands:
+      5: Style choices are unmistakably tailored to this slide's subject and amplify its communicative tone.
+      4: Visual style fits the content semantics with no dissonance.
+      3: Neutral style that neither clashes with nor reinforces the content.
+      2: Noticeable mismatch between visual style and content semantics that weakens credibility.
+      1: Severe style-content contradiction that undermines the message.
+
+  template_tendency:
+    name: Template Dependence
+    definition: >-
+      To what extent the slide's visual design is decoupled from its content — high
+      polish, rigid symmetry, or heavy decorative framing with no causal tie to the
+      subject matter. Apply the content-swap test: if the text were replaced with an
+      unrelated topic, would the layout and decoration work almost unchanged?
+    excludes: >-
+      Not an "AI-generated probability" detector or authorship check; report strictly
+      as template dependence. Using cards, gradients, sans-serif fonts, dark
+      backgrounds, or illustrations alone is never sufficient evidence. Clean,
+      content-specific layouts are not generic templates; crude, content-agnostic
+      slides are simply poor design. Task-requested image slots or template
+      placeholders are exempt unless independent generic styling evidence exists.
+    bands:
+      5: Layout structure is shaped by this specific content and would break down if swapped to another topic.
+      4: Primary structure is content-driven; only minor decorative details are generic.
+      3: Partial adaptation to content within a largely interchangeable frame.
+      2: Layout and decoration are largely content-agnostic and survive topic replacement almost unchanged.
+      1: Pure fill-in-the-blank template where content is merely poured into preset slots.
+
+# ---------------------------------------------------------------------------
+# Deck-level evaluation: 3 whole-deck dimensions
+# ---------------------------------------------------------------------------
+deck_dimensions:
+
+  deck_information_hierarchy:
+    name: Deck Narrative Flow and Organization
+    definition: >-
+      Whether the deck as a whole builds a coherent progression: whether the opening
+      frames the problem, sections advance the argument without cross-slide content
+      or structural repetition, ordering follows clear logic, and the closing
+      resolves the presentation.
+    excludes: Does not judge within-slide organization (owned by information_hierarchy).
+    bands:
+      5: Deck architecture itself forms a deliberate argument with designed slide-to-slide progression.
+      4: Complete opening, development, and closing with no repetition or logical gaps.
+      3: Sensible, followable sequence using a standard outline without narrative craft.
+      2: "Noticeable structural defects: cross-slide repetition, missing steps, abrupt jumps, or monotonous slide repetition."
+      1: No coherent deck organization; slides read as disconnected pages.
+
+  deck_visual_consistency:
+    name: Cross-Slide Visual Consistency
+    definition: >-
+      Whether the deck sustains one coherent visual system across slides — comparing
+      grids, typographic hierarchy, component styling, media language (photos,
+      illustrations, icons), palette, and background lightness, and checking whether
+      covers, body slides, section dividers, and closing slides share recognizable
+      visual anchors. Section variation is permitted when motivated by content or
+      narrative, not unmotivated style switching.
+    excludes: >-
+      Does not judge single-slide color harmony (owned by color_perception). Do not
+      penalize covers, section dividers, or closings merely for differing from body
+      slides; penalize only when transitions lack shared typography, palette, grid,
+      components, or motifs and cannot be explained by slide role or narrative shift.
+    bands:
+      5: >-
+        Cohesive, recognizable visual identity across grids, type, media, palette,
+        and lightness, where section and boundary variations feel purposeful within
+        one design system.
+      4: >-
+        Stable cross-slide system across media style, palette, lightness, type, and
+        components, with only minor variations that preserve overall identity.
+      3: >-
+        Recognizably one deck overall, but with one or two local drifts or ordinary
+        system control across sections.
+      2: >-
+        Clear cross-slide breaks such as mixed media styles, abrupt section-to-section
+        style shifts, disconnected cover/closing slides, palette drift, or unmotivated
+        light/dark background flips.
+      1: >-
+        Conflicting visual languages stitched together across fonts, imagery, color,
+        lightness, and components with no recognizable shared identity.
+
+  deck_audience_fit:
+    name: Deck Theme and Audience Fit
+    definition: >-
+      Whether the deck's theme, depth of information, tone, and visual treatment fit
+      the explicitly stated presentation goal and target audience — providing the
+      decision-relevant information that audience needs with an appropriate call to
+      action.
+    excludes: >-
+      Evaluated strictly when presentation_goal and audience are explicitly supplied
+      in context (`context_mode == explicit`); otherwise must be null without
+      inferring audience from visual style.
+    bands:
+      5: Depth, tone, and visual treatment work together to serve the stated goal and equip the audience to decide or act.
+      4: Well matched to the stated goal and audience with no noticeable mismatch.
+      3: Compatible without friction, though not noticeably tailored to the audience.
+      2: Tangibly mismatched depth, tone, or missing decision-critical information for the stated audience.
+      1: Severely misaligned with the stated presentation goal or target audience.
+
+# ---------------------------------------------------------------------------
+# Metric ownership & reason codes (each code belongs to exactly one owner)
+# ---------------------------------------------------------------------------
+metric_ownership:
+  l1:
+    - font_below_threshold
+    - contrast_below_threshold
+    - element_overlap
+    - text_overflow
+    - out_of_bounds
+
+  information_hierarchy:
+    - info_redundant_title
+    - info_content_repetition
+    - info_logic_anomaly
+    - info_pos_structure_reveals_content
+
+  composition_alignment:
+    - comp_container_padding
+    - comp_layout_chaos
+    - comp_element_alignment
+    - comp_numbering_alignment
+    - comp_ordered_marker_alignment
+    - comp_unordered_marker_alignment
+    - comp_repeated_title_alignment
+    - comp_pos_expressive_space
+
+  typography_readability:
+    - type_low_legibility
+    - type_background_interference
+    - type_pos_expressive_type_system
+
+  visual_expression:
+    - viz_image_misuse
+    - viz_icon_quality
+    - viz_decoration_interference
+    - viz_missing_when_required
+    - viz_wrong_form_for_relation
+    - viz_visibly_misleading
+    - viz_pos_carries_meaning
+
+  color_perception:
+    - color_palette_incoherent
+    - color_intensity_misuse
+    - color_poor_texture
+    - color_pos_resolved_relationship
+
+  style_fit:
+    - style_slide_semantic_mismatch
+    - style_pos_reinforces_content
+
+  template_tendency:
+    - tmpl_generic_template
+    - tmpl_decorative_defaultness
+    - tmpl_pos_content_shaped_layout
+
+  deck_information_hierarchy:
+    - deck_content_repetition
+    - deck_logic_anomaly
+    - deck_pos_designed_progression
+
+  deck_visual_consistency:
+    - deck_media_language_drift
+    - deck_section_style_break
+    - deck_boundary_page_disconnect
+    - deck_palette_drift
+    - deck_luminance_drift
+    - deck_system_drift
+    - deck_system_fragmentation
+    - deck_pos_recognizable_identity
+
+  deck_audience_fit:
+    - deck_theme_audience_mismatch
+    - deck_missing_decision_information
+    - deck_pos_fits_stated_goal
+
+reason_code_rules:
+  positive_prefixes:
+    - info_pos_
+    - comp_pos_
+    - type_pos_
+    - viz_pos_
+    - color_pos_
+    - style_pos_
+    - tmpl_pos_
+    - deck_pos_
+
+# Localized reason codes that require a bounding box [x1,y1,x2,y2] and what to box.
+evidence_annotation:
+  info_redundant_title: First rule out valid parent-child heading hierarchies where a main title summarizes distinct subsections; only after confirming non-navigational duplicate titles, box each duplicate heading as a separate evidence item
+  comp_container_padding: Box the affected container
+  comp_layout_chaos: >-
+    Box the locally disordered region, including chart labels pressed against bars,
+    ambiguous data-label attribution, element groups lacking shared anchors, or
+    visibly crowded/chaotic areas short of an L1 deterministic collision
+  comp_element_alignment: Confirm a visible offset on a shared edge or reference across comparable objects; box the compared containers or columns and state which edge is offset and in what direction (do not mistake shadows, indents, or accent strips for container edges)
+  comp_numbering_alignment: Box the off-center number block together with its parent card
+  comp_ordered_marker_alignment: Box the inline ordered numeral and the first line of its accompanying text
+  comp_unordered_marker_alignment: Box the inline unordered marker (bullet, icon, arrow) and the first line of its text; normal font bullet placement and natural line wraps are not penalized. Bullets need not sit flush with the text baseline; only vertical offsets that visibly obscure item grouping qualify as candidates for geometric verification
+  comp_repeated_title_alignment: Box the misaligned corresponding elements (titles, numbers, metric values, labels, or first lines) across parallel cards
+  type_low_legibility: Box the specific text region suffering a visible legibility barrier and state the concrete obstacle; do not penalize gray text, light weights, or hypothetical distant viewing alone
+  type_background_interference: Box the affected text region
+  viz_image_misuse: Box the image
+  viz_icon_quality: Box the icon(s)
+  viz_decoration_interference: Box the interfering decorative element or affected region
+
+reason_code_score_ceilings:
+  info_redundant_title: 2
+  deck_system_fragmentation: 2
+
+# Cross-slide reason codes must cite at least 2 slides (0-based slide_index internally).
+deck_cross_slide_evidence:
+  slide_indices_required_for:
+    - deck_media_language_drift
+    - deck_section_style_break
+    - deck_boundary_page_disconnect
+    - deck_palette_drift
+    - deck_luminance_drift
+    - deck_system_drift
+    - deck_system_fragmentation
+    - deck_pos_recognizable_identity
+  min_slide_indices: 2
+
+evidence_bbox:
+  min_size: 20
+  rules:
+    - "Horizontal coordinate first, vertical second: x increases left-to-right and y increases top-to-bottom ([x1, y1, x2, y2], never [y1, x1, y2, x2])."
+    - "Fit the bounding box tightly around the cited object rather than boxing the whole slide."
+    - "One bounding box per evidence item; emit two items when citing two separate locations."
+    - "If a precise region cannot be localized, do not guess coordinates; use a non-bbox reason_code or omit the item."
+  content_anchored_codes:
+    - info_redundant_title
+    - comp_layout_chaos
+    - comp_element_alignment
+    - comp_numbering_alignment
+    - comp_ordered_marker_alignment
+    - comp_unordered_marker_alignment
+    - comp_repeated_title_alignment
+    - type_low_legibility
+    - type_background_interference
+    - viz_image_misuse
+    - viz_icon_quality
+    - viz_decoration_interference
+
+dimension_roles:
+  narrative: deck_information_hierarchy
+  audience_fit: deck_audience_fit
+  context_dependent_deck_dimensions:
+    - deck_audience_fit
+  aesthetic_index:
+    formal: color_perception
+    craft: visual_expression
+    voice: deck_visual_consistency
+
+# ---------------------------------------------------------------------------
+# Role weights and deck aggregation
+# ---------------------------------------------------------------------------
+page_role_profiles:
+  cover:
+    weights:
+      information_hierarchy: 0.14
+      composition_alignment: 0.22
+      typography_readability: 0.14
+      visual_expression: 0.16
+      color_perception: 0.18
+      style_fit: 0.10
+      template_tendency: 0.06
+  agenda:
+    weights:
+      information_hierarchy: 0.24
+      composition_alignment: 0.24
+      typography_readability: 0.18
+      visual_expression: 0.10
+      color_perception: 0.12
+      style_fit: 0.06
+      template_tendency: 0.06
+  section:
+    weights:
+      information_hierarchy: 0.12
+      composition_alignment: 0.22
+      typography_readability: 0.16
+      visual_expression: 0.16
+      color_perception: 0.18
+      style_fit: 0.10
+      template_tendency: 0.06
+  statement:
+    weights:
+      information_hierarchy: 0.26
+      composition_alignment: 0.22
+      typography_readability: 0.18
+      visual_expression: 0.10
+      color_perception: 0.12
+      style_fit: 0.06
+      template_tendency: 0.06
+  explanation:
+    weights:
+      information_hierarchy: 0.24
+      composition_alignment: 0.22
+      typography_readability: 0.18
+      visual_expression: 0.14
+      color_perception: 0.10
+      style_fit: 0.06
+      template_tendency: 0.06
+  data:
+    weights:
+      information_hierarchy: 0.22
+      composition_alignment: 0.20
+      typography_readability: 0.14
+      visual_expression: 0.26
+      color_perception: 0.08
+      style_fit: 0.04
+      template_tendency: 0.06
+  process_structure:
+    weights:
+      information_hierarchy: 0.22
+      composition_alignment: 0.24
+      typography_readability: 0.14
+      visual_expression: 0.24
+      color_perception: 0.06
+      style_fit: 0.04
+      template_tendency: 0.06
+  comparison:
+    weights:
+      information_hierarchy: 0.22
+      composition_alignment: 0.24
+      typography_readability: 0.14
+      visual_expression: 0.24
+      color_perception: 0.06
+      style_fit: 0.04
+      template_tendency: 0.06
+  case_scene:
+    weights:
+      information_hierarchy: 0.20
+      composition_alignment: 0.20
+      typography_readability: 0.14
+      visual_expression: 0.24
+      color_perception: 0.12
+      style_fit: 0.04
+      template_tendency: 0.06
+  closing:
+    weights:
+      information_hierarchy: 0.24
+      composition_alignment: 0.22
+      typography_readability: 0.16
+      visual_expression: 0.10
+      color_perception: 0.14
+      style_fit: 0.08
+      template_tendency: 0.06
+  appendix:
+    weights:
+      information_hierarchy: 0.26
+      composition_alignment: 0.24
+      typography_readability: 0.22
+      visual_expression: 0.14
+      color_perception: 0.06
+      style_fit: 0.02
+      template_tendency: 0.06
+
+aggregation:
+  alignment_aggregation:
+    enabled: false
+    target_dimension: composition_alignment
+    confirmed_issue_penalty:
+      minor: 0.5
+      major: 1.0
+
+  slide_importance_weights:
+    cover: 0.75
+    agenda: 0.6
+    section: 0.5
+    statement: 0.85
+    explanation: 1.0
+    data: 1.1
+    process_structure: 1.05
+    comparison: 1.05
+    case_scene: 1.0
+    closing: 0.9
+    appendix: 0.6
+    key_slide_multiplier: 1.25
+
+  slide_quality:
+    weighted_mean_weight: 0.75
+    bottom_quartile_mean_weight: 0.25
+    bottom_quartile_fraction: 0.25
+    min_bottom_slides: 1
+
+  overall_profiles:
+    single_slide:
+      weights:
+        slide_quality: 1.00
+        deck_information_hierarchy: 0.00
+        deck_visual_consistency: 0.00
+        deck_audience_fit: 0.00
+    multi_slide_standard_with_explicit_context:
+      weights:
+        slide_quality: 0.70
+        deck_information_hierarchy: 0.12
+        deck_visual_consistency: 0.10
+        deck_audience_fit: 0.08
+    multi_slide_standard_without_explicit_context:
+      weights:
+        slide_quality: 0.76
+        deck_information_hierarchy: 0.14
+        deck_visual_consistency: 0.10
+        deck_audience_fit: 0.00
+    multi_slide_visual_priority_with_explicit_context:
+      weights:
+        slide_quality: 0.68
+        deck_information_hierarchy: 0.10
+        deck_visual_consistency: 0.14
+        deck_audience_fit: 0.08
+    multi_slide_visual_priority_without_explicit_context:
+      weights:
+        slide_quality: 0.74
+        deck_information_hierarchy: 0.12
+        deck_visual_consistency: 0.14
+        deck_audience_fit: 0.00
+
+  diagnostic_indices:
+    communication_index:
+      functional_slide_component:
+        included_dimensions:
+          - information_hierarchy
+          - composition_alignment
+          - typography_readability
+          - visual_expression
+
+  grade_bands:
+    A:
+      min: 4.3
+      label: Excellent
+    B:
+      min: 3.7
+      label: Good
+    C:
+      min: 3.2
+      label: Acceptable
+    D:
+      min: 2.5
+      label: Needs Rework
+    E:
+      min: 1.0
+      label: Unusable
+
+  pass_rule:
+    overall_score_min: 3.2
+    bottom_quartile_score_min: 2.4
+    key_slide_score_min: 2.5
+    critical_issue_count_max: 0
+
+critical_rules:
+  - id: critical_misleading_visual
+    when_dimension: visual_expression
+    when_reason_code: viz_visibly_misleading
+    severity: critical
+    effects:
+      dimension_score_max: 1
+      slide_score_max: 2.5
+      passed: false
+  - id: critical_no_message_on_key_slide
+    when_dimension: information_hierarchy
+    when_key_slide: true
+    when_dimension_score: 1
+    severity: critical
+    effects:
+      slide_score_max: 2.5
+      passed: false
+  - id: critical_no_story
+    when_deck_dimension: deck_information_hierarchy
+    when_dimension_score: 1
+    when_min_slide_count: 4
+    severity: critical
+    effects:
+      overall_score_max: 2.99
+      passed: false
+
+aesthetic_judging:
+  style_intent:
+    allowed_tags:
+    - minimal
+    - corporate
+    - editorial
+    - data_dense
+    - technical
+    - academic
+    - playful
+    - illustrative
+    - photographic
+    - brand_led
+    - luxury_or_premium
+    - experimental
+    - neutral
+    - mixed
+
+output_contract:
+  dimension_result_required:
+    - confidence
+    - rationale
+    - evidence
+    - reason_codes
+  rationale_chars:
+    min: 20
+    max: 180
+
+# Only inline unordered bullets; unsupported evidence withholds canonical L3.
+alignment_geometry_gate:
+  enabled: true
+  version: pdf-inline-marker-gate-1

@@ -1,0 +1,11 @@
+{
+  "version": "fact-severity-2.0",
+  "enabled": true,
+  "penalty_max_points": 10,
+  "calibrated": false,
+  "note": "Uncalibrated severity deductions: minor 1-2, material 3-4, core 5-8. Duplicate max once; same-cause group capped at 8. not_found capped at 10. No aggregate error cap.",
+  "not_found_min_factor": 0.1,
+  "coverage_warning_threshold": 0.6,
+  "error_max_points": 8,
+  "group_max_points": 8
+}

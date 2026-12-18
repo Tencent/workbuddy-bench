@@ -1,0 +1,28 @@
+DeskEval-Slides Licensing
+=========================
+
+Source code in this repository is dual-licensed under your choice of either:
+
+  * Apache License, Version 2.0 (see `LICENSE-APACHE` or
+    http://www.apache.org/licenses/LICENSE-2.0)
+  * MIT License (see `LICENSE-MIT` or
+    https://opensource.org/licenses/MIT)
+
+SPDX-License-Identifier: Apache-2.0 OR MIT
+
+Benchmark Dataset
+-----------------
+The DeskEval-Slides 192-task benchmark dataset is published as WorkBuddy Bench
+(https://huggingface.co/datasets/tencent/workbuddy-bench/tree/main) and is provided for
+research and evaluation purposes under Creative Commons Attribution 4.0
+International (CC BY 4.0), unless otherwise noted in individual reference
+attachments.
+
+Third-Party Runtime Dependencies
+--------------------------------
+External runtime tools and Python packages installed separately by users
+(such as LibreOffice under MPL-2.0 and PyMuPDF under GNU AGPL-3.0 or its
+commercial license) are not distributed as part of this source repository
+and remain governed by their respective upstream license terms. Please
+review third-party package licenses prior to commercial redistribution or
+closed-source integration.

@@ -1,0 +1,292 @@
+#!/usr/bin/env python3
+"""Score a PPTX and its original request with the paper presets."""
+import argparse
+import fcntl
+import json
+import math
+import os
+import shutil
+import subprocess
+import sys
+import tarfile
+from pathlib import Path
+
+from release_config import (
+    PAPER,
+    ROOT,
+    add_audience_options,
+    atomic_json,
+    audience_context,
+    bind_directory,
+    cli_identity,
+    digest,
+    file_hash,
+    identity,
+)
+
+PAPER_WEIGHTS = {key.lower(): value for key, value in PAPER['weights'].items()}
+
+
+def parse():
+    parser = argparse.ArgumentParser(description=__doc__)
+    commands = parser.add_subparsers(dest='command', required=True)
+    score = commands.add_parser('score')
+    score.add_argument('deck', type=Path)
+    score.add_argument('--request', type=Path)
+    score.add_argument(
+        '--task-dir',
+        type=Path,
+        help='WorkBuddy Bench / Harbor task directory (reads instruction.md and environment/workspace.tar.gz)',
+    )
+    score.add_argument(
+        '--attachments',
+        type=Path,
+        help='Optional directory or .tar.gz archive of reference attachments for L2 evaluation',
+    )
+    score.add_argument('--work', type=Path)
+    score.add_argument('--lang', choices=('en', 'zh'), default='en',
+                       help='HTML and Markdown report language (default: en)')
+    score.add_argument('--layers', nargs='+', choices=['l1', 'l2', 'l3'], default=['l1', 'l2', 'l3'])
+    score.add_argument('--weights', nargs=3, type=float, metavar=('L1', 'L2', 'L3'),
+                       help='Relative weights for the overall score (default: 35 30 35)')
+    score.add_argument(
+        '--profile',
+        choices=['paper', 'calibrated'],
+        default=(os.getenv('DESKEVAL_PROFILE') or 'paper').strip().lower(),
+        help='Scoring profile: paper (strict paper-192x12 baseline) or calibrated (v1.1 false-positive & L2 A+B fixes)',
+    )
+    score.add_argument('--search-cli', default=os.getenv('L2_SEARCH_CLI'))
+    score.add_argument('--search-arg', action='append', default=[])
+    for layer in ('l2', 'l3', 'whitespace'):
+        score.add_argument('--'+layer+'-model')
+        score.add_argument('--'+layer+'-base-url')
+        score.add_argument('--'+layer+'-backend', choices=['openai', 'gemini'])
+    add_audience_options(score)
+    args = parser.parse_args()
+    if args.task_dir is not None:
+        task_dir = args.task_dir.resolve()
+        if args.request is None:
+            args.request = task_dir / 'instruction.md'
+        if args.attachments is None:
+            ws_tar = task_dir / 'environment/workspace.tar.gz'
+            if ws_tar.is_file():
+                args.attachments = ws_tar
+    if args.request is None:
+        parser.error('the following arguments are required: --request (or --task-dir)')
+    if args.weights is None:
+        args.weights = PAPER_WEIGHTS.copy()
+    else:
+        total = sum(args.weights)
+        if not math.isfinite(total) or total <= 0 or min(args.weights) < 0:
+            parser.error('--weights must be nonnegative with a finite, positive sum')
+        args.weights = dict(zip(('l1', 'l2', 'l3'), (w / total for w in args.weights)))
+    args.audience_context = audience_context(score, args)
+    return args
+
+
+def _attachment_digest(src: Path) -> str:
+    """Bind archives by bytes and directories by relative names and contents."""
+    if src.is_file():
+        return file_hash(src)
+    return digest([
+        f'{path.relative_to(src).as_posix()}:{file_hash(path)}'
+        for path in sorted(src.rglob('*')) if path.is_file()
+    ])
+
+
+def _unpack_attachments(src: Path, dest_dir: Path) -> None:
+    dest_dir.mkdir(parents=True, exist_ok=True)
+    if src.is_dir():
+        for item in sorted(src.rglob('*')):
+            if item.is_file():
+                rel = item.relative_to(src)
+                target = dest_dir / rel
+                target.parent.mkdir(parents=True, exist_ok=True)
+                shutil.copyfile(item, target)
+    elif src.is_file() and (src.name.endswith('.tar.gz') or src.name.endswith('.tgz')):
+        root = dest_dir.resolve()
+        with tarfile.open(src, 'r:gz') as tf:
+            for member in tf.getmembers():
+                if not member.isfile():
+                    continue
+                target = (root / member.name).resolve()
+                if root != target and root not in target.parents:
+                    raise ValueError(f'Unsafe path in attachment archive: {member.name}')
+                target.parent.mkdir(parents=True, exist_ok=True)
+                extracted = tf.extractfile(member)
+                if extracted is not None:
+                    with extracted, target.open('wb') as out:
+                        shutil.copyfileobj(extracted, out)
+    else:
+        raise ValueError(f'Unsupported --attachments path: {src}')
+
+
+def case_pack(work, deck, request, attachments=None):
+    case = work / 'case'
+    turn = case / 'turns/001'
+    dest = turn / 'deliverables/deck.pptx'
+    dest.parent.mkdir(parents=True, exist_ok=True)
+    if not dest.exists() or file_hash(dest) != file_hash(deck):
+        shutil.copyfile(deck, dest)
+    shutil.copyfile(request, turn / 'request.txt')
+    att_dir = turn / 'attachments'
+    if att_dir.exists():
+        shutil.rmtree(att_dir)
+    if attachments is not None:
+        _unpack_attachments(attachments.resolve(), att_dir)
+    atomic_json(case / 'manifest.json', {'case_id': 'case', 'schema_version': '1'})
+    atomic_json(case / 'meta.json', {})
+    return case
+
+
+def output(script, args, env):
+    proc = subprocess.run([sys.executable, '-B', str(ROOT/script), *map(str, args)],
+                          env=env, stdout=subprocess.PIPE, text=True, check=True)
+    return json.loads(proc.stdout)
+
+
+def _configure_models(args):
+    for layer in ('l2', 'l3', 'whitespace'):
+        for field in ('model', 'base_url', 'backend'):
+            value = getattr(args, layer+'_'+field)
+            if value:
+                key = 'L2_API_MODEL' if (layer, field) == ('l2', 'model') else (layer+'_'+field).upper()
+                os.environ[key] = value
+
+
+def _run_signature(args, deck, request, layers):
+    model_layers = [layer for layer in ('l2', 'l3') if layer in layers]
+    if 'l3' in layers:
+        model_layers.append('whitespace')
+    services = {k: identity(k) for k in model_layers}
+    if 'l2' in layers:
+        services['l2']['vision_model'] = os.getenv('L2_VISION_MODEL') or services['l2']['model']
+    retrieval = (
+        cli_identity([args.search_cli, *args.search_arg])
+        if 'l2' in layers and args.search_cli
+        else None
+    )
+    signature = dict(deck=file_hash(deck), request=file_hash(request), services=services,
+                     release=file_hash(ROOT/'SHA256SUMS.json'), weights=args.weights,
+                     retrieval=retrieval)
+    if args.attachments is not None:
+        signature['attachments'] = _attachment_digest(args.attachments.resolve())
+    if args.profile != 'paper':
+        signature['profile'] = args.profile
+    if args.audience_context:
+        signature['l3_context_sha256'] = digest(args.audience_context)
+    return signature
+
+
+def _layer_result(status, value):
+    """Convert a fractional score to the public 0–100 scale."""
+    return dict(status=status, score_100=100 * value if value is not None else None)
+
+
+def _score_l2(args, case, work, env):
+    cmd = [sys.executable, '-B', str(ROOT / 'l2/evaluate.py'), str(case), '--work', str(work / 'l2')]
+    if args.search_cli:
+        cmd.extend(['--search-cli', args.search_cli])
+    cmd.extend('--search-arg=' + arg for arg in args.search_arg)
+    subprocess.run(cmd, env=env, stdout=sys.stderr, check=True)
+    report = work / 'l2/report/deck.result.json'
+    if not report.is_file():
+        return _layer_result('pending', None)
+    score = json.loads(report.read_text())['score']
+    return _layer_result(score['measurement_status'], score['components']['l2'])
+
+
+def _score_layer(layer, args, case, work, env):
+    if layer == 'l1':
+        data = output('l1/evaluate.py', [case, '--details', work / 'l1.details.json'], env)
+        row = data['metrics']['l1_constraints']
+        return _layer_result(row['status'], row.get('score'))
+    if layer == 'l2':
+        return _score_l2(args, case, work, env)
+
+    options = [args.deck.resolve(), args.request.resolve(), '--work', work / 'l3',
+               '--details', work / 'l3.details.json']
+    if args.audience_context:
+        options.extend(['--audience=' + args.audience_context['audience'],
+                        '--presentation-goal=' + args.audience_context['presentation_goal']])
+    data = output('l3/evaluate.py', options, env)
+    # L3 already reports points, unlike L1 and L2. Preserve paper rounding.
+    row = _layer_result('complete', data['l3'] / 100)
+    row['deck_audience_fit'] = data['deck_audience_fit']
+    return row
+
+
+def _report_data(result, deck, work):
+    """Join only evidence from the requested layers, leaving result.json untouched."""
+    report = dict(result, deck={'path': str(deck)}, report_weights=result['configuration']['weights'])
+    files = {'l1': 'l1.details.json', 'l2': 'l2/report/deck.result.json', 'l3': 'l3.details.json'}
+    for layer in result['layers']:
+        path = work / files[layer]
+        if not path.is_file():
+            continue
+        details = json.loads(path.read_text())
+        report[layer] = details.get(layer) or {}
+        report['deck'].update({k: v for k, v in (details.get('deck') or {}).items()
+                               if k != 'path' and v is not None})
+        for key in ('environment', 'finished_at', 'signals', 'l0'):
+            if details.get(key):
+                report.setdefault(key, details[key])
+        if layer == 'l1' and details.get('score'):
+            report['score'] = details['score']
+        if (details.get('artifacts') or {}).get('slide_images'):
+            report['artifacts'] = details['artifacts']
+        if layer == 'l3':
+            report['whitespace_detect'] = details.get('whitespace_detect')
+            report['visual_summary'] = details.get('visual_summary')
+    return report
+
+
+def score(args):
+    from core.case.ppt_eval import write_reports
+
+    deck, request = args.deck.resolve(), args.request.resolve()
+    if deck.suffix.lower() != '.pptx' or not deck.is_file() or not request.read_text().strip():
+        raise ValueError('Supply a PPTX and a nonempty UTF-8 request file')
+    work = (args.work or Path('work') / deck.stem).resolve()
+    work.mkdir(parents=True, exist_ok=True)
+    layers = list(dict.fromkeys(args.layers))
+    _configure_models(args)
+    signature = _run_signature(args, deck, request, layers)
+    env = dict(os.environ, PPT_EVAL_WORK_ROOT=str(work/'render-cache'),
+               PYTHONDONTWRITEBYTECODE='1', DESKEVAL_PROFILE=args.profile)
+    with (work/'score.lock').open('a+') as lock:
+        fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        bind_directory(work, signature, 'score.lock')
+        case = case_pack(work, deck, request, attachments=args.attachments)
+        preset = 'calibrated-v1.1' if args.profile == 'calibrated' else 'paper-192x12'
+        if args.weights != PAPER_WEIGHTS:
+            preset += '-custom-weights'
+        result = dict(preset=preset, configuration=signature, layers={}, total_100=None)
+        for name in ('deck.report.html', 'deck.scorecard.md'):
+            (work / name).unlink(missing_ok=True)
+        atomic_json(work/'result.json', result)
+        for layer in layers:
+            try:
+                result['layers'][layer] = _score_layer(layer, args, case, work, env)
+            except Exception:
+                result['layers'][layer] = dict(status='error', score_100=None)
+                atomic_json(work/'result.json', result)
+                raise
+            atomic_json(work/'result.json', result)
+        rows = result['layers']
+        all_complete = all(
+            row['status'] == 'complete' and row['score_100'] is not None
+            for row in rows.values()
+        )
+        if len(rows) == 3 and all_complete:
+            result['total_100'] = sum(args.weights[k] * r['score_100'] for k, r in rows.items())
+        atomic_json(work/'result.json', result)
+        write_reports(_report_data(result, deck, work), work, lang=args.lang)
+        print(json.dumps(result, ensure_ascii=False, indent=2))
+
+
+if __name__ == '__main__':
+    try:
+        score(parse())
+    except (ValueError, OSError, subprocess.CalledProcessError) as exc:
+        sys.exit(str(exc))

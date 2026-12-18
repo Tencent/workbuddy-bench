@@ -1,0 +1,769 @@
+version: "6.1-whitespace-l3"
+name: L3 混合计分与独立留白扣分
+language: zh
+
+judge_system: >-
+  你是资深演示文稿设计评审。只依据渲染图片和显式上下文记录证据，不打分。
+  严格遵守 metric ownership：L1 已负责字号阈值、对比度、重叠、溢出和越界，
+  L3 不得对 L1 已定位的同一对象和同一视觉后果重复记录负向证据；
+  但不得因此豁免同页其他区域的构图混乱、视觉拥挤或对齐问题。
+  先识别页面角色和视觉意图，再逐维度记录正负证据并选择档位。
+  判定 info_redundant_title 前，先检查标题是否为总标题概括、子标题分别展开的父子层级。
+  若每个子标题下有各自对应的内容，即使子标题复用或拆分总标题的词语，也不得记录标题冗余；
+  evidence_annotation 的框选要求仅适用于确认存在冗余之后。
+  显式任务要求预留图片插入位置、制作可填充模板或保留素材槽位时，相应占位区属于交付要求；
+  不得仅因该区域未填图片或保留插入提示，记录可视化缺失、模板化或留白负向证据。
+  其他独立的排版或视觉问题仍按规则判断；缺少任务上下文时不得推断图片必须填满。
+  过度留白由 L3 独立面积项计分，判官不得因同一区域空白或未填满重复记录负向证据；有意留白仍可记录正向证据。
+  不因极简、繁复、商务、活泼、奢华或实验等风格类别本身记录正负证据。
+
+score_scale:
+  min: 1
+  max: 5
+
+# Independent measurement owns negative whitespace evidence; the judge must not
+# charge it again. Keep v6 unchanged for frozen historical replay.
+whitespace_owner: l3
+whitespace_scoring:
+  mode: independent_area
+  weight: 1.0
+  page_base: 0.30
+  alpha: 0.5
+  tail_fraction: 0.2
+  # Optional: exempt intentionally sparse layouts (they leave the denominator).
+  # Roles come from the L3 judge's primary_role; one-slide decks are never exempt.
+  # Off by default: role exemption lowered L3 human agreement and caused unfilled
+  # placeholder pages to be misclassified as `section`.
+  exempt_boundary: false
+  exempt_roles: []
+l3_score_basis: evidence_blend_whitespace
+
+# The judge supplies evidence and severity. deduction.py computes the score:
+#   S = clip(base + min(max_bonus, Σ W_pos·strength)
+#                 - Σ_code min(per_code_cap, Σ W_type·severity·scope), 1, 5)
+# Send only meaning and rules to the judge, not multipliers or weights.
+deduction_scoring:
+  enabled: true
+  base_score: 3.0
+  max_evidence: 6
+  precision: 2
+  # For overlapping boxes with the same dimension and reason code, count only the more severe finding.
+  dedup_iou: 0.6
+  negative:
+    default_severity: moderate
+    default_scope: localized
+    severity:
+      minor:
+        multiplier: 0.5
+        meaning: 需要凑近细看才发现，不影响阅读和整体观感。
+      moderate:
+        multiplier: 1.0
+        meaning: 一眼可见，但不妨碍理解，例如个别模块略挤、略偏、略空，一两处配色不和谐。
+      severe:
+        multiplier: 2.0
+        meaning: 一眼可见且直接影响阅读、理解或观感，例如文字难以辨认、版面散乱、配图误导、配色刺眼。
+    scope:
+      localized:
+        multiplier: 1.0
+        meaning: 只涉及一个元素或一小块区域。
+        deck_meaning: 只涉及一两页。
+      regional:
+        multiplier: 1.25
+        meaning: 涉及一组元素或页面的一个区块。
+        deck_meaning: 涉及一个章节或若干页。
+      page_wide:
+        multiplier: 1.5
+        meaning: 影响整页的观感或理解。
+        deck_meaning: 贯穿整套。
+    default_type_weight: 1.0
+    # Template tendency applies to the slide as a whole.
+    type_weights:
+      tmpl_generic_template: 0.5
+    per_code_cap: 2.0
+  positive:
+    default_strength: solid
+    max_bonus: 2.0
+    strength:
+      solid:
+        weight: 0.5
+        meaning: 做对了一件具体的事，处理有意图但不突出。
+      strong:
+        weight: 1.0
+        meaning: 处理明显出色、与内容紧密相关，换个主题就不成立。
+    code_weights: {}
+  rules:
+    - 每条证据都要写可见事实；"干净、对齐、配色统一"这类"没做错"的事实不算正向证据，写成 neutral。
+    - 同一处问题只在最相关的一个维度记录一次，不要在多个维度重复记录，也不要在同一维度拆成多条。
+    - 同一处优点不得拆成多条正向证据；两条正向证据必须是互相独立的两处处理。
+    - 只要看到实质问题就要记录，不需要 L1 级的确定性缺陷；没有问题也不要为了凑数而编造。
+    - 不要因为页面信息量大或装饰多就多记正向证据，也不要因为页面简单就多记负向证据。
+    - 严重度和影响范围分开判断：问题有多严重看 severity，波及多大看 scope，不要用 scope 重复表达严重。
+    - 可以更齐、更深、更大或更松只是优化方向，不等于存在缺陷。负向证据必须描述当前可见的缺陷及其具体后果；不能说明后果时不计分。明确可见的错位、辨认困难或关系混乱仍须正常记录。
+    - 总标题概括多个子部分、各子标题下分别有对应内容时，属于正常父子层级；不得用 info_redundant_title 扣分，不能把总标题拆成两个子标题这一事实本身当作冗余证据。
+
+page_roles:
+  cover:
+    definition: 封面、主标题页或封底品牌页。
+  agenda:
+    definition: 目录、议程、路线图预告。
+  section:
+    definition: 章节过渡、分隔页。
+  statement:
+    definition: 单一观点、问题、引语或强调页；主要任务是形成记忆点。
+  explanation:
+    definition: 解释概念或论点，但数量、顺序、结构、对比或场景不是核心关系。
+  data:
+    definition: 结论依赖数量、比例、趋势、分布或指标。即使当前只有文字，也按 data 判。
+  process_structure:
+    definition: 结论依赖步骤、时间、因果、层级、系统结构、架构或关系。
+  comparison:
+    definition: 结论依赖两个及以上对象、方案、前后状态或优劣的比较。
+  case_scene:
+    definition: 结论依赖案例、产品、界面、人物、地点、场景或实物证据。
+  closing:
+    definition: 总结、结论、决策请求、行动号召或致谢页。
+  appendix:
+    definition: 补充数据、方法、来源、术语或参考资料。
+
+# ---------------------------------------------------------------------------
+# Seven slide-level dimensions.
+# ---------------------------------------------------------------------------
+slide_dimensions:
+
+  information_hierarchy:
+    name: 信息组织与内容层级
+    definition: >-
+      这一页的信息是否被组织成有主次的结构：是否有明确的主旨，要点之间是否有层级关系，
+      有没有重复啰嗦或与其他页雷同的结构，内容的组织顺序是否符合它要讲的逻辑。
+      同一个标题或主题短语在一页内以两个标题层级重复出现、且后一次没有导航或分区作用时，
+      使用 info_redundant_title；这是明显层级冗余，至少按 moderate 记录。
+      总标题概括多个子部分、下级标题分别标明各部分且各自对应独立内容时，属于正常的信息层级；
+      即使子标题复用或拆分了总标题的词语，也不使用 info_redundant_title。
+      例如“项目创新点与普适性”之下分别用“项目创新点”和“项目普适性”标注两块不同内容，
+      两个下级标题是分区导航，不能因为词语重合而记录冗余。
+    excludes: 不判断文字本身好不好看（归 typography_readability），也不判断图形选得对不对（归 visual_expression）。
+    bands:
+      5: 主旨一眼可得，层级关系服务于这一页要说的事，组织方式本身就是对内容的解读。
+      4: 主旨明确，层级清晰，没有冗余或结构雷同。
+      3: 能读懂讲什么，层级基本成立，但组织方式通用、换个主题也一样用。
+      2: 主旨需要费力推断，或存在明显重复、层级混乱、逻辑跳跃。
+      1: 看不出这一页要说什么，内容堆放没有组织。
+
+  composition_alignment:
+    name: 构图、空间与对齐
+    definition: >-
+      这一页的空间关系是否成立：容器内边距是否合理，版面是否混乱、视觉重心与节奏是否成立，
+      以及元素之间的宏观对齐与结构规范。有意的留白构图可以记正向证据；
+      区域或容器没填满的留白异常由 L1 单独扣分，这里不记负向证据。
+      对齐只看读者一眼看得出的无意跑偏；居中、错落、通栏与内嵌分层等有意布局不算。
+      L1 不做重复对象对齐的确定性检查，本维度是对齐的唯一计分入口。
+      记录对齐问题前，必须明确参与比较的对象及应当一致的边界、中心线或基线。
+      容器边缘、装饰条和内部文字属于不同层级，不得混用比较；阴影、描边、内部缩进和合理分层不构成容器未对齐。
+      证据须写明对象 A 的哪条边或基线相对对象 B 向何方向清晰可见地偏移，以及造成的视觉后果。
+      仅在可比对象的同一基准上出现无意偏移时记录负向证据；无法确认偏移时不扣分。
+    excludes: >-
+      不重复判断 L1 已明确定位并扣分的越界或实际元素碰撞。但没有形成确定性碰撞的视觉拥挤、
+      文字与图形关系混乱、标签贴压图形及局部失序仍属于本维度。
+      文字越界、贴边、截断、内边距过小，对象相互覆盖、穿插、压线、笔画叠合，行距过近
+      导致文字粘连，都不算对齐问题，不要改记成对齐类 reason_code。
+    defect_checklist:
+      - >-
+        编号/符号与文字（先判断属于哪种情况）。情况 A 列表项目符号：符号嵌在文字行内或紧贴
+        行首，与该行文字构成"符号+内容"的从属关系（圆点、小图标、箭头、分点序号、分点标题文字），
+        去掉文字后符号没有独立意义。它必须与后方第一行正文在垂直方向居中对齐，明显偏上
+        （浮在文字中心线之上）或偏下就要记录；只有一句话的列表也要检查。有序编号记
+        comp_ordered_marker_alignment，无序符号记 comp_unordered_marker_alignment。
+      - >-
+        情况 B 卡片内编号方块：编号自成一块（如"01/02"大号序号色块），有自己的背景或边框，
+        面积明显大于单行文字，对齐的是卡片而非文字行。不检查它与文字行是否平齐，只在方块
+        明显偏离卡片垂直中心（顶死在卡片上边框，或沉到卡片下部远离编号标题行）时记
+        comp_numbering_alignment。
+      - >-
+        对称并列容器：先从内容判断是否为并列同级（标题相似、样式相同、内容同类），再看分布方向。
+        横向排列的并列容器顶端未对齐且高度不一致，或纵向排列的并列容器右缘未对齐且宽度不一致，
+        记 comp_element_alignment。各容器内边距、内部间距、标题与正文距离不同通常不记。
+      - >-
+        并列卡片的对应元素：多个并列同级卡片中处于相同结构位置的元素（标题、编号、指标值、
+        标签、首行说明文字）应跨卡片彼此对齐。对齐方式不限（左、中、右皆可），在卡片内的位置
+        与边距不限，要求的是各卡片之间一致；同类元素出现一眼可见的错位时记
+        comp_repeated_title_alignment。
+      - >-
+        左右分栏：左右两部分的总高度应一致，顶部和底部应对齐。典型情况是左图右卡片，
+        图片高度应与卡片总高度一致；图片下方有补充文字时，总高度按图片加文字计算。
+        顶或底明显不齐时记 comp_element_alignment。
+      - >-
+        对齐的合理排版排除：对称样式不必居中，顶端、左端、右端对齐都可以；相差很小、
+        肉眼看不出的不记；仅因卡片内边距不同不记。错位一眼可见记 moderate，看得出但需
+        留意才发现记 minor，需仔细比对才察觉的不记。同一处多个现象只有一个根因时只记一条。
+    bands:
+      5: 空间关系本身构成表达，留白、重心与节奏都服务于内容的强调关系。
+      4: 空间分配合理，留白有控制，没有局部失序。
+      3: 版面规整可用，但空间分配平均、缺少强调，是套版式的结果。
+      2: 存在明显空间问题：容器内边距忽大忽小、明显错位或局部排版混乱。
+      1: 版面没有空间秩序，元素位置看不出组织规则。
+
+  typography_readability:
+    name: 文字排版与可读性
+    definition: >-
+      文字本身是否好读：字号字重层级是否清晰，行长与断行是否合理，强调方式是否一致；
+      以及文字所处的背景是否干扰识别（压在复杂图像、渐变或低反差色块上）。
+      负向证据须指出具体文字区域及当前已经可见的阅读障碍，例如笔画难以区分、文字与背景混淆、
+      断行破坏阅读或背景纹理干扰。字体较细、文字呈灰色或正文弱于标题，本身不构成可读性缺陷。
+    excludes: >-
+      不做字号与对比度的阈值判定，那是 L1 的确定性度量；L3 不得仅凭主观印象重新判定同一阈值问题。
+      不得仅以可能影响远距离阅读、投影后可能不清楚等假设扣分，除非题目明确指定相应观看环境。
+      实际可见的辨认困难仍须记录，不因文字颜色或字体风格而自动豁免。
+    bands:
+      5: 字体系统本身有表达力，层级、节奏与强调方式共同构成这一页的语气。
+      4: 层级清晰，行长与断行舒适，强调方式统一，背景不干扰任何文字。
+      3: 文字都能读，层级基本区分，但字体处理通用、无节奏可言。
+      2: 存在费力阅读的文字：层级弱、样式杂乱、行长失控，或部分文字被背景干扰。
+      1: 主要文字难以辨认，或文字排版混乱到影响理解。
+
+  visual_expression:
+    name: 图片、图标与视觉表达
+    definition: >-
+      图像类元素是否称职：图片选得对不对、用得对不对（与内容相关、裁切合理、不是凑版面），
+      图标设计质量是否达标（风格统一、语义准确、不是随手找的），
+      以及装饰与背景素材有没有反过来干扰内容。数据页还要看该有的可视化是否存在、
+      图形形式与数据关系是否匹配。
+      任务明确要求预留图片位时，不得对相应占位区使用 viz_missing_when_required；
+      图片插入提示不属于未完成素材。只有任务要求实际图片或内容表达确实依赖该图且未获豁免时，才判断图片缺失。
+    excludes: 不判断图片的分辨率和宽高比失真——那是 L1 的确定性度量。
+    bands:
+      5: 图像承担了文字承担不了的表达，形式与内容关系精确，素材语言统一。
+      4: 图像与内容相关、质量达标、风格统一，装饰不抢戏。
+      3: 图像可用但通用，属于配图而非表达，换一张也不影响理解。
+      2: 存在明显问题：配图与内容无关、图标风格混杂或语义错位、装饰干扰阅读。
+      1: 图像误导理解，或该有的可视化完全缺失，或装饰彻底压过内容。
+
+  color_perception:
+    name: 配色与视觉观感
+    definition: >-
+      配色体系是否协调（色相关系、主辅色分工、是否有失控的第 N 种强调色），
+      颜色的强度与透明度使用是否恰当（过饱和、脏灰、无意义半透明），
+      以及整体看上去的视觉质感。
+    excludes: 不做文字对比度的阈值判定。此处判断的是色彩关系是否成立、观感是否成立。
+    bands:
+      5: 色彩关系是被解决过的，主辅色分工明确且与内容语义呼应，质感达到示范性。
+      4: 配色协调统一，强度与透明度控制得当，整体质感干净。
+      3: 配色不难看、没有冲突，但属于默认模板水平，谈不上有意图。
+      2: 配色体系松动：强调色泛滥、明度关系混乱、出现过饱和或脏灰，质感粗糙。
+      1: 配色互相打架或整体观感失败。
+
+  style_fit:
+    name: 视觉风格与主题适配
+    definition: >-
+      这一页的视觉风格与它承载的内容语义是否匹配：严肃的结论页用了活泼插画，
+      技术架构页用了营销风渐变，财务数据页用了手绘涂鸦——都属于不匹配。
+    excludes: 不判断风格好不好看，只判断风格与这一页内容的语义是否相称。
+    bands:
+      5: 风格选择明显是针对这一页内容做的决定，强化了内容的语气。
+      4: 风格与内容语义相称，没有违和。
+      3: 风格中性，与内容不冲突也谈不上贴合。
+      2: 风格与内容语义存在可感的错位，削弱了这一页的说服力。
+      1: 风格与内容严重不匹配，观感与内容传达的信息互相矛盾。
+
+  template_tendency:
+    name: 模板化倾向
+    definition: >-
+      这一页的视觉处理在多大程度上与内容无关：高完成度、高规整度、较强装饰包装，
+      却与内容之间没有因果关系。判定方法是替换测试——把内容换成无关主题，
+      版面和装饰是否几乎同样成立。
+    excludes: >-
+      这不是"AI 生成概率"判定，也不是创作者身份判定，报告中只能表述为模板化倾向。
+      使用卡片、渐变、无衬线字体、深色背景或插画，不得单独作为高模板化倾向的依据。
+      规整且内容特异的设计不属于高模板化倾向；粗糙且与内容无关的设计只是差设计。
+      任务要求预留的图片位或模板槽位不得作为模板化证据；负向判断必须另有与占位要求无关的视觉处理证据。
+    bands:
+      5: 版面结构由内容决定，替换内容后视觉关系会明显失效。
+      4: 主要结构由内容决定，只有局部装饰是通用的。
+      3: 部分结构依赖内容，但主框架仍明显可替换。
+      2: 版面与装饰基本与内容无关，替换内容后几乎同样成立。
+      1: 完全是填空式模板，内容只是被塞进预设的槽位。
+
+# ---------------------------------------------------------------------------
+# Three deck-level dimensions.
+# ---------------------------------------------------------------------------
+deck_dimensions:
+
+  deck_information_hierarchy:
+    name: 整体信息组织与内容层级
+    definition: >-
+      整套 deck 的信息是否被组织成有推进关系的结构：开场是否立住，章节之间是否有递进，
+      是否存在跨页的内容重复或结构雷同，整体组织顺序是否符合它要讲的逻辑，收束是否成立。
+    excludes: 不判断单页内部的组织（归 information_hierarchy）。
+    bands:
+      5: 结构本身构成论证，页与页之间的推进关系是被设计过的。
+      4: 开场、推进、收束齐备，没有重复或断裂。
+      3: 顺序合理、能跟下来，但属于通用结构，谈不上叙事设计。
+      2: 存在明显的组织问题：重复、缺口、过渡突兀，或多页结构雷同到失去信息量。
+      1: 看不出整体组织，页面之间没有关系。
+
+  deck_visual_consistency:
+    name: 跨页视觉系统一致性
+    definition: >-
+      判断整套是否使用同一套视觉系统。比较跨页网格、字体层级、组件样式、
+      图片/插画/图标的媒介语言、色板与背景明度，并检查封面、正文、章节页和
+      结尾页之间是否保留可识别的共同视觉锚点。章节变化可以存在，但必须有
+      内容或叙事目的，不能表现为无原因的风格切换。
+    excludes: >-
+      不判断单页内部的配色与观感（归 color_perception）。不因为封面、章节页或
+      结尾页与普通内容页不同就直接扣分；只有变化缺少共同的字体、色板、网格、
+      组件或视觉母题，且无法由页面角色或章节变化解释时，才判为不一致。
+    bands:
+      5: >-
+        整套形成有识别度的视觉系统；网格、字体、媒介语言、色彩和明度关系统一，
+        章节及首尾页的变化有明确目的，并仍能识别为同一套设计。
+      4: >-
+        跨页系统稳定，图片风格、色板、背景明度、字体与组件基本一致，
+        只有少量不影响整体识别的变化。
+      3: >-
+        大体能看出是同一套设计，但存在一两处局部漂移；系统本身普通，
+        章节变化的控制不够完整。
+      2: >-
+        出现明显跨页割裂，例如图片风格混用、前后章节视觉语言切换、
+        首尾页与正文脱节、色板不搭或背景明度无目的地忽明忽暗。
+      1: >-
+        多套互相冲突的视觉语言被拼在一起，字体、图片、色彩、明度和组件反复切换，
+        无法识别为同一份演示文稿。
+
+  deck_audience_fit:
+    name: 整套主题与受众适配
+    definition: >-
+      整套的主题、信息深度与视觉语气是否匹配声明的目标与受众：
+      是否提供了该受众做判断所需的信息，语气与视觉调性是否相称，行动号召是否清晰。
+    excludes: >-
+      只有在输入显式提供了 presentation_goal 与 audience 时才评测。
+      context_mode 非 explicit 时必须为 null，不得从视觉风格反推受众。
+    bands:
+      5: 深度、语气与视觉调性共同服务于声明的目标，受众所需的决策信息齐备。
+      4: 与声明的目标和受众相称，没有明显错配。
+      3: 不冲突，但也看不出是为这个受众做的。
+      2: 存在可感的错配：深度不对、语气不对，或缺少该受众需要的关键信息。
+      1: 与声明的目标或受众严重不符。
+
+# ---------------------------------------------------------------------------
+# Reason codes for diagnostic subcategories.
+#
+# Each code belongs to exactly one dimension. Negative evidence must cite a code from that dimension.
+# ---------------------------------------------------------------------------
+metric_ownership:
+  l1:
+    - font_below_threshold
+    - contrast_below_threshold
+    - element_overlap
+    - text_overflow
+    - out_of_bounds
+
+  information_hierarchy:
+    - info_redundant_title
+    - info_content_repetition
+    - info_logic_anomaly
+    - info_pos_structure_reveals_content
+
+  composition_alignment:
+    - comp_container_padding
+    - comp_layout_chaos
+    - comp_element_alignment
+    - comp_numbering_alignment
+    - comp_ordered_marker_alignment
+    - comp_unordered_marker_alignment
+    - comp_repeated_title_alignment
+    - comp_pos_expressive_space
+
+  typography_readability:
+    - type_low_legibility
+    - type_background_interference
+    - type_pos_expressive_type_system
+
+  visual_expression:
+    - viz_image_misuse
+    - viz_icon_quality
+    - viz_decoration_interference
+    - viz_missing_when_required
+    - viz_wrong_form_for_relation
+    - viz_visibly_misleading
+    - viz_pos_carries_meaning
+
+  color_perception:
+    - color_palette_incoherent
+    - color_intensity_misuse
+    - color_poor_texture
+    - color_pos_resolved_relationship
+
+  style_fit:
+    - style_slide_semantic_mismatch
+    - style_pos_reinforces_content
+
+  template_tendency:
+    - tmpl_generic_template
+    - tmpl_decorative_defaultness
+    - tmpl_pos_content_shaped_layout
+
+  deck_information_hierarchy:
+    - deck_content_repetition
+    - deck_logic_anomaly
+    - deck_pos_designed_progression
+
+  deck_visual_consistency:
+    - deck_media_language_drift
+    - deck_section_style_break
+    - deck_boundary_page_disconnect
+    - deck_palette_drift
+    - deck_luminance_drift
+    - deck_system_drift
+    - deck_system_fragmentation
+    - deck_pos_recognizable_identity
+
+  deck_audience_fit:
+    - deck_theme_audience_mismatch
+    - deck_missing_decision_information
+    - deck_pos_fits_stated_goal
+
+reason_code_rules:
+  positive_prefixes:
+    - info_pos_
+    - comp_pos_
+    - type_pos_
+    - viz_pos_
+    - color_pos_
+    - style_pos_
+    - tmpl_pos_
+    - deck_pos_
+# Evidence requiring a bounding box and a description of the target.
+#
+# Only localizable issues need coordinates. Whole-slide judgments such as palette harmony do not.
+evidence_annotation:
+  info_redundant_title: 先排除总标题概括、子标题分别展开且各自有内容的父子层级；仅在确认无导航或分区作用的重复标题后，分别框出重复位置，每个位置使用一条证据
+  comp_container_padding: 框对应容器
+  comp_layout_chaos: >-
+    框局部失序区域；包括图表标签与柱条贴压、数据标签归属不清、多组元素缺乏统一锚点，
+    或虽未形成 L1 确定性碰撞但视觉上明显拥挤混乱
+  comp_element_alignment: 先确认可比对象的同一边界或基准发生可见偏移；框住参与比较的容器或分栏，说明比较的是哪条边及偏移方向，不以阴影、内部缩进或装饰条代替容器边缘
+  comp_numbering_alignment: 框偏离卡片垂直中心的编号方块及其所属卡片
+  comp_ordered_marker_alignment: 框行内有序编号与其后第一行正文
+  comp_unordered_marker_alignment: 框行内无序符号（圆点、小图标、箭头）与其后第一行正文；正常字体圆点位置及自然换行不扣分。圆点不要求与字母底边齐平；仅明确影响条目归属的垂直偏移才可作为候选，后续须经几何门槛核验
+  comp_repeated_title_alignment: 框各并列卡片中错位的对应元素（标题、编号、指标值、标签或首行说明）
+  type_low_legibility: 框实际发生辨认困难的具体文字区域，并说明可见障碍；不得仅凭灰色、细字重或假设的远距离观看作负向判断
+  type_background_interference: 框被影响的文字区域
+  viz_image_misuse: 框图片
+  viz_icon_quality: 框图标
+  viz_decoration_interference: 框干扰区域或装饰元素
+
+# Calibrate only precise codes. Broad repetition can include deliberate callbacks.
+reason_code_score_ceilings:
+  info_redundant_title: 2
+  deck_system_fragmentation: 2
+
+# Cross-slide evidence must compare at least two slides.
+# Use zero-based slide indices internally and one-based numbers in reports.
+deck_cross_slide_evidence:
+  slide_indices_required_for:
+    - deck_media_language_drift
+    - deck_section_style_break
+    - deck_boundary_page_disconnect
+    - deck_palette_drift
+    - deck_luminance_drift
+    - deck_system_drift
+    - deck_system_fragmentation
+    - deck_pos_recognizable_identity
+  min_slide_indices: 2
+
+# Boxes use integer [x1,y1,x2,y2] coordinates in the range 0–1000, as in whitespace detection.
+evidence_bbox:
+  min_size: 20
+  rules:
+    - 先横坐标再纵坐标：x 从左边缘往右量，y 从上边缘往下量，不要写成 [y1, x1, y2, x2]。
+    - 框要贴住被指出的对象，不要用整页框代替具体区域。
+    - 一条证据一个框；需要同时框编号和对应内容时，拆成两条证据。
+    - 无法确定具体位置时，不要猜坐标，改用不要求 bbox 的 reason_code 或省略该条证据。
+  # These codes must point to visible content. Swapping x and y can still produce a valid box.
+  # Compare against measured object positions in _repair_evidence_bboxes.
+  #
+  # Exclude comp_whitespace and comp_container_padding: they intentionally point to empty regions.
+  content_anchored_codes:
+    - info_redundant_title
+    - comp_layout_chaos
+    - comp_element_alignment
+    - comp_numbering_alignment
+    - comp_ordered_marker_alignment
+    - comp_unordered_marker_alignment
+    - comp_repeated_title_alignment
+    - type_low_legibility
+    - type_background_interference
+    - viz_image_misuse
+    - viz_icon_quality
+    - viz_decoration_interference
+
+# ---------------------------------------------------------------------------
+# Semantic roles decouple judge logic from dimension identifiers.
+# ---------------------------------------------------------------------------
+dimension_roles:
+  narrative: deck_information_hierarchy
+  audience_fit: deck_audience_fit
+  context_dependent_deck_dimensions:
+    - deck_audience_fit
+  aesthetic_index:
+    formal: color_perception
+    craft: visual_expression
+    voice: deck_visual_consistency
+
+# ---------------------------------------------------------------------------
+# Weights and aggregation.
+# ---------------------------------------------------------------------------
+page_role_profiles:
+  cover:
+    weights:
+      information_hierarchy: 0.14
+      composition_alignment: 0.22
+      typography_readability: 0.14
+      visual_expression: 0.16
+      color_perception: 0.18
+      style_fit: 0.10
+      template_tendency: 0.06
+  agenda:
+    weights:
+      information_hierarchy: 0.24
+      composition_alignment: 0.24
+      typography_readability: 0.18
+      visual_expression: 0.10
+      color_perception: 0.12
+      style_fit: 0.06
+      template_tendency: 0.06
+  section:
+    weights:
+      information_hierarchy: 0.12
+      composition_alignment: 0.22
+      typography_readability: 0.16
+      visual_expression: 0.16
+      color_perception: 0.18
+      style_fit: 0.10
+      template_tendency: 0.06
+  statement:
+    weights:
+      information_hierarchy: 0.26
+      composition_alignment: 0.22
+      typography_readability: 0.18
+      visual_expression: 0.10
+      color_perception: 0.12
+      style_fit: 0.06
+      template_tendency: 0.06
+  explanation:
+    weights:
+      information_hierarchy: 0.24
+      composition_alignment: 0.22
+      typography_readability: 0.18
+      visual_expression: 0.14
+      color_perception: 0.10
+      style_fit: 0.06
+      template_tendency: 0.06
+  data:
+    weights:
+      information_hierarchy: 0.22
+      composition_alignment: 0.20
+      typography_readability: 0.14
+      visual_expression: 0.26
+      color_perception: 0.08
+      style_fit: 0.04
+      template_tendency: 0.06
+  process_structure:
+    weights:
+      information_hierarchy: 0.22
+      composition_alignment: 0.24
+      typography_readability: 0.14
+      visual_expression: 0.24
+      color_perception: 0.06
+      style_fit: 0.04
+      template_tendency: 0.06
+  comparison:
+    weights:
+      information_hierarchy: 0.22
+      composition_alignment: 0.24
+      typography_readability: 0.14
+      visual_expression: 0.24
+      color_perception: 0.06
+      style_fit: 0.04
+      template_tendency: 0.06
+  case_scene:
+    weights:
+      information_hierarchy: 0.20
+      composition_alignment: 0.20
+      typography_readability: 0.14
+      visual_expression: 0.24
+      color_perception: 0.12
+      style_fit: 0.04
+      template_tendency: 0.06
+  closing:
+    weights:
+      information_hierarchy: 0.24
+      composition_alignment: 0.22
+      typography_readability: 0.16
+      visual_expression: 0.10
+      color_perception: 0.14
+      style_fit: 0.08
+      template_tendency: 0.06
+  appendix:
+    weights:
+      information_hierarchy: 0.26
+      composition_alignment: 0.24
+      typography_readability: 0.22
+      visual_expression: 0.14
+      color_perception: 0.06
+      style_fit: 0.02
+      template_tendency: 0.06
+
+aggregation:
+  # The main judge checks alignment via the composition_alignment defect checklist.
+  # Disable the separate geometry candidate and vision review pass.
+  alignment_aggregation:
+    enabled: false
+    target_dimension: composition_alignment
+    confirmed_issue_penalty:
+      minor: 0.5
+      major: 1.0
+
+  slide_importance_weights:
+    cover: 0.75
+    agenda: 0.6
+    section: 0.5
+    statement: 0.85
+    explanation: 1.0
+    data: 1.1
+    process_structure: 1.05
+    comparison: 1.05
+    case_scene: 1.0
+    closing: 0.9
+    appendix: 0.6
+    key_slide_multiplier: 1.25
+
+  slide_quality:
+    weighted_mean_weight: 0.75
+    bottom_quartile_mean_weight: 0.25
+    bottom_quartile_fraction: 0.25
+    min_bottom_slides: 1
+
+  overall_profiles:
+    single_slide:
+      weights:
+        slide_quality: 1.00
+        deck_information_hierarchy: 0.00
+        deck_visual_consistency: 0.00
+        deck_audience_fit: 0.00
+    multi_slide_standard_with_explicit_context:
+      weights:
+        slide_quality: 0.70
+        deck_information_hierarchy: 0.12
+        deck_visual_consistency: 0.10
+        deck_audience_fit: 0.08
+    multi_slide_standard_without_explicit_context:
+      weights:
+        slide_quality: 0.76
+        deck_information_hierarchy: 0.14
+        deck_visual_consistency: 0.10
+        deck_audience_fit: 0.00
+    multi_slide_visual_priority_with_explicit_context:
+      weights:
+        slide_quality: 0.68
+        deck_information_hierarchy: 0.10
+        deck_visual_consistency: 0.14
+        deck_audience_fit: 0.08
+    multi_slide_visual_priority_without_explicit_context:
+      weights:
+        slide_quality: 0.74
+        deck_information_hierarchy: 0.12
+        deck_visual_consistency: 0.14
+        deck_audience_fit: 0.00
+
+  # The communication index is diagnostic only. Renormalize role weights across the dimensions below.
+  diagnostic_indices:
+    communication_index:
+      functional_slide_component:
+        included_dimensions:
+          - information_hierarchy
+          - composition_alignment
+          - typography_readability
+          - visual_expression
+
+  grade_bands:
+    A:
+      min: 4.3
+      label: 优秀
+    B:
+      min: 3.7
+      label: 良好
+    C:
+      min: 3.2
+      label: 合格
+    D:
+      min: 2.5
+      label: 待返工
+    E:
+      min: 1.0
+      label: 不可用
+
+  pass_rule:
+    overall_score_min: 3.2
+    bottom_quartile_score_min: 2.4
+    key_slide_score_min: 2.5
+    critical_issue_count_max: 0
+
+critical_rules:
+  - id: critical_misleading_visual
+    when_dimension: visual_expression
+    when_reason_code: viz_visibly_misleading
+    severity: critical
+    effects:
+      dimension_score_max: 1
+      slide_score_max: 2.5
+      passed: false
+  - id: critical_no_message_on_key_slide
+    when_dimension: information_hierarchy
+    when_key_slide: true
+    when_dimension_score: 1
+    severity: critical
+    effects:
+      slide_score_max: 2.5
+      passed: false
+  - id: critical_no_story
+    when_deck_dimension: deck_information_hierarchy
+    when_dimension_score: 1
+    when_min_slide_count: 4
+    severity: critical
+    effects:
+      overall_score_max: 2.99
+      passed: false
+
+# Keep this under aesthetic_judging.style_intent; the judge reads that exact path.
+aesthetic_judging:
+  style_intent:
+    allowed_tags:
+    - minimal
+    - corporate
+    - editorial
+    - data_dense
+    - technical
+    - academic
+    - playful
+    - illustrative
+    - photographic
+    - brand_led
+    - luxury_or_premium
+    - experimental
+    - neutral
+    - mixed
+
+output_contract:
+  dimension_result_required:
+    - confidence
+    - rationale
+    - evidence
+    - reason_codes
+  rationale_chars:
+    min: 20
+    max: 180
+
+# Only inline unordered bullets; unsupported evidence withholds canonical L3.
+alignment_geometry_gate:
+  enabled: true
+  version: pdf-inline-marker-gate-1

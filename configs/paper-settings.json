@@ -1,0 +1,80 @@
+{
+  "version": "paper-192x12",
+  "scope": {
+    "questions": 192,
+    "generator_models": 12,
+    "decks": 2304
+  },
+  "dataset_id": "workbuddy-bench-slides-192",
+  "weights": {
+    "L1": 0.35,
+    "L2": 0.3,
+    "L3": 0.35
+  },
+  "render": {
+    "name": "LibreOffice",
+    "version": "LibreOffice 25.8.7.3 30742500f2d3eb4366ac312fa33d3dcabdb3eba5",
+    "l1_renderer_identity": "libreoffice-pdf-63c4066b58a39109",
+    "l3_dpi": 144,
+    "l1_export_hidden_slides": true
+  },
+  "l1": {
+    "profile": "deterministic_only",
+    "model_calls": 0,
+    "source_root": "."
+  },
+  "l2": {
+    "model": "deepseek-v4.1-flash",
+    "mode": "split",
+    "l2d_owner": "api",
+    "routing": {
+      "model_tasks": "API",
+      "search_and_page_fetch": "external retrieval CLI",
+      "validation_and_scoring": "local"
+    },
+    "source_root": ".",
+    "source_l2a_status": "not_applicable"
+  },
+  "l3": {
+    "model": "gemini-3.1-pro-preview",
+    "rubric": "l3/rubrics/rubric_v6_1_whitespace.yaml",
+    "rubric_fingerprint": "6.1-whitespace-l3|role_profiled|692b34ea2601042e",
+    "source_root": ".",
+    "l1_flags": null
+  },
+  "whitespace": {
+    "model": "gemini-3.1-pro-preview",
+    "prompt": "v4_1b",
+    "settings": {
+      "temperature": 0,
+      "seed": 261103,
+      "max_tokens": 6000,
+      "reasoning_effort": "low"
+    },
+    "image_order": "image-first",
+    "exemption": {
+      "exempt_boundary": false,
+      "exempt_roles": [
+        "cover",
+        "agenda",
+        "section",
+        "closing"
+      ]
+    },
+    "prompt_hashes": {
+      "system": "abaccf6497dfa4828474bc9a71045fd3a47ff43a468b2a92c7018736f3a6223c",
+      "user": "7dd72415caf555e0b7c1a3594ddcf9fbd64307562c8d25ef7e61face7b256736"
+    }
+  },
+  "aggregation": {
+    "l3_formula": "clip(main_judge_raw - whitespace_penalty_100, 0, 100)",
+    "composite_formula": "0.35*L1 + 0.30*L2 + 0.35*L3",
+    "fully_measured_decks": 2236,
+    "audited_invalid_source_decks": 68,
+    "invalid_source_handling": {
+      "L1_and_L3_full_rankings": "zero after source-file audit",
+      "combined_defect_analysis": "excluded and reported separately"
+    },
+    "l1_l3_dedup_scope": "post-hoc defect evidence analysis; original main judge not rerun"
+  }
+}

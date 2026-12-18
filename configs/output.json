@@ -1,0 +1,11 @@
+{
+  "work_root": "work",
+  "l2_model": "",
+  "l2c_vision_model": "",
+  "l3_vlm_model": "",
+  "l3_rubric": "",
+  "l3_runs": 1,
+  "l3_validated": false,
+  "profile": "deterministic_only",
+  "whitespace_version": "service"
+}

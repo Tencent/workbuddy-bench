@@ -1,0 +1,42 @@
+{
+  "_comment": [
+    "core/framework.py defines the hierarchy. Configure weights here.",
+    "Omitted dimensions use checker defaults. Layer weights override the scoring profile.",
+    "Module weights are optional. Within each L2 module, average available parts equally.",
+    "L3 defaults to the rubric's page_role_profiles. Setting a dimension here overrides all roles and renormalizes their weights."
+  ],
+  "layers": {
+    "l1": 0.35,
+    "l2": 0.3,
+    "l3": 0.35
+  },
+  "modules": {
+    "l1": {},
+    "l2": {
+      "intent": 0.35,
+      "factual": 0.35,
+      "organization": 0.3
+    },
+    "l3": {}
+  },
+  "dimensions": {
+    "within_canvas": 3.0,
+    "nested_card_overflow": 1.0,
+    "text_within_card": 1.5,
+    "table_text_overflow": 1.5,
+    "footer_card_boundary": 1.0,
+    "no_hidden_text": 1.0,
+    "no_visual_occlusion": 1.5,
+    "no_overlap": 3.0,
+    "fill_overlap": 1.0,
+    "no_empty_slide": 1.0,
+    "editable_ratio": 3.0,
+    "no_placeholder_text": 2.0,
+    "orphan_wrap": 1.0,
+    "mojibake": 2.0,
+    "image_aspect_ratio": 1.5,
+    "image_resolution": 1.0,
+    "nested_card_padding": 1.0,
+    "card_padding": 0.0
+  }
+}

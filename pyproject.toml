@@ -1,0 +1,42 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "deskeval-slides"
+version = "0.1.0"
+description = "DeskEval-Slides: presentation agent evaluation"
+requires-python = ">=3.11"
+dependencies = [
+    "python-pptx>=1.0",
+    "lxml>=4.9",
+    "Pillow>=10",
+    "PyYAML>=6",
+    "pymupdf>=1.24",
+    "openpyxl>=3.1",
+    "fonttools>=4.50",
+    "numpy",
+    # Connected-component labelling for the text layer's ink measurement. The
+    # pure-Python flood fill it replaced cost ~24s per deck, which is paid on
+    # every frame of every deck in a batch.
+    "scipy",
+]
+
+[project.optional-dependencies]
+# Opt-in free L2d retrieval: Traditional/Simplified ranking view for issuer filings.
+free-retrieval = ["opencc-python-reimplemented>=0.1.7", "curl_cffi>=0.7"]
+
+[tool.setuptools]
+py-modules = ["release_config"]
+include-package-data = false
+
+[tool.setuptools.packages.find]
+include = ["core", "core.*", "configs", "l1", "l1.*", "l2", "l2.*", "l3", "l3.*"]
+exclude = ["l1.build*", "l2.runtime*"]
+
+[tool.setuptools.package-data]
+configs = ["*.json"]
+"core.report" = ["*.css", "*.js"]
+l2 = ["runtime/**/*.py"]
+"l2.fidelity" = ["*.yaml", "*.json"]
+l3 = ["rubrics/*.yaml", "whitespace/*/*.txt"]
