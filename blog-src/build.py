@@ -204,7 +204,7 @@ def check_body(slug: str, lang: str, body: str) -> tuple[list[str], list[str]]:
         if re.search(rf'class="[^"]*\b{cls}\b', body):
             errors.append(f"{where}: class .{cls} is not part of the template")
     for fig in re.findall(r'<figure class="fig[^"]*">(.*?)</figure>', body, flags=re.S):
-        if "<figcaption" in fig and "wb-chart" not in fig and "compare--data" not in fig and "<table" not in fig:
+        if "<figcaption" in fig and "wb-chart" not in fig and "compare--data" not in fig and "<table" not in fig and "pv-shell" not in fig:
             warns.append(f"{where}: figcaption on a non-data figure; captions are for data charts only")
     return errors, warns
 
@@ -228,7 +228,7 @@ def reading_minutes(body: str, lang: str) -> int:
         units = len(re.findall(r"[\u4e00-\u9fff]", txt)) / 420
     else:
         units = len(re.findall(r"[A-Za-z]+", txt)) / 230
-    figs = body.count('class="wb-viz') + body.count('class="wb-replay')
+    figs = body.count('class="wb-viz') + body.count('class="wb-replay') + body.count('data-pv=')
     return max(1, math.ceil(units + figs * 0.5))
 
 
@@ -303,7 +303,12 @@ def render_post(meta: dict, lang: str, body: str, langs: list[str]) -> str:
     authors = f"{people} · {team}" if people else team
     head_by = f'<strong>{esc(people)}</strong><span class="post-byline__team">{esc(team)}</span>' if people else f"<strong>{esc(team)}</strong>"
     back_label = t["back"].removeprefix("← ")
-    links, scripts = assets(CSS, JS)
+    post_css = list(CSS)
+    post_js = list(JS)
+    if "data-pv=" in body:
+        post_css.append("pelican-viz.css")
+        post_js.append("pelican-viz.js")
+    links, scripts = assets(post_css, post_js)
     if "data-state-scroll" in body:
         # Reserve the final layout while parsing and let the browser restore scroll instantly.
         links += """
