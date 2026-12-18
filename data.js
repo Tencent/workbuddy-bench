@@ -15,8 +15,8 @@
 window.LEADERBOARD_DATA = {
   "_meta": {
     "leaderboard_version": "v1.3",
-    "generated": "2026-12-11",
-    "last_verified": "2026-12-11"
+    "generated": "2026-12-18",
+    "last_verified": "2026-12-18"
   },
   "benchmarks": [
     {
@@ -526,7 +526,7 @@ window.LEADERBOARD_DATA = {
           "notes": "HIGH confidence",
           "_source": "Aligned leaderboard stats: 60-task security set, 3 runs averaged, think mode; CodeBuddy Code results refreshed 2026-09-10.",
           // GLM-5.2 and MiniMax-M3 Security scores were withheld pending
-          // re-verification (2026-10-17) and restored from the 2026-12-11
+          // re-verification (2026-10-17) and restored from the 2026-12-18
           // consolidated results table. TOKEN_STATS keeps its older snapshot.
           "scores": {
             "GLM-5.2": "76.27%(think)",

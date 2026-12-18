@@ -8,7 +8,7 @@
 window.WB_ROSTER = [
   // --- proprietary models ---
   // Roster policy: the public board follows the team's consolidated results
-  // table (2026-12-11); score-map keys absent from the roster stay in data.js
+  // table (2026-12-18); score-map keys absent from the roster stay in data.js
   // as history and are not displayed.
   { key: "Claude Opus 5.5",   label: "Claude Opus 5.5",   vendor: "Anthropic", type: "proprietary", access: "CodeBuddy Code",               real: true  },
   { key: "Qwen4-Max",        label: "Qwen4-Max",        vendor: "Alibaba", brand: "Qwen",   type: "proprietary", access: "CodeBuddy Code",               real: true  },

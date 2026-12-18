@@ -267,8 +267,8 @@ function renderSummary() {
       zh: `本次评测中 Hy（混元）端点由其提供方第一方部署；其余模型通过第三方推理端点接入，第三方的参数配置与请求处理可能影响指标。` },
     { en: `This leaderboard is a research preview intended solely for research purposes and will continue to evolve with models and harnesses.`,
       zh: `本榜单为 research preview，仅供研究用途，后续将随模型与评测框架持续演进。` },
-    { en: `This is the Leaderboard metrics snapshot v1.3, updated on December 11, 2026.`,
-      zh: `当前为 Leaderboard 指标快照 v1.3，更新于 2026 年 12 月 11 日。` },
+    { en: `This is the Leaderboard metrics snapshot v1.3, updated on December 18, 2026.`,
+      zh: `当前为 Leaderboard 指标快照 v1.3，更新于 2026 年 12 月 18 日。` },
   ];
   const note = `<ul class="lb-note-list">${noteLines.map(l => `<li class="lb-note-line"><span class="en">${l.en}</span><span class="zh">${l.zh}</span></li>`).join("")}</ul>`;
 
