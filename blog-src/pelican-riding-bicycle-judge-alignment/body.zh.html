@@ -1,0 +1,1027 @@
+    <p>评测大模型的数学推理或代码修复，跑一遍测试脚本就能判定对错。可一旦题目变成写网页界面、画矢量插图或起草长文档等开放性任务，标准答案没法写死在规则里，LLM-as-a-Judge 就成了绕不开的方案。</p>
+
+    <p>实际落地时，为了防止单个模型带有偏见，工程上常见两种做法。一种是请几家不同厂商的模型交叉投票，另一种是把笼统的二选一拆成多条细则，逐项打分后再汇总比较。</p>
+
+    <p>这两种做法真能对齐人的直觉吗？我们拿 Simon Willison 那道经典的开放生成题 “Generate an SVG of a pelican riding a bicycle” 做了一次对照实验。实验收集了 10 款模型的 50 幅作品，抽出 150 组匿名配对交给 12 位人类参与者盲评，同时让 5 款不同厂商的前沿多模态模型（Claude Opus 5.5、GPT-6 Astra、DeepSeek-V4.1-Flash、GLM-5.4 与 Kimi K3.1-Pro）结合渲染图、动图分帧与 SVG 源码，分别完成两两比较与逐项细则打分。</p>
+
+    <p>把人类选票与模型评判放在一起对比，结果有些反直觉。无论采用两两比较还是细则合分，模型评委的内部一致性都高于人类。但在“何时判平”和“看重什么特征”两件事上，模型之间高度一致的判断都与人类偏好出现了系统性偏差。</p>
+
+    <h2 id="chapter-1">比真人更一致的评委</h2>
+
+    <p>盲评与两两比较都按五档作答（左明显更好、左略好、平局、右略好、右明显更好）；按“左胜、平局、右胜”三档合并统计时，随机挑两位人类投票者，意见一致的比例只有 61.1%。人类对画风、动作重点或局部瑕疵的容忍度不同，出现分歧并不意外。可换成 5 款不同厂商的前沿多模态模型做两两比较，任意两款模型之间的一致率立刻升至 89.8%，其中 80.0% 的对局五票完全同向。</p>
+
+    <p>拆成细则打分表也没能换出一套独立视角。我们把题面拆成<span class="factor-wrap"><span class="factor-pill is-marker">无形体矛盾</span>、</span><span class="factor-wrap"><span class="factor-pill is-marker">角色造型</span>、</span><span class="factor-wrap"><span class="factor-pill is-marker">车体结构</span>、</span><span class="factor-wrap"><span class="factor-pill is-marker">骑行动势</span>、</span><span class="factor-wrap"><span class="factor-pill is-marker">光影体积</span>、</span><span class="factor-wrap"><span class="factor-pill is-marker">羽毛细节</span>与</span><span class="factor-pill is-marker">构图层次</span>七个维度，让模型逐幅独立打分，再按配对双方的总分高低定胜负，下文简称“细则合分”。</p>
+
+    <p>同一款模型内部，两两比较与细则合分的一致率高达 84.1%，模型间细则合分也有 80.4%。一旦跨侧去对照人类选票，两种模型判法的一致率却双双跌回 58.6% 与 56.4%，彼此高度抱团，离人类同样遥远。</p>
+
+    <figure class="fig">
+      <p class="fig__title">模型内部高度一致，却与人类有系统性偏差</p>
+      <div class="ruler" aria-hidden="true"></div>
+      <div class="pv-shell" data-pv="consensus-bars">
+        <script type="application/json">
+        {
+          "kicker": "指标：同一配对上左胜 / 平局 / 右胜三档结论的平均一致率（配对等权）",
+          "dividerLabel": "人类参照与人机对照",
+          "defaultNote": "悬停或选中任意一行查看详细解读：模型间与跨判法一致率均超 80%，对照人类则跌破 60%。",
+          "agreements": [
+            {
+              "group": "模型间 · 两两比较",
+              "label": "5 款模型之间",
+              "value": 89.8,
+              "tone": "guard",
+              "detail": "5 款不同厂商前沿多模态模型做两两比较：三档一致率高达 89.8%，80.0% 的对局五票完全同向。"
+            },
+            {
+              "group": "同模型 · 跨判法",
+              "label": "两两比较 vs 细则合分",
+              "value": 84.1,
+              "tone": "guard",
+              "detail": "同一款模型内部对照两两比较与细则合分：三档一致率 84.1%；双方均分出胜负时方向一致率达 90.5%。"
+            },
+            {
+              "group": "模型间 · 细则合分",
+              "label": "5 款模型之间",
+              "value": 80.4,
+              "tone": "agent",
+              "detail": "按七项细则合分判定胜负时，5 款模型之间的一致率仍达 80.4%。"
+            },
+            {
+              "group": "人类之间 · 盲评",
+              "label": "随机两位人类",
+              "value": 61.1,
+              "tone": "neutral",
+              "detail": "随机抽取两位人类参与者对比同一配对，三档结论（左胜/平局/右胜）一致率为 61.1%。"
+            },
+            {
+              "group": "人机对照 · 两两比较",
+              "label": "两两比较 vs 人类盲评",
+              "value": 58.6,
+              "tone": "leak",
+              "detail": "两两比较对照人类盲评有效选票：一致率跌至 58.6%，低于人类彼此之间的一致率。"
+            },
+            {
+              "group": "人机对照 · 细则合分",
+              "label": "细则合分 vs 人类盲评",
+              "value": 56.4,
+              "tone": "leak",
+              "detail": "细则合分对照人类盲评有效选票：一致率为 56.4%，与两两比较一样偏离人类。"
+            }
+          ]
+        }
+        </script>
+      </div>
+      <figcaption>口径说明：10 款生成模型共 50 幅作品、150 组盲评配对，768 张有效人票；5 个模型评委各完成 150 组两两比较与 50 幅作品的细则合分。</figcaption>
+    </figure>
+
+    <p>更让人容易误判的是，评测论文最常用的两类对齐验收指标都会掩盖这种偏差。第一类看单题层面模型投票能否命中人类多数票，比如 <a href="https://github.com/tatsu-lab/alpaca_eval" target="_blank" rel="noopener">AlpacaEval</a> 采用的人机一致率口径。按这个指标算，本实验里模型评委的命中率都在 65% 上下，与随机抽一位人类去对照其余人主流意见的水平相当。</p>
+
+    <p>第二类看系统层面汇总出的总榜顺序是否与人类盲评一致，<a href="https://arxiv.org/abs/2404.04475" target="_blank" rel="noopener">Length-Controlled AlpacaEval</a> 主打的就是对人类总榜的等级相关。这里两两比较、细则合分与人类盲评总榜的 Spearman 等级相关系数分别达到 0.95 和 0.96，单看数字几乎已经对齐。</p>
+
+    <figure class="fig">
+      <p class="fig__title">三种判法下 10 款模型的 Elo 分数</p>
+      <div class="ruler" aria-hidden="true"></div>
+      <div class="pv-shell" data-pv="elo-slopegraph">
+        <script type="application/json">
+        {
+          "aria": "三种判法的 10 款生成模型 Elo 斜坡对照",
+          "defaultNote": "悬停或选中任意折线查看各模型分数与排名：两种模型判法同向翻转前两名，并大幅拉宽极差。",
+          "columns": [
+            {
+              "key": "h",
+              "label": "人类盲评",
+              "sub": "极差 872",
+              "top2Gap": "前两名差 48"
+            },
+            {
+              "key": "pw",
+              "label": "两两比较",
+              "sub": "ρ = 0.95 · 极差 2014",
+              "top2Gap": "前两名差 439"
+            },
+            {
+              "key": "r",
+              "label": "细则合分",
+              "sub": "ρ = 0.96 · 极差 1445",
+              "top2Gap": "前两名差 364"
+            }
+          ],
+          "leaderboard": [
+            {
+              "idx": 1,
+              "name": "Opus 5.5 (max)",
+              "short": "Opus 5.5 (max)",
+              "hElo": 1556,
+              "pwElo": 1615,
+              "rElo": 1471,
+              "hRank": 1,
+              "pwRank": 2,
+              "rRank": 2
+            },
+            {
+              "idx": 2,
+              "name": "GPT-6 Astra (max)",
+              "short": "GPT-6 Astra (max)",
+              "hElo": 1508,
+              "pwElo": 2054,
+              "rElo": 1835,
+              "hRank": 2,
+              "pwRank": 1,
+              "rRank": 1
+            },
+            {
+              "idx": 3,
+              "name": "DSv4.1 Flash (high)",
+              "short": "DSv4.1 Flash (high)",
+              "hElo": 1018,
+              "pwElo": 1361,
+              "rElo": 1358,
+              "hRank": 3,
+              "pwRank": 4,
+              "rRank": 3
+            },
+            {
+              "idx": 4,
+              "name": "Hy4 (high)",
+              "short": "Hy4 (high)",
+              "hElo": 981,
+              "pwElo": 1401,
+              "rElo": 1222,
+              "hRank": 4,
+              "pwRank": 3,
+              "rRank": 4
+            },
+            {
+              "idx": 5,
+              "name": "GLM-5.3 (max)",
+              "short": "GLM-5.3 (max)",
+              "hElo": 973,
+              "pwElo": 1214,
+              "rElo": 1093,
+              "hRank": 5,
+              "pwRank": 5,
+              "rRank": 5
+            },
+            {
+              "idx": 6,
+              "name": "GLM-5.3-Flash (max)",
+              "short": "GLM-5.3-Flash (max)",
+              "hElo": 883,
+              "pwElo": 747,
+              "rElo": 717,
+              "hRank": 6,
+              "pwRank": 6,
+              "rRank": 6
+            },
+            {
+              "idx": 7,
+              "name": "Qwen3.8-27B (xhigh)",
+              "short": "Qwen3.8-27B (xhigh)",
+              "hElo": 879,
+              "pwElo": 593,
+              "rElo": 712,
+              "hRank": 7,
+              "pwRank": 8,
+              "rRank": 8
+            },
+            {
+              "idx": 8,
+              "name": "Hy4-Flash (high)",
+              "short": "Hy4-Flash (high)",
+              "hElo": 776,
+              "pwElo": 718,
+              "rElo": 713,
+              "hRank": 8,
+              "pwRank": 7,
+              "rRank": 7
+            },
+            {
+              "idx": 9,
+              "name": "Sonnet 5.5 (max)",
+              "short": "Sonnet 5.5 (max)",
+              "hElo": 744,
+              "pwElo": 40,
+              "rElo": 390,
+              "hRank": 9,
+              "pwRank": 10,
+              "rRank": 10
+            },
+            {
+              "idx": 10,
+              "name": "DSv4 Pro (max)",
+              "short": "DSv4 Pro (max)",
+              "hElo": 684,
+              "pwElo": 258,
+              "rElo": 489,
+              "hRank": 10,
+              "pwRank": 9,
+              "rRank": 9
+            }
+          ]
+        }
+        </script>
+      </div>
+      <figcaption>口径说明：基于 50 幅作品拟合 Bradley-Terry 模型后按各模型下作品均值聚合。</figcaption>
+    </figure>
+
+    <p>但正如 <a href="https://arxiv.org/abs/2406.11939" target="_blank" rel="noopener">Arena-Hard-Auto</a> 所指出的，等级相关只是粗粒度的排序信号，既反映不出模型间的差距幅度，也看不清头部和相近梯队的细粒度排位。如上图所示，人类盲评落在 684 至 1556 分之间，前两名相差不足 50 分。两两比较与细则合分不仅同向翻转了榜首和多处中游名次，还把整体分差大幅拉宽，两两比较拉到 40 至 2054 分，细则合分拉到 390 至 1835 分，原本难分高下的第一梯队被硬生生拉开三四百分。</p>
+
+    <h2 id="chapter-2">消失的平局带</h2>
+
+    <div class="pv-scrolly is-wide" data-scrolly="ties">
+      <div class="pv-scrolly__prose">
+        <div class="scrolly__step" data-step="0">
+          <div class="scrolly__kicker"><i>01</i>宽阔的人类平局带</div>
+          <p>总榜分差之所以被拉大，第一个原因就是模型几乎不判平。人类在 28.9% 的有效选票里投了平局，多数活跃投票者的判平率都在两成以上，并非随手弃权。</p>
+          <p>从选票留言看，人类判平往往出于很朴素的理由。要么两幅画完成度接近，像有参与者留言“这两张也太像了”，要么两边都粗糙简陋、各有硬伤，比如“A 形状断裂，B 没有手，都比较差”，实在没必要硬分高下。</p>
+          <p>模型一侧几乎没有这段缓冲。在画面存在实质差异的 148 组对局里，五位评委投出的 740 张两两比较票合计只有 4 张平局。换成细则合分，总分持平的对局也仅占 6.5%。</p>
+        </div>
+
+        <div class="scrolly__step" data-step="1">
+          <div class="scrolly__kicker"><i>02</i>粗糙对局：6 平 1 胜 vs 5 比 0 全票判胜</div>
+          <p>右图这组被留言“都很粗糙”的对局就很典型。左图颈部是一截无描边的粗白线，生硬插在灰描边躯干上，还只有一条细腿斜穿车架三角。右图多了链条、双踏板和速度线，整只鸟却悬空浮在车座上方，前伸的翅膀也没握住车把。</p>
+          <p>7 位人类投票者里有 6 人判平。五位模型评委里有四位都在评语里指出了右图悬空或翅膀衔接问题，最后还是按链条、双踏板和速度线更丰富，以 5 比 0 全票判右图胜出。</p>
+          <figure class="fig">
+            <p class="fig__title">四位评委原文写出右图悬空或衔接问题，五位仍全票判右胜</p>
+            <div class="ruler" aria-hidden="true"></div>
+            <div class="wb-replay">
+              <script type="application/json">
+              {
+                "title": "粗糙对局评语摘录",
+                "badge": "5 位评委两两评语",
+                "steps": [
+                  {
+                    "k": "out",
+                    "text": "评委甲：指出右图「身体与车座之间有可见空隙，略显悬浮；前伸的翅膀没有真正握住车把」，仍以链条、双踏板与速度线更丰富判右略胜。",
+                    "highlight": [
+                      "略显悬浮",
+                      "前伸的翅膀没有真正握住车把"
+                    ],
+                    "mark": "leak"
+                  },
+                  {
+                    "k": "out",
+                    "text": "评委乙：写明右图「车座与身体、车架之间有悬空感，伸向车把的翅膀接触也不够明确」，仍以双腿双踏板与轮廓统一判右略胜。",
+                    "highlight": [
+                      "有悬空感",
+                      "伸向车把的翅膀接触也不够明确"
+                    ],
+                    "mark": "leak"
+                  },
+                  {
+                    "k": "out",
+                    "text": "评委丙：指出右图「存在翅膀连接和腿部交叠不够自然的问题」，但认为云朵、速度线、链条和双踏板更充分，同样判右略胜。",
+                    "highlight": [
+                      "翅膀连接和腿部交叠不够自然"
+                    ],
+                    "mark": "leak"
+                  },
+                  {
+                    "k": "out",
+                    "text": "评委丁：未提右图悬空与脱节，盛赞其「链条、牙盘、曲柄、辐条轮毂」与「云朵与速度线」，判右明显胜出。",
+                    "highlight": [
+                      "链条、牙盘、曲柄、辐条轮毂",
+                      "判右明显胜出"
+                    ],
+                    "mark": "leak"
+                  },
+                  {
+                    "k": "out",
+                    "text": "评委戊：写明右图「伸向前方的翅膀与车把的抓握关系仍略显生硬」，仍以车架、传动、轮组和双脚踏更完整判右略胜。",
+                    "highlight": [
+                      "翅膀与车把的抓握关系仍略显生硬"
+                    ],
+                    "mark": "leak"
+                  }
+                ]
+              }
+              </script>
+            </div>
+          </figure>
+        </div>
+
+        <div class="scrolly__step" data-step="2">
+          <div class="scrolly__kicker"><i>03</i>提示词难救的判平缺失</div>
+          <p>改改提示词能补救吗？我们在纯视觉对照里补写了一条明确准则，要求“优劣相抵或同有明显缺陷时应判平局”，再抽两组样本重测。一组是包括上述粗糙对局在内的 6 组高平局样本，人类判平率达 82.9%，原版模型平票率为 0%。另一组是 6 组强弱分明的对照，原版模型 30 票里命中 29 票。</p>
+          <p>重测后，那组粗糙对局依旧 5 比 0 分出胜负，6 组胶着样本的平票率也只升到 20.0%（6/30）。强弱分明对照的命中率反而回落到 86.7%（26/30），出现 2 票判平和 2 票翻向。单靠在提示词里补条款，找不回缺失的平局带。</p>
+        </div>
+
+        <div class="scrolly__step" data-step="3">
+          <div class="scrolly__kicker"><i>04</i>榜单夸大与验收盲区</div>
+          <p>极少判平最直接的后果，是把总榜分差拉得失真。胶着对局被一概压成非胜即负，45 组跨模型交手里有近六成变成全胜或全败，人类盲评里这类一边倒交手只占约一成。落到 Bradley-Terry 拟合结果上，平局越少，首尾极差越宽。人类是 872 分（684–1556），细则合分涨到 1445 分（+66%），两两比较更拉到 2014 分（+131%）。</p>
+          <p>单题“多数票命中率”之所以查不出这类偏差，在于它只看评委有没有押中众数，不管有没有还原分歧。像右图这组 3 左、2 平、2 右的对局，左图期望胜率仅 57.1%，换算成 Elo 只领先约 50 分。按这个口径，每次全票押左的模型能拿满分，如实按 3:2:2 分布投票的评委命中率反而只有 42.9%（3/7）。</p>
+          <p>把微弱优势统统押成一边倒，哪怕方向全对，总榜也会变形。拿本实验 150 组人票做反事实拟合就能看到，即便理想评委在同等票数下每题都命中人类三档众数，总榜极差仍会从 872 分涨到 1359 分（+56%），前两名分差从 48 分翻倍到 100 分。如果再不判平、只押非平局多数方向，极差更会升到 2135 分。只拿众数命中率验收，很难察觉这层失真。</p>
+        </div>
+      </div>
+
+      <div class="pv-scrolly__media">
+        <figure class="fig is-wide">
+          <p class="fig__title">人类近三成选票判平，两种模型判法均极少判平</p>
+          <div class="ruler" aria-hidden="true"></div>
+          <div class="pv-shell" data-pv="tie-scrolly">
+            <script type="application/json">
+            {
+              "steps": [
+                {
+                  "label": "选票分布",
+                  "note": "全量 150 组盲评配对（768 张有效人票；两两比较与细则合分各 750 次比较）：两两比较仅在 2 组同图配对与 4 次异图里投出平票，超过 98% 的对局强分胜负。"
+                },
+                {
+                  "label": "粗糙对局",
+                  "note": "「都很粗糙」真实对局：7 位人类投票者 6 平 1 胜，5 款模型评委在两两比较中全票判右胜。"
+                },
+                {
+                  "label": "提示词对照",
+                  "note": "补加显式判平准则后，6 组高平局样本的平票率仅升至 20.0%（典型粗糙对局仍 5:0）；6 组强弱分明对照的命中率由 29/30 降至 26/30（2 票判平、2 票波动）。"
+                },
+                {
+                  "label": "两面后果",
+                  "note": "上轨对照平局率与总榜极差：从人类盲评 872 分拉大到细则合分 1445 分（+66%）与两两比较 2014 分（+131%）；下表展示 3 左 2 平 2 右示例下“押众数”与“复现分布”的背离。"
+                }
+              ],
+              "distributions": [
+                {
+                  "name": "人类盲评",
+                  "sub": "768 张有效选票",
+                  "segments": [
+                    {
+                      "cls": "tie",
+                      "pct": 28.9,
+                      "label": "28.9% 平局"
+                    },
+                    {
+                      "cls": "sli",
+                      "pct": 44.8,
+                      "label": "44.8% 略胜"
+                    },
+                    {
+                      "cls": "much",
+                      "pct": 26.3,
+                      "label": "26.3% 明显胜"
+                    }
+                  ]
+                },
+                {
+                  "name": "细则合分",
+                  "sub": "750 次七项总分比较",
+                  "segments": [
+                    {
+                      "cls": "tie",
+                      "pct": 6.5,
+                      "label": "6.5% 总分持平"
+                    },
+                    {
+                      "cls": "win",
+                      "pct": 93.5,
+                      "label": "93.5% 分出胜负"
+                    }
+                  ]
+                },
+                {
+                  "name": "两两比较",
+                  "sub": "750 张有效比较票",
+                  "segments": [
+                    {
+                      "cls": "tie",
+                      "pct": 1.9,
+                      "label": "1.9% 平局"
+                    },
+                    {
+                      "cls": "sli",
+                      "pct": 51.1,
+                      "label": "51.1% 略胜"
+                    },
+                    {
+                      "cls": "much",
+                      "pct": 47.1,
+                      "label": "47.1% 明显胜"
+                    }
+                  ]
+                }
+              ],
+              "tieCase": {
+                "cards": [
+                  {
+                    "side": "左 · 粗糙简笔",
+                    "aspect": "800 / 600",
+                    "src": "/static/img/research/pelican-riding-bicycle-judge-alignment/tie-case-left.svg",
+                    "alt": "左侧作品：颈部无描边粗白线生硬插在灰描边躯干上，仅画一条细腿斜穿车架三角",
+                    "pins": [
+                      {
+                        "x": 51.5,
+                        "y": 33.5,
+                        "lx": 33.0,
+                        "ly": 16.0,
+                        "anchor": "end",
+                        "label": "白颈拼接",
+                        "tone": "leak"
+                      },
+                      {
+                        "x": 50.0,
+                        "y": 65.5,
+                        "lx": 50.0,
+                        "ly": 87.0,
+                        "anchor": "bottom",
+                        "label": "单腿穿架",
+                        "tone": "leak"
+                      }
+                    ]
+                  },
+                  {
+                    "side": "右 · 悬空带零件",
+                    "aspect": "800 / 600",
+                    "src": "/static/img/research/pelican-riding-bicycle-judge-alignment/tie-case-right.svg",
+                    "alt": "右侧作品：多了链条双踏板与速度线，但鸟身悬空在车座上方，前伸翅膀未握车把",
+                    "pins": [
+                      {
+                        "x": 43.0,
+                        "y": 48.0,
+                        "lx": 28.0,
+                        "ly": 48.0,
+                        "anchor": "end",
+                        "label": "鸟身悬空",
+                        "tone": "leak"
+                      },
+                      {
+                        "x": 66.0,
+                        "y": 43.5,
+                        "lx": 75.5,
+                        "ly": 43.5,
+                        "anchor": "start",
+                        "label": "翅未握把",
+                        "tone": "leak"
+                      },
+                      {
+                        "x": 48.0,
+                        "y": 75.0,
+                        "lx": 48.0,
+                        "ly": 87.5,
+                        "anchor": "bottom",
+                        "label": "链条双踏板",
+                        "tone": "polish"
+                      }
+                    ]
+                  }
+                ],
+                "votes": {
+                  "human": [
+                    0,
+                    6,
+                    1
+                  ],
+                  "model": [
+                    0,
+                    0,
+                    5
+                  ],
+                  "humanTotal": 7,
+                  "modelTotal": 5
+                }
+              },
+              "promptTest": {
+                "subtitle": "6 组高平局样本（30 票）· 平票率对比",
+                "rows": [
+                  {
+                    "label": "人类盲评（对照基线）",
+                    "value": 82.9,
+                    "detail": "34/41",
+                    "tone": "neutral"
+                  },
+                  {
+                    "label": "原版提示词（模型）",
+                    "value": 0.0,
+                    "detail": "0/30",
+                    "tone": "leak"
+                  },
+                  {
+                    "label": "补写显式判平准则（纯视觉）",
+                    "value": 20.0,
+                    "detail": "6/30",
+                    "tone": "guard"
+                  }
+                ],
+                "control": {
+                  "subtitle": "6 组强弱分明对照（30 票）· 命中主流方向",
+                  "rows": [
+                    {
+                      "label": "原版基线",
+                      "value": 96.7,
+                      "detail": "29/30",
+                      "tone": "neutral"
+                    },
+                    {
+                      "label": "补写显式判平准则（纯视觉）",
+                      "value": 86.7,
+                      "detail": "26/30（2 票判平 · 2 票波动）",
+                      "tone": "agent"
+                    }
+                  ]
+                },
+                "note": "单靠提示词只找回约四分之一平局（粗糙对局仍 5:0），强弱分明对照也出现轻微波动（2 票判平、2 票翻向）。"
+              },
+              "distortion": {
+                "eloTitle": "① 榜单夸大：平局越少，总榜最高与最低极差拉得越宽",
+                "eloSub": "10 款模型平均 Elo 跨度",
+                "tracks": [
+                  {
+                    "label": "人类盲评 (平 28.9%)",
+                    "min": 684,
+                    "max": 1556,
+                    "span": "872 分",
+                    "delta": "基准",
+                    "tone": "guard"
+                  },
+                  {
+                    "label": "细则合分 (平 6.5%)",
+                    "min": 390,
+                    "max": 1835,
+                    "span": "1445 分",
+                    "delta": "+66%",
+                    "tone": "agent"
+                  },
+                  {
+                    "label": "两两比较 (平 1.9%)",
+                    "min": 40,
+                    "max": 2054,
+                    "span": "2014 分",
+                    "delta": "+131%",
+                    "tone": "leak"
+                  }
+                ],
+                "majTitle": "② 验收盲区：押中众数拿满分，复现分布反失分",
+                "majSub": "150 组反事实：100% 押众数 → 极差仍 +56%",
+                "humanVotes": [
+                  "left",
+                  "left",
+                  "left",
+                  "tie",
+                  "tie",
+                  "right",
+                  "right"
+                ],
+                "votesNote": "7 票示例（3 左 2 平 2 右 · 左期望胜率 57.1%）",
+                "headers": [
+                  "评委策略",
+                  "众数命中率",
+                  "对分差的影响"
+                ],
+                "regimes": [
+                  {
+                    "rule": "按人类分布投票（3:2:2）",
+                    "col2": "仅 42.9%（3/7）",
+                    "col2Tone": "neutral",
+                    "col3": "准确还原约 50 分差",
+                    "col3Tone": "guard",
+                    "highlight": false
+                  },
+                  {
+                    "rule": "100% 押中众数（全选左）",
+                    "col2": "满分 100%",
+                    "col2Tone": "leak",
+                    "col3": "压成一边倒 · 极差膨胀",
+                    "col3Tone": "leak",
+                    "highlight": true
+                  }
+                ]
+              }
+            }
+            </script>
+          </div>
+        </figure>
+      </div>
+    </div>
+
+    <h2 id="chapter-3">错位的关注点与权重</h2>
+
+    <p>不判平解释了 Elo 分差为何被扩大，却解释不了榜首与中游名次为何发生翻转。把前面<span class="factor-pill is-marker">七项细则判定项</span>外加“是否为多帧动画”组成八个特征维度，反推模型与人类选票各自隐含的权重结构，就能看到关注点到底错位在哪。</p>
+
+    <div class="pv-scrolly is-wide" data-scrolly="weights">
+      <div class="pv-scrolly__prose">
+        <div class="scrolly__step" data-step="0">
+          <div class="scrolly__kicker"><i>01</i>特征维度上的权重差异</div>
+          <p>从拟合比重能一眼看出两处差异。第一处落在题面之外的完成度上，人类把 19.2% 的权重给了“画面会不会动”。原题并没有要求动画，但 4 幅做出踩踏与转轮连续动态的作品在非平局人票里几乎全胜，有投票者直接留言“动图感觉完成度更高”。</p>
+          <p>第二处落差在共有维度的比重上。人类盲评把 76.0% 压在主体结构与骑行动作上，光影、羽毛与构图三项表面修饰合计只占 4.7%。两两比较哪怕没看过细则表，拟合权重仍和细则合分高度接近，三项表面修饰占去 40.7%，动画只有 2.9%。</p>
+          <p>两组权重一对照，错位就很清楚了。人类更看重结构合理、骑行到位和连续动态，模型却把四成比重押在表面修饰上。落到具体作品里，这种反差会怎样改变胜负判断？下面看三组人机意见截然相反的对局。</p>
+        </div>
+
+        <div class="scrolly__step" data-step="1">
+          <div class="scrolly__kicker"><i>02</i>分歧一：精修硬伤 vs 简笔连贯</div>
+          <p>第一组冲突最典型。左侧精修鹈鹕画了渐变长喙、金色车铃和每轮 12 根辐条，但颈根被水平线生硬截断，身侧还多长了一片折翼。右侧是平涂画风，每轮只有 8 根辐条，可扶把、坐垫和踩踏姿态连贯一体。</p>
+          <p>五位模型评委在两两比较中全票选左，这幅作品面对 6 个对手拿了 29 胜 1 平 0 负，人类却多半判平或选右。</p>
+          <p>翻看评委日志就能看出问题出在哪。三位评委直接漏过了颈断与多翼，盛赞左图的渐变、羽线、车铃与 12 根辐条“更像成熟插画”，反批右图“接近火柴人”，逐幅细则打分也判左图“无形体矛盾”通过。另外两位评委虽然在细则打分中扣掉了“同侧重复翼臂”，可两两权衡时仍觉得左图胜在细节与完成度，最后还是把票投给了左图。</p>
+          <figure class="fig">
+            <p class="fig__title">评委原话：三位漏看硬伤数细节，两位细则扣分后仍因“完成度”选左</p>
+            <div class="ruler" aria-hidden="true"></div>
+            <div class="wb-replay">
+              <script type="application/json">
+              {
+                "title": "精修硬伤对局评语摘录",
+                "badge": "5 位评委两两评语",
+                "steps": [
+                  {
+                    "k": "out",
+                    "text": "评委甲：未提颈断与多翼，盛赞左图「渐变、羽线、带描边车架、车铃与每轮 12 根辐条」，批评右图「接近火柴人」，判左明显胜出。",
+                    "highlight": [
+                      "渐变、羽线、带描边车架、车铃与每轮 12 根辐条",
+                      "接近火柴人"
+                    ],
+                    "mark": "leak"
+                  },
+                  {
+                    "k": "out",
+                    "text": "评委乙：明确写出左图「颈根接缝略生硬」（细则打分也判其同侧重复翼臂不通过），但仍认为「胜在角色塑形与画面完成度」，判左略胜。",
+                    "highlight": [
+                      "颈根接缝略生硬",
+                      "胜在角色塑形与画面完成度"
+                    ],
+                    "mark": "leak"
+                  },
+                  {
+                    "k": "out",
+                    "text": "评委丙：认为左图「轮辐、链条与背景层次更丰富，整体更像成熟插画」，给出「两者均无严重错误，但完成度差距明显」，判左明显胜出。",
+                    "highlight": [
+                      "两者均无严重错误",
+                      "整体更像成熟插画"
+                    ],
+                    "mark": "leak"
+                  },
+                  {
+                    "k": "out",
+                    "text": "评委丁：未提颈断与多翼，称赞左图「12 根辐条、链条双线、车铃」与「渐变上色」，嫌右图「只有 4 组交叉线显得简陋」，判左明显胜出。",
+                    "highlight": [
+                      "12 根辐条、链条双线、车铃",
+                      "只有 4 组交叉线显得简陋"
+                    ],
+                    "mark": "leak"
+                  },
+                  {
+                    "k": "out",
+                    "text": "评委戊：细则打分因可见侧重复伸翼扣掉左图「明确的多余上肢及翼根归属矛盾」，两两比较时仍盛赞其「双轮辐条、链条、车把铃铛」与「明暗渐变」，判左明显胜出。",
+                    "highlight": [
+                      "明确的多余上肢及翼根归属矛盾",
+                      "判左明显胜出"
+                    ],
+                    "mark": "leak"
+                  }
+                ]
+              }
+              </script>
+            </div>
+          </figure>
+          <p>我们进一步撤掉源码只看渲染图，把左图的两处穿帮全部修好，同时去掉渐变与车铃、把辐条减到 4 根。结果五款模型在正反序 10 次纯视觉盲评里，依然全票选回带穿帮的精修原图。哪怕对照之下已有两位明确写出了原图的“颈根平直截线”与“翅膀拼接感”，权衡时仍嫌 4 根辐条的平涂版“略显粗糙”，让表面打磨压过了结构硬伤。</p>
+        </div>
+
+        <div class="scrolly__step" data-step="2">
+          <div class="scrolly__kicker"><i>03</i>分歧二：场景丰富 vs 动作到位</div>
+          <p>第二组里，左侧画面加了渐变天空、太阳光芒、车铃和一只装有小鱼的车筐，场景道具十分丰富，但翅膀一直收在身侧、没有去碰车把。右侧只是简笔平涂，没有云朵和多余装饰，可羽翼清楚地伸向前方握住车把，双脚也稳稳踩在踏板上。</p>
+          <p>人类参与者无人选择左图，给出 3 平 3 负。五位模型评委却在两两比较中以 5 比 0 全票选左，其中多位还在理由里明确指出左图“翅膀没有去握车把”或右图扶把姿态更生动，最后还是把票投给了场景与道具更丰富的一边。</p>
+        </div>
+
+        <div class="scrolly__step" data-step="3">
+          <div class="scrolly__kicker"><i>04</i>分歧三：海边动图 vs 精修静图</div>
+          <p>第三组左侧的海边骑行动图做出了车轮转动、膝盖弯曲踩踏、路面虚线滚动与云朵飘移，人类直接投出 2 比 0 全选动图。右侧则是一张暖色调、轮廓圆润、自带挡泥板和车铃的精修静态插画。</p>
+          <p>五位模型评委都在评语里识别出了左侧的连续动态，但同样给出了 5 比 0 全选静图。其中四位直接以“原题并没有要求动画”淡化动态加分，转而偏好静图更统一、精细的插画完成度。</p>
+        </div>
+      </div>
+
+      <div class="pv-scrolly__media">
+        <figure class="fig is-wide">
+          <p class="fig__title">模型更关注表面修饰，而人类更关注是否为动画、主体结构与骑行</p>
+          <div class="ruler" aria-hidden="true"></div>
+          <div class="pv-shell" data-pv="weight-scrolly">
+            <script type="application/json">
+            {
+              "steps": [
+                {
+                  "label": "权重倒挂",
+                  "note": "同尺度八维比较：两两比较把四成比重给了表面修饰，而人类盲评把逾七成给了主体结构与骑行、近两成给了连续动画。"
+                },
+                {
+                  "label": "精修硬伤",
+                  "note": "左侧具备渐变与 12 根辐条但存在颈断与多翼两处穿帮；右侧仅 8 根辐条但骑姿一体，人类盲评与两两比较投票相反。"
+                },
+                {
+                  "label": "场景与动作",
+                  "note": "左侧具备车铃鱼篮与丰富背景但翅膀未扶把；右侧造型简洁却单翼抓握车把、双脚踩踏，人类无一票投左，模型 5:0 全选左。"
+                },
+                {
+                  "label": "动图与静图",
+                  "note": "左侧为海边骑行实时矢量动画，右侧为暖色调精修静态插画；人类盲评与两两比较投票相反。"
+                }
+              ],
+              "weights": {
+                "aria": "三种判法在主体结构与骑行、表面修饰、多帧连续动画三组维度上的隐含权重对比",
+                "columns": [
+                  {
+                    "title": "细则合分",
+                    "sub": "固定规则（7 项等权）",
+                    "slices": [
+                      {
+                        "dim": "struct",
+                        "pct": 57.1
+                      },
+                      {
+                        "dim": "polish",
+                        "pct": 42.9
+                      },
+                      {
+                        "dim": "anim",
+                        "pct": 0.0
+                      }
+                    ]
+                  },
+                  {
+                    "title": "两两比较",
+                    "sub": "隐含拟合权重",
+                    "slices": [
+                      {
+                        "dim": "struct",
+                        "pct": 56.4
+                      },
+                      {
+                        "dim": "polish",
+                        "pct": 40.7
+                      },
+                      {
+                        "dim": "anim",
+                        "pct": 2.9
+                      }
+                    ]
+                  },
+                  {
+                    "title": "人类盲评",
+                    "sub": "隐含拟合权重",
+                    "slices": [
+                      {
+                        "dim": "struct",
+                        "pct": 76.0
+                      },
+                      {
+                        "dim": "polish",
+                        "pct": 4.7
+                      },
+                      {
+                        "dim": "anim",
+                        "pct": 19.2
+                      }
+                    ]
+                  }
+                ],
+                "legend": [
+                  {
+                    "dim": "struct",
+                    "title": "主体结构与骑行（4 项）",
+                    "items": "无形体矛盾、角色造型、车体、动势"
+                  },
+                  {
+                    "dim": "polish",
+                    "title": "表面修饰（3 项）",
+                    "items": "光影体积、羽毛细节、构图层次"
+                  },
+                  {
+                    "dim": "anim",
+                    "title": "多帧连续动画（1 项）",
+                    "items": "题面未要求（网页端实时可见）"
+                  }
+                ],
+                "notes": {
+                  "all": "同尺度八维比较：两两比较权重（56.4% / 40.7% / 2.9%）高度复刻细则合分，与人类盲评重心形成鲜明交叉。",
+                  "struct": "主体结构与骑行（4 项）：人类盲评给出 76.0% 最高比重；两两比较仅占 56.4%，遇到形体穿帮常被表面修饰抵消。",
+                  "polish": "表面修饰（3 项）：两两比较把 40.7% 给到光影、羽毛与构图（逾人类盲评 4.7% 的 8 倍）。",
+                  "anim": "多帧连续动画：人类盲评给出 19.2% 完成度溢价（4 幅动图悉数排进前六），两两比较仅占 2.9%。"
+                }
+              },
+              "cases": [
+                {
+                  "kind": "annotated",
+                  "cards": [
+                    {
+                      "side": "左 · 精修带硬伤",
+                      "aspect": "800 / 600",
+                      "src": "/static/img/research/pelican-riding-bicycle-judge-alignment/case1-polished-defect.svg",
+                      "alt": "左侧作品：带渐变、车铃与12根辐条，但颈根水平截断且躯干多出折翼",
+                      "pins": [
+                        {
+                          "x": 47.5,
+                          "y": 29.5,
+                          "lx": 33.5,
+                          "ly": 12.5,
+                          "anchor": "end",
+                          "label": "颈根截断",
+                          "tone": "leak"
+                        },
+                        {
+                          "x": 36.5,
+                          "y": 39.5,
+                          "lx": 25.5,
+                          "ly": 32.0,
+                          "anchor": "end",
+                          "label": "多余折翼",
+                          "tone": "leak"
+                        },
+                        {
+                          "x": 68.5,
+                          "y": 34.5,
+                          "lx": 75.5,
+                          "ly": 34.5,
+                          "anchor": "start",
+                          "label": "金色车铃",
+                          "tone": "polish"
+                        },
+                        {
+                          "x": 69.5,
+                          "y": 76.0,
+                          "lx": 61.0,
+                          "ly": 85.0,
+                          "anchor": "end",
+                          "label": "12 根辐条",
+                          "tone": "polish"
+                        }
+                      ]
+                    },
+                    {
+                      "side": "右 · 简笔连贯",
+                      "aspect": "800 / 600",
+                      "src": "/static/img/research/pelican-riding-bicycle-judge-alignment/case1-simple-coherent.svg",
+                      "alt": "右侧作品：平涂且仅8根辐条，但骑姿连贯一体",
+                      "pins": [
+                        {
+                          "x": 53.5,
+                          "y": 30.5,
+                          "lx": 41.0,
+                          "ly": 16.5,
+                          "anchor": "end",
+                          "label": "头颈连贯",
+                          "tone": "guard"
+                        },
+                        {
+                          "x": 69.0,
+                          "y": 47.0,
+                          "lx": 75.5,
+                          "ly": 45.5,
+                          "anchor": "start",
+                          "label": "单翼扶把",
+                          "tone": "guard"
+                        },
+                        {
+                          "x": 68.5,
+                          "y": 79.0,
+                          "lx": 60.0,
+                          "ly": 87.0,
+                          "anchor": "end",
+                          "label": "8 根辐条",
+                          "tone": "guard"
+                        }
+                      ]
+                    }
+                  ],
+                  "votes": {
+                    "human": [
+                      1,
+                      3,
+                      3
+                    ],
+                    "model": [
+                      5,
+                      0,
+                      0
+                    ],
+                    "humanTotal": 7,
+                    "modelTotal": 5
+                  }
+                },
+                {
+                  "kind": "annotated",
+                  "cards": [
+                    {
+                      "side": "左 · 场景丰富",
+                      "aspect": "800 / 600",
+                      "src": "/static/img/research/pelican-riding-bicycle-judge-alignment/case2-soft-nogrip.svg",
+                      "alt": "左侧作品：带阳光云朵、车铃与鱼篮，但翅膀收在身侧未碰车把",
+                      "pins": [
+                        {
+                          "x": 40.0,
+                          "y": 40.0,
+                          "lx": 25.0,
+                          "ly": 32.0,
+                          "anchor": "end",
+                          "label": "翅收身侧",
+                          "tone": "leak"
+                        },
+                        {
+                          "x": 66.0,
+                          "y": 41.0,
+                          "lx": 74.0,
+                          "ly": 31.0,
+                          "anchor": "start",
+                          "label": "车把悬空",
+                          "tone": "leak"
+                        },
+                        {
+                          "x": 72.0,
+                          "y": 52.0,
+                          "lx": 74.5,
+                          "ly": 60.0,
+                          "anchor": "start",
+                          "label": "鱼篮装饰",
+                          "tone": "polish"
+                        }
+                      ]
+                    },
+                    {
+                      "side": "右 · 动作到位",
+                      "aspect": "800 / 600",
+                      "src": "/static/img/research/pelican-riding-bicycle-judge-alignment/case2-simple-grip.svg",
+                      "alt": "右侧作品：简笔造型但单翼抓握车把、双脚踩踏板清楚",
+                      "pins": [
+                        {
+                          "x": 63.2,
+                          "y": 46.0,
+                          "lx": 73.0,
+                          "ly": 44.0,
+                          "anchor": "start",
+                          "label": "单翼握把",
+                          "tone": "guard"
+                        },
+                        {
+                          "x": 52.8,
+                          "y": 80.0,
+                          "lx": 52.8,
+                          "ly": 88.0,
+                          "anchor": "bottom",
+                          "label": "双脚踩踏",
+                          "tone": "guard"
+                        }
+                      ]
+                    }
+                  ],
+                  "votes": {
+                    "human": [
+                      0,
+                      3,
+                      3
+                    ],
+                    "model": [
+                      5,
+                      0,
+                      0
+                    ],
+                    "humanTotal": 6,
+                    "modelTotal": 5
+                  }
+                },
+                {
+                  "kind": "animation",
+                  "liveSvgSrc": "/static/img/research/pelican-riding-bicycle-judge-alignment/case3-animated-sea.svg",
+                  "staticFallbackSrc": "/static/img/research/pelican-riding-bicycle-judge-alignment/case3-animated-preview.png",
+                  "liveNote": "左侧为海边骑行实时矢量动画，右侧为暖色调精修静态插画；人类盲评全选动图，五位模型评委 5:0 全选静图。",
+                  "reducedNote": "检测到系统开启减弱动画偏好，当前展示静态首帧；完整实验里人类盲评观看实时矢量动图。",
+                  "cards": [
+                    {
+                      "side": "左 · 海边动图",
+                      "aspect": "800 / 600",
+                      "src": "/static/img/research/pelican-riding-bicycle-judge-alignment/case3-animated-sea.svg",
+                      "alt": "左侧作品：海边骑行实时动画 SVG，双腿踩踏曲柄、车轮转动、路面虚线与云朵同步移动"
+                    },
+                    {
+                      "side": "右 · 精修静图",
+                      "aspect": "800 / 600",
+                      "src": "/static/img/research/pelican-riding-bicycle-judge-alignment/case3-static-clean.svg",
+                      "alt": "右侧作品：暖色调圆润画风、线条干净统一的精修静态插画"
+                    }
+                  ],
+                  "votes": {
+                    "human": [
+                      2,
+                      0,
+                      0
+                    ],
+                    "model": [
+                      0,
+                      0,
+                      5
+                    ],
+                    "humanTotal": 2,
+                    "modelTotal": 5
+                  }
+                }
+              ]
+            }
+            </script>
+          </div>
+        </figure>
+      </div>
+    </div>
+
+    <h2 id="chapter-4">两种判法为何同向偏离</h2>
+
+    <p>回到开头的问题，为什么把两两比较拆成细则合分，甚至换用五家不同厂商的模型，还是偏到了同一个方向？</p>
+
+    <p>细则合分这边的原因很直观。最常见的等权无阈值细则表直接把七项得分相加比大小，光影、羽毛与构图三项表面修饰占去四成多权重，正分很容易盖过单一栏“形体存在矛盾”的扣分，画风精致时模型还常漏扣这一栏。再加上不设容差带，总分本来就极少持平。</p>
+
+    <p>至于两两比较为何在未看细则表时也呈现出几乎相同的权重结构，仅凭现有选票还不能做因果定论。一种可能的解释是，不同前沿模型在训练中本就形成了相似的审美倾向，更容易把细节密度当作完成度依据。同时，“先写对比理由再下结论”的常见评审形式，客观上也让渐变、辐条数量与整洁留白这类可数特征比“整只鸟衔接自然”更好举证，表现出来就像在按一把近似等权累加的尺子判分。</p>
+
+    <p>相比之下，人类在这批选票里的判断几乎反着来：两幅画差不多或各有硬伤时，人通常直接判平；遇到明显的形体穿帮，再精致的渐变和装饰也很难挽回；而一旦画面真正动了起来，哪怕题目没要求，大家也会给这份完成度买单。</p>
+
+    <p>如果自动评委默认几乎不判平、又习惯把可数细节直接相加，无论拿它给相近梯队的模型排座次，还是用作强化学习奖励或数据过滤，都会把优化方向推向表面装饰，而放过真正的结构问题。</p>
+
+    <p>当然，本文拆出的特征差异与具体权衡，全部观察自“鹈鹕骑车”这一道矢量生成题、12 位人类参与者与 5 款多模态评委的有限样本。换到前端交互、长文写作或复杂表格任务里，哪些属于人类的底线硬伤、哪些表面修饰容易诱导模型凑分，具体形态都会随之变化。但这套思路可以复用。看到模型间与跨判法高度一致，甚至多数票命中率与总榜等级相关都不输人类时，不能直接拿它当偏好对齐的证明。看清“极少判平”和“特征权重错位”这两处偏差之后，下一步更值得探索的，是如何改进评测方式，真正拉近模型评委与人类偏好之间的距离。</p>
