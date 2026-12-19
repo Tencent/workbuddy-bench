@@ -338,10 +338,22 @@ def _task_checks(instance: Any, task_dir: Path) -> list[Finding]:
             continue
         base = f"$.instruction_fields[{i}]"
         literals: set[str] = set()
+        tests_root = tests.resolve()
         for consumer in consumers:
             if _jtype(consumer) != "string":
                 continue
             fpath = tests / consumer
+            # ``consumed_by`` is a hard check: the file must live inside this
+            # task's tests/ directory. Without containment, a declaration could
+            # name ../outside.py or an absolute path, pass the existence check,
+            # and make the tool read Python sources outside the task.
+            try:
+                fpath.resolve().relative_to(tests_root)
+            except (ValueError, OSError):
+                out.append(Finding(
+                    "unsafe_consumer_path", f"{base}.consumed_by",
+                    f"{tests.name}/{consumer} resolves outside the tests/ directory"))
+                continue
             if not fpath.is_file():
                 out.append(Finding("missing_consumer", f"{base}.consumed_by",
                                    f"{tests.name}/{consumer} does not exist"))
@@ -515,6 +527,17 @@ def self_test() -> int:
         expect("missing consumer file", {**good, "instruction_fields": [
             {"name": "idea", "consumed_by": ["nope.py"]}]}, "missing_consumer", task)
         expect("task_id mismatch", {**good, "task_id": "other"}, "task_id_mismatch", task)
+        outside = task / "outside.py"
+        outside.write_text('x = findings.get("idea")\n', encoding="utf-8")
+        expect("parent traversal escapes tests/ is rejected", {**good, "instruction_fields": [
+            {"name": "idea", "consumed_by": ["../outside.py"]}]}, "unsafe_consumer_path", task)
+        expect("absolute path outside tests/ is rejected", {**good, "instruction_fields": [
+            {"name": "idea", "consumed_by": [str(outside)]}]}, "unsafe_consumer_path", task)
+        nested = task / "tests" / "sub"
+        nested.mkdir(exist_ok=True)
+        (nested / "helper.py").write_text('x = findings.get("idea")\n', encoding="utf-8")
+        expect("nested consumer under tests/ is accepted", {**good, "instruction_fields": [
+            {"name": "idea", "consumed_by": ["sub/helper.py"]}]}, None, task)
         # restore a matching consumer so the advisory case is isolated
         consumer.write_text('x = findings.get("idea")\n', encoding="utf-8")
         # advisory must never decide the exit status
