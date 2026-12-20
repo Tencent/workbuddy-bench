@@ -162,13 +162,22 @@ def unreachable_threshold(gt: dict[str, Any], task_dir: Path) -> list[dict[str, 
     if not expected_set:
         return findings
     threshold = max(1, len(expected_set) // 4)
+    src_root = task_dir / "environment" / "src"
     for spec in _to_list(gt.get("vuln_lines")):
         if not (isinstance(spec, dict) and "lo" in spec and "hi" in spec):
             continue
         name = spec.get("file")
         if not name:
             continue
-        candidate = task_dir / "environment" / "src" / str(name)
+        candidate = src_root / str(name)
+        # A range may only reference a source file inside this task's
+        # environment/src/. Without containment, an absolute or ../ path
+        # could make the tool read a file outside the task and report a
+        # speculative "unreachable threshold" violation from it.
+        try:
+            candidate.resolve().relative_to(src_root.resolve())
+        except (ValueError, OSError):
+            continue
         if not candidate.is_file():
             continue
         try:
@@ -360,6 +369,17 @@ def self_test() -> int:
         cases.append(("sane range not flagged", unreachable_threshold(good, task) == []))
         cases.append(("missing file not flagged",
                       unreachable_threshold({"vuln_lines": [{"file": "nope.py", "lo": 1, "hi": 200}]}, task) == []))
+        # A file outside environment/src/ must never be judged, even when it
+        # exists: an absolute path or ../ traversal would otherwise produce a
+        # speculative violation from an unrelated file's line count.
+        outside = task / "environment" / "outside.py"
+        outside.write_text("line1\nline2\n", encoding="utf-8")
+        cases.append(("absolute path outside src not flagged",
+                      unreachable_threshold({"vuln_lines": [
+                          {"file": str(outside), "lo": 1, "hi": 200}]}, task) == []))
+        cases.append(("parent traversal outside src not flagged",
+                      unreachable_threshold({"vuln_lines": [
+                          {"file": "../outside.py", "lo": 1, "hi": 200}]}, task) == []))
 
     failed = [name for name, ok in cases if not ok]
     for name, ok in cases:
