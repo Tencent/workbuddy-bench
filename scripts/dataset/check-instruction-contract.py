@@ -92,7 +92,14 @@ def example_schemas(text: str) -> list[dict[str, Any]]:
 
 
 def verifier_read_fields(source: str) -> set[str]:
-    """Collect findings keys a verifier reads, via AST (no execution)."""
+    """Collect findings keys a verifier reads, via AST (no execution).
+
+    Known bound: only direct ``findings.get("x")`` / ``findings["x"]`` with a
+    constant string key are recognised. An alias binding such as
+    ``f = findings; f.get("x")`` would not be collected. This is exact for the
+    shipped verifier style; if a future verifier aliases ``findings``, extend
+    this walker before relying on its field set.
+    """
     try:
         tree = ast.parse(source)
     except SyntaxError:
