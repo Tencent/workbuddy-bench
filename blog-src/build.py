@@ -795,7 +795,7 @@ def render_core_en(fname: str, zh_html: str) -> str:
     out = out.replace('href="/"', 'href="/en-US/"')
     out = re.sub(r'href="/(#[^"]*)"', r'href="/en-US/\1"', out)
     out = re.sub(
-        r'href="(overview|code|web|office|security)\.html(#[^"]*)?"',
+        r'href="(overview|code|web|office|security|deskeval-slides)\.html(#[^"]*)?"',
         lambda m: f'href="/en-US/{m.group(1)}.html{m.group(2) or ""}"',
         out,
     )
