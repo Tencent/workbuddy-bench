@@ -13,7 +13,8 @@ Outputs (paths relative to the site root):
   en-US/research/<slug>/index.html     en page, only when body.en.html exists
   research/index.html, en-US/research/index.html   list pages (skipped when no listed post)
   blog/..., en-US/blog/..., cn/blog/...            redirect aliases for the old /blog/ URLs
-  index.html, overview.html, code.html, web.html, office.html, security.html
+  index.html, overview.html, code.html, web.html, office.html, security.html,
+  special-series.html
                                        zh core pages (head metadata + index leaderboard)
   en-US/<core>.html, cn/<core>.html    en core pages and zh redirect aliases
   robots.txt, sitemap.xml              site index files
@@ -557,6 +558,7 @@ CORE_PAGES = [
     ("web.html", "/web.html", "/en-US/web.html"),
     ("office.html", "/office.html", "/en-US/office.html"),
     ("security.html", "/security.html", "/en-US/security.html"),
+    ("special-series.html", "/special-series.html", "/en-US/special-series.html"),
 ]
 
 CORE_META = {
@@ -618,6 +620,16 @@ CORE_META = {
         "en": {
             "title": "Security Track — Tencent WorkBuddy Bench",
             "desc": "WorkBuddy Bench Security track: red- and blue-team tasks spanning vulnerability reproduction, malware analysis, security operations, and agent security with programmatic verification.",
+        },
+    },
+    "special-series.html": {
+        "zh": {
+            "title": "特别系列 — Tencent WorkBuddy Bench",
+            "desc": "Special Series 收录一系列精心策划的专题评测，探索 AI Agent 在各专业领域及真实工作任务中的能力与局限。当前子系列为 DeskEval。",
+        },
+        "en": {
+            "title": "Special Series — Tencent WorkBuddy Bench",
+            "desc": "Special Series collects carefully curated topical evaluations that explore the capabilities and limits of AI agents across professional domains and real work tasks. The current sub-series is DeskEval.",
         },
     },
 }
@@ -795,7 +807,7 @@ def render_core_en(fname: str, zh_html: str) -> str:
     out = out.replace('href="/"', 'href="/en-US/"')
     out = re.sub(r'href="/(#[^"]*)"', r'href="/en-US/\1"', out)
     out = re.sub(
-        r'href="(overview|code|web|office|security)\.html(#[^"]*)?"',
+        r'href="(overview|code|web|office|security|special-series|deskeval-slides)\.html(#[^"]*)?"',
         lambda m: f'href="/en-US/{m.group(1)}.html{m.group(2) or ""}"',
         out,
     )
@@ -811,6 +823,10 @@ def render_robots_txt() -> str:
 def render_sitemap_xml(listed: list[dict]) -> str:
     urls = [f"{ORIGIN}{zh_p}" for _, zh_p, _ in CORE_PAGES]
     urls += [f"{ORIGIN}{en_p}" for _, _, en_p in CORE_PAGES]
+    urls += [
+        f"{ORIGIN}/deskeval-slides.html",
+        f"{ORIGIN}/en-US/deskeval-slides.html",
+    ]
 
     if listed:
         urls.append(f"{ORIGIN}/research/")
