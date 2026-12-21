@@ -247,8 +247,8 @@ function renderSummary() {
   }).join("");
 
   const noteLines = [
-    { en: `Security is scored on both harnesses like the other tracks; it stays out of Avg because its scoring instrument differs.`,
-      zh: `Security 与其他赛道一样在两个 harness 上评测；因其评分方式不同，不并入 Avg。` },
+    { en: `Some models refuse certain Security tasks, requiring separate analysis; Security is therefore excluded from Avg.`,
+      zh: `Security 赛道部分模型存在拒答情况，需独立分析，故不并入 Avg。` },
     { en: `Code uses hidden-test scores; Web uses rubric scoring with rule, LLM/VLM and agent judges; Office blends rule checks and an LLM judge with per-task weights.`,
       zh: `Code 采用隐藏测试得分；Web 采用 rule、LLM/VLM 和 agent judge 的 rubric 评分；Office 采用 Rule 检查与 LLM Judge 的按任务加权融合评分。` },
     { en: `Avg is the unweighted mean over evaluated core tracks; * marks partial coverage.`,

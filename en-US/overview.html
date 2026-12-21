@@ -25,7 +25,7 @@
   <meta name="twitter:image" content="https://workbuddybench.com/static/img/wb-bench.png">
   <!-- meta:end -->
   <link rel="icon" type="image/png" href="/static/img/wb-icon.png?v=6">
-  <link rel="stylesheet" href="/wbds-detail.css?v=23">
+  <link rel="stylesheet" href="/wbds-detail.css?v=24">
   <link rel="stylesheet" href="/wbds-chrome.css?v=9">
   <script>(function(){try{var t=localStorage.getItem('cbTheme');var d=(t==='dark'||(t==null&&window.matchMedia&&window.matchMedia('(prefers-color-scheme: dark)').matches));document.documentElement.setAttribute('data-theme',d?'dark':'light');}catch(e){}})();</script>
   <style>
@@ -93,7 +93,7 @@
       <a href="/en-US/web.html">Web</a>
       <a href="/en-US/office.html">Office</a>
       <a href="/en-US/security.html">Security</a>
-      <a class="ov-bar-special" href="/en-US/special-tracks.html">Special Tracks</a>
+      <a class="ov-bar-special" href="/en-US/special-tracks.html">Special Tracks<span class="ov-bar-badge">NEW</span></a>
     </div>
   </div>
 
@@ -105,6 +105,7 @@
     <a href="#web" data-ol="web">Web</a>
     <a href="#office" data-ol="office">Office</a>
     <a href="#security" data-ol="security">Security</a>
+    <a href="#special-tracks" data-ol="special-tracks">Special Tracks</a>
   </nav>
 
   <div class="detail-wrap">
@@ -219,7 +220,7 @@
   <script>(function(){
     var links=[].slice.call(document.querySelectorAll('.ov-outline a[data-ol]'));
     if(!links.length)return;
-    var ids=['top','code','web','office','security'];
+    var ids=['top','code','web','office','security','special-tracks'];
     var secs=ids.map(function(id){return document.getElementById(id);}).filter(Boolean);
     function setCurrent(id){links.forEach(function(a){a.classList.toggle('is-current',a.getAttribute('data-ol')===id);});}
     /* a clicked target near the page bottom can be pinned short of the 116px line
