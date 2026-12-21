@@ -13,7 +13,8 @@ Outputs (paths relative to the site root):
   en-US/research/<slug>/index.html     en page, only when body.en.html exists
   research/index.html, en-US/research/index.html   list pages (skipped when no listed post)
   blog/..., en-US/blog/..., cn/blog/...            redirect aliases for the old /blog/ URLs
-  index.html, overview.html, code.html, web.html, office.html, security.html
+  index.html, overview.html, code.html, web.html, office.html, security.html,
+  special-tracks.html
                                        zh core pages (head metadata + index leaderboard)
   en-US/<core>.html, cn/<core>.html    en core pages and zh redirect aliases
   robots.txt, sitemap.xml              site index files
@@ -204,7 +205,7 @@ def check_body(slug: str, lang: str, body: str) -> tuple[list[str], list[str]]:
         if re.search(rf'class="[^"]*\b{cls}\b', body):
             errors.append(f"{where}: class .{cls} is not part of the template")
     for fig in re.findall(r'<figure class="fig[^"]*">(.*?)</figure>', body, flags=re.S):
-        if "<figcaption" in fig and "wb-chart" not in fig and "compare--data" not in fig and "<table" not in fig:
+        if "<figcaption" in fig and "wb-chart" not in fig and "compare--data" not in fig and "<table" not in fig and "pv-shell" not in fig:
             warns.append(f"{where}: figcaption on a non-data figure; captions are for data charts only")
     return errors, warns
 
@@ -228,7 +229,7 @@ def reading_minutes(body: str, lang: str) -> int:
         units = len(re.findall(r"[\u4e00-\u9fff]", txt)) / 420
     else:
         units = len(re.findall(r"[A-Za-z]+", txt)) / 230
-    figs = body.count('class="wb-viz') + body.count('class="wb-replay')
+    figs = body.count('class="wb-viz') + body.count('class="wb-replay') + body.count('data-pv=')
     return max(1, math.ceil(units + figs * 0.5))
 
 
@@ -303,7 +304,12 @@ def render_post(meta: dict, lang: str, body: str, langs: list[str]) -> str:
     authors = f"{people} · {team}" if people else team
     head_by = f'<strong>{esc(people)}</strong><span class="post-byline__team">{esc(team)}</span>' if people else f"<strong>{esc(team)}</strong>"
     back_label = t["back"].removeprefix("← ")
-    links, scripts = assets(CSS, JS)
+    post_css = list(CSS)
+    post_js = list(JS)
+    if "data-pv=" in body:
+        post_css.append("pelican-viz.css")
+        post_js.append("pelican-viz.js")
+    links, scripts = assets(post_css, post_js)
     if "data-state-scroll" in body:
         # Reserve the final layout while parsing and let the browser restore scroll instantly.
         links += """
@@ -552,6 +558,7 @@ CORE_PAGES = [
     ("web.html", "/web.html", "/en-US/web.html"),
     ("office.html", "/office.html", "/en-US/office.html"),
     ("security.html", "/security.html", "/en-US/security.html"),
+    ("special-tracks.html", "/special-tracks.html", "/en-US/special-tracks.html"),
 ]
 
 CORE_META = {
@@ -613,6 +620,16 @@ CORE_META = {
         "en": {
             "title": "Security Track — Tencent WorkBuddy Bench",
             "desc": "WorkBuddy Bench Security track: red- and blue-team tasks spanning vulnerability reproduction, malware analysis, security operations, and agent security with programmatic verification.",
+        },
+    },
+    "special-tracks.html": {
+        "zh": {
+            "title": "特别赛道 — Tencent WorkBuddy Bench",
+            "desc": "Special Tracks 收录一系列精心策划的专题评测，探索 AI Agent 在各专业领域及真实工作任务中的能力与局限。当前收录 DeskEval 系列。",
+        },
+        "en": {
+            "title": "Special Tracks — Tencent WorkBuddy Bench",
+            "desc": "Special Tracks collects carefully curated topical evaluations that explore the capabilities and limits of AI agents across professional domains and real work tasks. The current series is DeskEval.",
         },
     },
 }
@@ -790,7 +807,7 @@ def render_core_en(fname: str, zh_html: str) -> str:
     out = out.replace('href="/"', 'href="/en-US/"')
     out = re.sub(r'href="/(#[^"]*)"', r'href="/en-US/\1"', out)
     out = re.sub(
-        r'href="(overview|code|web|office|security)\.html(#[^"]*)?"',
+        r'href="(overview|code|web|office|security|special-tracks|deskeval-slides)\.html(#[^"]*)?"',
         lambda m: f'href="/en-US/{m.group(1)}.html{m.group(2) or ""}"',
         out,
     )
@@ -806,6 +823,10 @@ def render_robots_txt() -> str:
 def render_sitemap_xml(listed: list[dict]) -> str:
     urls = [f"{ORIGIN}{zh_p}" for _, zh_p, _ in CORE_PAGES]
     urls += [f"{ORIGIN}{en_p}" for _, _, en_p in CORE_PAGES]
+    urls += [
+        f"{ORIGIN}/deskeval-slides.html",
+        f"{ORIGIN}/en-US/deskeval-slides.html",
+    ]
 
     if listed:
         urls.append(f"{ORIGIN}/research/")
@@ -878,6 +899,11 @@ def check_site(posts: list[dict], listed: list[dict]) -> list[str]:
             errors.append(f"{fname}: head metadata or leaderboard is out of sync (run blog-src/build.py)")
         expected_files.append((SITE / "en-US" / fname, render_core_en(fname, zh_expected)))
         expected_files.append((SITE / "cn" / fname, render_alias(zh_path, CORE_META[fname]["zh"]["title"])))
+    expected_files.extend([
+        (SITE / "special-series.html", render_alias("/special-tracks.html", CORE_META["special-tracks.html"]["zh"]["title"])),
+        (SITE / "en-US/special-series.html", render_alias("/en-US/special-tracks.html", CORE_META["special-tracks.html"]["en"]["title"])),
+        (SITE / "cn/special-series.html", render_alias("/special-tracks.html", CORE_META["special-tracks.html"]["zh"]["title"])),
+    ])
 
     if (SITE / "404.html").is_file():
         nf_src = (SITE / "404.html").read_text(encoding="utf-8")
@@ -1120,6 +1146,9 @@ def main() -> int:
             write(src_path, zh_out)
         write(SITE / "en-US" / fname, render_core_en(fname, zh_out))
         write(SITE / "cn" / fname, render_alias(zh_path, CORE_META[fname]["zh"]["title"]))
+    write(SITE / "special-series.html", render_alias("/special-tracks.html", CORE_META["special-tracks.html"]["zh"]["title"]))
+    write(SITE / "en-US/special-series.html", render_alias("/en-US/special-tracks.html", CORE_META["special-tracks.html"]["en"]["title"]))
+    write(SITE / "cn/special-series.html", render_alias("/special-tracks.html", CORE_META["special-tracks.html"]["zh"]["title"]))
     write(SITE / "robots.txt", render_robots_txt())
     write(SITE / "sitemap.xml", render_sitemap_xml(listed))
 

@@ -1,0 +1,460 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<link rel="icon" type="image/png" href="/deskeval-slides/assets/wb-icon.png">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Slides · Dataset — Tencent WorkBuddy Bench</title>
+<meta name="description" content="DeskEval-Slides evaluates AI-generated presentations across 192 real office tasks, from L0 render validity and L1 structure to L2 content reliability and L3 visual quality.">
+<script>
+(() => {
+  try {
+    const t = localStorage.getItem('cbTheme') === 'dark' ? 'dark' : 'light';
+    document.documentElement.setAttribute('data-theme', t);
+    document.documentElement.style.colorScheme = t;
+  } catch (_) {
+    document.documentElement.setAttribute('data-theme', 'light');
+  }
+})();
+</script>
+<link rel="stylesheet" href="/deskeval-slides/assets/wb-theme.css?v=wb-20261221d">
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+
+<nav class="topbar" id="nav" aria-label="Primary navigation">
+  <div class="bar-inner">
+    <a class="topbar__brand" href="/en-US/index.html" aria-label="Tencent WorkBuddy Bench home">
+      <img class="theme-logo--light" src="/deskeval-slides/assets/wb-bench.png" alt="Tencent WorkBuddy Bench">
+      <img class="theme-logo--dark" src="/deskeval-slides/assets/wb-bench-light.png" alt="Tencent WorkBuddy Bench">
+    </a>
+    <div class="topbar__nav">
+      <a href="/en-US/index.html#leaderboard">Leaderboard</a>
+      <a class="is-current" href="/en-US/overview.html">Overview</a>
+      <a href="/en-US/research/">Research</a>
+      <a href="/report/main.pdf">Paper</a>
+      <a href="https://github.com/Tencent/workbuddy-bench">Code</a>
+      <a href="https://huggingface.co/datasets/tencent/workbuddy-bench">Dataset</a>
+      <a href="https://github.com/Tencent/workbuddy-bench/tree/main/.agents/skills">Skill Bundle</a>
+    </div>
+    <div class="topbar__controls">
+      <div class="seg lang-toggle" role="group" aria-label="Language">
+        <a href="/deskeval-slides.html" data-lang="zh">中文</a>
+        <a class="active" href="/en-US/deskeval-slides.html" data-lang="en" aria-current="page">EN</a>
+      </div>
+      <button class="theme-toggle" id="themeToggle" type="button" aria-label="Toggle light / dark mode" title="Light / Dark" aria-pressed="false">
+        <svg class="ic-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+        <svg class="ic-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"/></svg>
+      </button>
+    </div>
+  </div>
+</nav>
+
+<div class="ov-bar" role="navigation" aria-label="Subset tabs">
+  <div class="ov-bar-inner">
+    <a href="/en-US/overview.html">Overview</a>
+    <span class="sep" aria-hidden="true"></span>
+    <a href="/en-US/code.html">Code</a>
+    <a href="/en-US/web.html">Web</a>
+    <a href="/en-US/office.html">Office</a>
+    <a href="/en-US/security.html">Security</a>
+    <a class="ov-bar-special is-current" href="/en-US/special-tracks.html">Special Tracks<span class="ov-bar-badge">NEW</span></a>
+  </div>
+</div>
+
+<div class="detail-wrap">
+  <aside class="toc" id="toc" aria-label="On this page">
+    <div class="toc-head">On this page</div>
+    <nav class="toc-nav">
+      <a class="is-active" href="#teaser">Evaluation Process</a>
+      <a href="#leaderboard">Leaderboard</a>
+      <a href="#showcase">Artifacts</a>
+      <a href="#dataset">Dataset</a>
+      <a href="#method">Scoring</a>
+    </nav>
+  </aside>
+
+  <main class="detail-main" id="main">
+    <header class="detail-hero" id="top">
+      <nav class="series-crumb" aria-label="Breadcrumb">
+        <a href="/en-US/special-tracks.html">Special Tracks</a>
+        <span aria-hidden="true">/</span>
+        <span>Slides</span>
+      </nav>
+      <div class="eyebrow">DeskEval</div>
+      <h1>Slides <span class="ver">192 tasks</span></h1>
+      <p class="tagline">Can an agent turn real office briefs and multi-format source files into an editable, structurally clean, factually grounded, and visually polished presentation (.pptx)?</p>
+      <div class="hero-links">
+        <a class="hero-link" href="https://github.com/Tencent/workbuddy-bench/tree/deskeval/slides" target="_blank" rel="noopener noreferrer">
+          <svg class="hero-link__ic" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 1.27a11 11 0 0 0-3.48 21.46c.55.09.73-.24.73-.53v-1.85c-3.03.66-3.67-1.45-3.67-1.45-.5-1.26-1.21-1.6-1.21-1.6-.99-.68.07-.66.07-.66 1.09.08 1.67 1.12 1.67 1.12.97 1.66 2.54 1.18 3.16.9.1-.7.38-1.18.69-1.45-2.42-.27-4.96-1.21-4.96-5.38 0-1.19.42-2.16 1.12-2.92-.11-.28-.49-1.39.11-2.89 0 0 .92-.29 3 1.12a10.4 10.4 0 0 1 5.46 0c2.08-1.41 3-1.12 3-1.12.6 1.5.22 2.61.11 2.89.7.76 1.12 1.73 1.12 2.92 0 4.18-2.55 5.11-4.98 5.38.39.34.74 1.01.74 2.04v3.02c0 .29.19.63.74.53A11 11 0 0 0 12 1.27Z"/></svg>
+          <span>Code</span>
+          <span class="hero-link__meta">deskeval/slides</span>
+          <svg class="hero-link__ext" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17L17 7"/><path d="M8 7h9v9"/></svg>
+        </a>
+        <a class="hero-link" href="https://huggingface.co/datasets/tencent/workbuddy-bench/blob/main/wb-bench-slides-v1.0.tar.gz" target="_blank" rel="noopener noreferrer">
+          <svg class="hero-link__ic" viewBox="0 0 24 24" aria-hidden="true">
+            <circle cx="12" cy="11" r="8.5" fill="#FFD21E" stroke="#C97B00" stroke-width=".7"/>
+            <circle cx="7.4" cy="11.8" r="1.35" fill="#FF9D0B" opacity=".75"/>
+            <circle cx="16.6" cy="11.8" r="1.35" fill="#FF9D0B" opacity=".75"/>
+            <path d="M7.6 9.3c.5-.9 1.7-.9 2.2 0M14.2 9.3c.5-.9 1.7-.9 2.2 0" fill="none" stroke="#1E1E1E" stroke-width="1.35" stroke-linecap="round"/>
+            <path d="M8.5 12.7h7c-.4 2.4-1.8 3.6-3.5 3.6s-3.1-1.2-3.5-3.6Z" fill="#1E1E1E"/>
+            <path d="M10.1 15.1c.6-.7 1.3-.9 1.9-.9s1.3.2 1.9.9c-.6.7-1.2 1.1-1.9 1.1s-1.3-.4-1.9-1.1Z" fill="#FF323D"/>
+            <path d="M3.2 15.2c-.5-.9.3-1.9 1.1-1.2l1.2 1.1c.3-.8 1.2-.8 1.5.1l.4 1.3c.2-.5 1-.5 1.2.2l.5 1.9c.3 1.2-.6 2.3-1.8 2.3-1.5 0-2.6-.9-3.3-2.5l-.8-3.2Z" fill="#FFD21E" stroke="#C97B00" stroke-width=".7" stroke-linejoin="round"/>
+            <path d="M20.8 15.2c.5-.9-.3-1.9-1.1-1.2l-1.2 1.1c-.3-.8-1.2-.8-1.5.1l-.4 1.3c-.2-.5-1-.5-1.2.2l-.5 1.9c-.3 1.2.6 2.3 1.8 2.3 1.5 0 2.6-.9 3.3-2.5l.8-3.2Z" fill="#FFD21E" stroke="#C97B00" stroke-width=".7" stroke-linejoin="round"/>
+          </svg>
+          <span>Dataset</span>
+          <span class="hero-link__meta">v1.0</span>
+          <svg class="hero-link__ext" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17L17 7"/><path d="M8 7h9v9"/></svg>
+        </a>
+      </div>
+    </header>
+
+    <!-- 1. EVALUATION SPECIMEN (FIRST) -->
+    <section class="detail-sec" id="teaser" aria-labelledby="teaser-title">
+      <h2 id="teaser-title">Evaluation Process</h2>
+      <p>Using a campus-safety training slide as an example, the evaluator localizes <b>L1</b> structural, <b>L2</b> content, and <b>L3</b> visual defects on the same rendered page.</p>
+
+      <div class="eval-trace specimen" data-step="all" role="group" aria-label="Interactive evaluation trace on a campus safety slide">
+        <div class="specimen-stage">
+          <figure class="tz-main">
+            <div class="slide" role="img" aria-label="Evaluation diagram of a campus safety slide highlighting L1 card overflow in blue, L2 source number mismatch in green, and L3 palette/contrast clash in purple.">
+              <div class="kick">Campus Safety Training</div>
+              <div class="slide-title">Three Habits to Prevent Online Scams</div>
+              <div class="cards">
+                <div class="card"><strong>Verify First</strong>Hang up on unknown callers and dial back via official numbers.</div>
+                <div class="card has-mark bad-l1">
+                  <strong>Never Wire</strong>Legitimate refunds never require an upfront transfer.
+                  <span class="spill">If anyone asks for screen sharing or an SMS code, hang up immediately and tell a teacher.</span>
+                  <div class="mark m1"><em>L1 Card text overflow</em></div>
+                </div>
+                <div class="card has-mark bad-l3">
+                  <strong>Ask Early</strong>When unsure, check with a teacher or parent first.
+                  <div class="mark m3"><em>L3 Clashing palette &middot; low contrast</em></div>
+                </div>
+              </div>
+              <p class="claim">Campus scam reports this term <strong class="has-mark">fell 62%<span class="mark m2"><em>L2 Source says 26%</em></span></strong></p>
+            </div>
+          </figure>
+
+          <div class="specimen-foot">
+            <div class="demo-status" aria-live="polite">
+              <span class="demo-pill" id="demo-pill">L1–L3</span>
+              <span class="demo-msg" id="demo-msg">Blue: L1 overflow · Green: L2 mismatch · Purple: L3 visual clash.</span>
+            </div>
+            <button type="button" class="demo-next" id="demo-next">Next &rarr;</button>
+          </div>
+        </div>
+
+        <aside class="eval-panel" aria-label="Layered verification log">
+          <div class="eval-head">
+            <div class="eval-kicker">Layered Checks</div>
+            <span id="tzCount">3 / 3</span>
+          </div>
+          <ul class="eval-checks">
+            <li>
+              <button type="button" class="log-btn" data-step="orig" aria-pressed="false">
+                <span class="log-code">L0</span>
+                <span class="log-txt"><strong>Render Valid</strong><small>Opens and renders cleanly</small></span>
+                <span class="log-badge">Pass</span>
+              </button>
+            </li>
+            <li>
+              <button type="button" class="log-btn" data-step="l1" aria-pressed="true">
+                <span class="log-code">L1</span>
+                <span class="log-txt"><strong>Card Text Overflow</strong><small>Last sentence crosses bottom edge</small></span>
+                <span class="log-badge">Flagged</span>
+              </button>
+            </li>
+            <li>
+              <button type="button" class="log-btn" data-step="l2" aria-pressed="true">
+                <span class="log-code">L2</span>
+                <span class="log-txt"><strong>Source Value Conflict</strong><small>Slide 62% vs source 26%</small></span>
+                <span class="log-badge">Flagged</span>
+              </button>
+            </li>
+            <li>
+              <button type="button" class="log-btn" data-step="l3" aria-pressed="true">
+                <span class="log-code">L3</span>
+                <span class="log-txt"><strong>Palette &amp; Contrast</strong><small>Right card clashes and is hard to read</small></span>
+                <span class="log-badge">Flagged</span>
+              </button>
+            </li>
+          </ul>
+          <div class="log-foot" style="justify-content:flex-end">
+            <button type="button" class="log-all-btn" id="demo-all" aria-pressed="true">Show all</button>
+          </div>
+        </aside>
+      </div>
+    </section>
+
+    <!-- 2. LEADERBOARD -->
+    <section class="detail-sec" id="leaderboard" aria-labelledby="lb-title">
+      <h2 id="lb-title">Leaderboard</h2>
+      <p>12 agent configurations across Codex, Claude Code, and OpenCode evaluated on all 192 real office tasks. Top systems already exceed 95 on <b>L1 Structure</b>; the main gap lies in <b>L3 Visual Quality</b> and <b>L2 Content Reliability</b>.</p>
+
+      <div class="wb-lb wb-lb--metrics" id="wbLb" data-active-metric="all">
+        <div class="wb-lb-tools">
+          <div class="wb-lb-tabs" id="metricSeg" data-active-metric="all" role="tablist" aria-label="Switch leaderboard metric">
+            <button type="button" data-m="all" role="tab" aria-selected="true" aria-pressed="true">Overall</button>
+            <button type="button" data-m="l1" role="tab" aria-selected="false" aria-pressed="false">L1</button>
+            <button type="button" data-m="l2" role="tab" aria-selected="false" aria-pressed="false">L2</button>
+            <button type="button" data-m="l3" role="tab" aria-selected="false" aria-pressed="false">L3</button>
+            <button type="button" data-m="l0" role="tab" aria-selected="false" aria-pressed="false">L0</button>
+            <button type="button" data-m="cost" role="tab" aria-selected="false" aria-pressed="false">Cost</button>
+          </div>
+          <p class="wb-lb-explain" id="wbLbExplain">Overall = 0.35 × L1 + 0.30 × L2 + 0.35 × L3 (out of 100)</p>
+        </div>
+        <div class="wb-lb-rows" id="wbLbRows"></div>
+      </div>
+
+      <div class="lb-harness-strip">
+        <div class="lb-harness-seg" role="group" aria-label="Filter by runtime harness" id="harnessSeg">
+          <button type="button" data-h="all" aria-pressed="true">All</button>
+          <button type="button" data-h="Codex" aria-pressed="false">Codex</button>
+          <button type="button" data-h="Claude Code" aria-pressed="false">Claude Code</button>
+          <button type="button" data-h="OpenCode" aria-pressed="false">OpenCode</button>
+        </div>
+      </div>
+
+      <div class="cost-scatter-card" id="costScatterCard">
+        <div class="cost-scatter-title">Cost &times; Overall Score</div>
+        <svg class="cost-scatter-svg" id="costScatterSvg" viewBox="0 0 760 360" role="img" aria-label="Scatter plot of cost per task versus overall score across models"></svg>
+      </div>
+
+      <p class="chart-note" role="note" style="margin-top:12px">Overall = <code>0.35 × L1 + 0.30 × L2 + 0.35 × L3</code>; decks failing the L0 render gate score 0. Mint dots highlight the Pareto frontier; hover any point or row for the full breakdown.</p>
+    </section>
+
+    <!-- 3. INTERACTIVE DIAGNOSIS (ARTIFACT COMPARISON) -->
+    <section class="detail-sec" id="showcase" aria-labelledby="show-title">
+      <h2 id="show-title">Artifacts</h2>
+      <p>Real rendered slides produced by different agent configurations on the same task. Switch tasks and models to inspect slide renders and localized L1–L3 findings.</p>
+
+      <div id="diagnosis-browser" class="dx-root">
+        <div class="dx-toolbar">
+          <div class="dx-tasks" role="group" aria-label="Select task"></div>
+        </div>
+
+        <div class="dx-shell">
+          <div class="dx-head-bar">
+            <div class="dx-summary"></div>
+            <div class="dx-pagination">
+              <button type="button" class="dx-prev" aria-label="Previous slide">&larr;</button>
+              <span class="dx-page-label" aria-live="polite"></span>
+              <button type="button" class="dx-next" aria-label="Next slide">&rarr;</button>
+            </div>
+          </div>
+
+          <div class="dx-model-strip">
+            <div class="dx-models" role="group" aria-label="Select model"></div>
+          </div>
+
+          <div class="dx-inspector">
+            <div class="dx-evidence">
+              <div class="dx-viewer"></div>
+              <div class="dx-viewer-controls">
+                <label class="dx-show-label"><input type="checkbox" class="dx-show-marks" checked>Show highlights</label>
+              </div>
+            </div>
+            <div class="dx-details">
+              <div class="dx-details-heading">
+                <h3>Findings</h3>
+              </div>
+              <div class="dx-issues" aria-live="polite"></div>
+            </div>
+          </div>
+
+          <div class="dx-filmstrip" role="group" aria-label="Browse slides"></div>
+        </div>
+        <noscript>Enable JavaScript to browse tasks, slides, and localized findings.</noscript>
+      </div>
+    </section>
+
+    <!-- 4. DATASET OVERVIEW -->
+    <section class="detail-sec" id="dataset" aria-labelledby="data-title">
+      <h2 id="data-title">Dataset</h2>
+      <p><b>192 real office presentation tasks</b> spanning 8 domains, 5 input modalities, and 3 difficulty levels — including <b>100 tasks with reference attachments</b> (DOCX / PDF / XLSX / PNG / HTML / MD) and <b>43 tasks requiring web fact-checking</b>.</p>
+
+      <div class="dataset-top">
+        <div class="seg" role="group" aria-label="Switch distribution dimension">
+          <button type="button" class="pie-dim" data-dim="topic" aria-pressed="true">Domain</button>
+          <button type="button" class="pie-dim" data-dim="mod" aria-pressed="false">Input Modality</button>
+          <button type="button" class="pie-dim" data-dim="diff" aria-pressed="false">Difficulty</button>
+        </div>
+      </div>
+
+      <div class="dataset-card">
+        <div class="pie-box">
+          <div class="pie-left">
+            <div class="pie-svg-wrap">
+              <svg class="pie-svg" id="pie-svg" viewBox="-105 -105 210 210" role="img" aria-label="Distribution donut chart of 192 tasks"></svg>
+              <div class="pie-center">
+                <b class="num" id="pie-c-num">192</b>
+                <span id="pie-c-label">All tasks</span>
+                <small id="pie-c-pct"></small>
+              </div>
+            </div>
+          </div>
+          <div class="pie-detail" id="pie-detail"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 5. EVALUATION PROTOCOL & SCORING -->
+    <section class="detail-sec" id="method" aria-labelledby="method-title">
+      <h2 id="method-title">Scoring</h2>
+      <p>Every generated deck first passes the <b>L0 render gate</b>, then enters parallel <b>L1–L3</b> evaluation and aggregates via <code>0.35 × L1 + 0.30 × L2 + 0.35 × L3</code> on a 0–100 scale (failing L0 yields 0).</p>
+
+      <div class="method-flow" role="img" aria-label="Evaluation flow: task and source files pass L0 render gate, then run L1 structure, L2 content, and L3 visual checks in parallel to produce the 0-100 overall score">
+        <div class="mf-step">
+          <strong>Task &amp; Sources</strong>
+          <small>192 briefs + attachments</small>
+        </div>
+        <span class="mf-arr" aria-hidden="true">&rarr;</span>
+        <div class="mf-step is-gate">
+          <strong>L0 Render Gate</strong>
+          <small>Open &amp; render .pptx</small>
+        </div>
+        <span class="mf-arr" aria-hidden="true">&rarr;</span>
+        <div class="mf-step is-layers">
+          <strong>L1 Structure · L2 Content · L3 Visual</strong>
+          <small>Parallel fine-grained checks (35% / 30% / 35%)</small>
+        </div>
+        <span class="mf-arr" aria-hidden="true">&rarr;</span>
+        <div class="mf-step">
+          <strong>Overall Score</strong>
+          <small>0–100 · traceable evidence</small>
+        </div>
+      </div>
+
+      <div class="dim-stack">
+        <div class="dim-card">
+          <div class="dim-card-head">
+            <span class="dim-card-title"><span class="dim-badge is-l1">L1</span>Structural Quality</span>
+            <span class="dim-card-meta">Weight 35% · Deterministic rules &amp; pixel checks</span>
+          </div>
+          <table class="dim-table">
+            <tbody>
+              <tr>
+                <th scope="row">Canvas &amp; Bounds</th>
+                <td>Elements extending beyond the 16:9 canvas, nested card clipping, or footer boundary invasion</td>
+              </tr>
+              <tr>
+                <th scope="row">Overflow &amp; Occlusion</th>
+                <td>Text overflow in cards/tables, text collision, visual occlusion by shapes/charts, and hidden text</td>
+              </tr>
+              <tr>
+                <th scope="row">Typography &amp; Editability</th>
+                <td>Minimum font size, readable text-background contrast, non-empty slides, and native editability</td>
+              </tr>
+              <tr>
+                <th scope="row">Image Quality</th>
+                <td>Aspect-ratio distortion and effective display resolution (DPI) thresholds</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="dim-card">
+          <div class="dim-card-head">
+            <span class="dim-card-title"><span class="dim-badge is-l2">L2</span>Content Reliability</span>
+            <span class="dim-card-meta">Weight 30% · Source &amp; web evidence verification</span>
+          </div>
+          <table class="dim-table">
+            <tbody>
+              <tr>
+                <th scope="row">Numeric Derivation</th>
+                <td>Verifies totals, ratios, and derived figures in tables/charts/claims against source XLSX sheets</td>
+              </tr>
+              <tr>
+                <th scope="row">Source Grounding</th>
+                <td>Checks factual claims, counts, and attributions against DOCX / PDF / MD reference files</td>
+              </tr>
+              <tr>
+                <th scope="row">Task Coverage</th>
+                <td>Audits slide-count limits, required sections, requested chart forms, and prompt constraints</td>
+              </tr>
+              <tr>
+                <th scope="row">External Facts</th>
+                <td>Verifies public statistics and facts against web evidence across the 43 web-grounded tasks</td>
+              </tr>
+              <tr>
+                <th scope="row">Cross-Slide Consistency</th>
+                <td>Detects intra-slide title/chart contradictions, cross-slide claim conflicts, and slide repetition</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="dim-card">
+          <div class="dim-card-head">
+            <span class="dim-card-title"><span class="dim-badge is-l3">L3</span>Visual Quality</span>
+            <span class="dim-card-meta">Weight 35% · 7 slide dims + 3 deck dims + whitespace</span>
+          </div>
+          <table class="dim-table">
+            <tbody>
+              <tr>
+                <th scope="row">Information Hierarchy</th>
+                <td>Clarity of core takeaway, information density, and heading-to-bullet hierarchy per slide</td>
+              </tr>
+              <tr>
+                <th scope="row">Composition &amp; Alignment</th>
+                <td>Module alignment, spatial distribution, and visual balance without crowding or chaos</td>
+              </tr>
+              <tr>
+                <th scope="row">Typography &amp; Readability</th>
+                <td>Type hierarchy, line spacing, and paragraph rhythm for effortless scanning</td>
+              </tr>
+              <tr>
+                <th scope="row">Visual Expression</th>
+                <td>Appropriateness of charts/diagrams/icons for the data relation, without misleading visuals</td>
+              </tr>
+              <tr>
+                <th scope="row">Color &amp; Visual Appeal</th>
+                <td>Palette harmony, tonal hierarchy, and overall visual polish on each slide</td>
+              </tr>
+              <tr>
+                <th scope="row">Style &amp; Topic Fit</th>
+                <td>Whether slide visual style matches the subject matter and context</td>
+              </tr>
+              <tr>
+                <th scope="row">Template Tendency</th>
+                <td>Penalizes repetitive generic bullet layouts or fill-in-the-blank templates</td>
+              </tr>
+              <tr>
+                <th scope="row">Independent Whitespace</th>
+                <td>Area-based measurement of underfilled containers and imbalanced empty regions</td>
+              </tr>
+              <tr>
+                <th scope="row">Deck Narrative Structure</th>
+                <td>Opening, section progression, logical flow, and closing coherence across the full deck</td>
+              </tr>
+              <tr>
+                <th scope="row">Cross-Slide Consistency</th>
+                <td>Unified grid, typography, palette, imagery medium, and cover/body/closing anchors</td>
+              </tr>
+              <tr>
+                <th scope="row">Deck Audience Fit</th>
+                <td>Alignment of depth, tone, and visual register with the stated goal and audience</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+  </main>
+</div>
+
+<footer class="site-footer">
+  <div class="site-footer__inner">
+    <p class="site-footer__byline">Tencent Youtu Lab · Keen &amp; Yunding Security Lab · WorkBuddy</p>
+  </div>
+</footer>
+
+<div class="tip" id="tip" role="tooltip"></div>
+
+<script src="/deskeval-slides/assets/site-app.js?v=wb-20261219b"></script>
+<script src="/deskeval-slides/assets/diagnosis-data.js?v=12models-20261219a"></script>
+<script src="/deskeval-slides/assets/diagnosis-browser.js?v=wb-20261204b"></script>
+<script src="/deskeval-slides/assets/task-previews.js?v=wb-20261219a"></script>
+</body>
+</html>
