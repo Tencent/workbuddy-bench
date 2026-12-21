@@ -84,6 +84,8 @@
 
 html {
   scroll-behavior: smooth;
+  overflow-y: scroll;
+  scrollbar-gutter: stable;
   text-size-adjust: 100%;
   background: var(--wb-bg-page);
 }
@@ -421,6 +423,27 @@ img {
   background: var(--wb-border-subtle);
   margin: 0 6px;
   flex-shrink: 0;
+}
+
+.ov-bar .sep-series {
+  margin: 0 14px;
+}
+
+.series-crumb {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 14px;
+  font-size: 12.5px;
+  color: var(--wb-text-tertiary);
+}
+
+.series-crumb a {
+  color: var(--wb-text-secondary);
+}
+
+.series-crumb a:hover {
+  color: var(--wb-text-heading);
 }
 
 @media (max-width: 1024px) {
