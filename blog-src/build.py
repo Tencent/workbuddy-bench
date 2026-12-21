@@ -14,7 +14,7 @@ Outputs (paths relative to the site root):
   research/index.html, en-US/research/index.html   list pages (skipped when no listed post)
   blog/..., en-US/blog/..., cn/blog/...            redirect aliases for the old /blog/ URLs
   index.html, overview.html, code.html, web.html, office.html, security.html,
-  special-series.html
+  special-tracks.html
                                        zh core pages (head metadata + index leaderboard)
   en-US/<core>.html, cn/<core>.html    en core pages and zh redirect aliases
   robots.txt, sitemap.xml              site index files
@@ -558,7 +558,7 @@ CORE_PAGES = [
     ("web.html", "/web.html", "/en-US/web.html"),
     ("office.html", "/office.html", "/en-US/office.html"),
     ("security.html", "/security.html", "/en-US/security.html"),
-    ("special-series.html", "/special-series.html", "/en-US/special-series.html"),
+    ("special-tracks.html", "/special-tracks.html", "/en-US/special-tracks.html"),
 ]
 
 CORE_META = {
@@ -622,14 +622,14 @@ CORE_META = {
             "desc": "WorkBuddy Bench Security track: red- and blue-team tasks spanning vulnerability reproduction, malware analysis, security operations, and agent security with programmatic verification.",
         },
     },
-    "special-series.html": {
+    "special-tracks.html": {
         "zh": {
-            "title": "特别系列 — Tencent WorkBuddy Bench",
-            "desc": "Special Series 收录一系列精心策划的专题评测，探索 AI Agent 在各专业领域及真实工作任务中的能力与局限。当前子系列为 DeskEval。",
+            "title": "特别赛道 — Tencent WorkBuddy Bench",
+            "desc": "Special Tracks 收录一系列精心策划的专题评测，探索 AI Agent 在各专业领域及真实工作任务中的能力与局限。当前收录 DeskEval 系列。",
         },
         "en": {
-            "title": "Special Series — Tencent WorkBuddy Bench",
-            "desc": "Special Series collects carefully curated topical evaluations that explore the capabilities and limits of AI agents across professional domains and real work tasks. The current sub-series is DeskEval.",
+            "title": "Special Tracks — Tencent WorkBuddy Bench",
+            "desc": "Special Tracks collects carefully curated topical evaluations that explore the capabilities and limits of AI agents across professional domains and real work tasks. The current series is DeskEval.",
         },
     },
 }
@@ -807,7 +807,7 @@ def render_core_en(fname: str, zh_html: str) -> str:
     out = out.replace('href="/"', 'href="/en-US/"')
     out = re.sub(r'href="/(#[^"]*)"', r'href="/en-US/\1"', out)
     out = re.sub(
-        r'href="(overview|code|web|office|security|special-series|deskeval-slides)\.html(#[^"]*)?"',
+        r'href="(overview|code|web|office|security|special-tracks|deskeval-slides)\.html(#[^"]*)?"',
         lambda m: f'href="/en-US/{m.group(1)}.html{m.group(2) or ""}"',
         out,
     )
@@ -899,6 +899,11 @@ def check_site(posts: list[dict], listed: list[dict]) -> list[str]:
             errors.append(f"{fname}: head metadata or leaderboard is out of sync (run blog-src/build.py)")
         expected_files.append((SITE / "en-US" / fname, render_core_en(fname, zh_expected)))
         expected_files.append((SITE / "cn" / fname, render_alias(zh_path, CORE_META[fname]["zh"]["title"])))
+    expected_files.extend([
+        (SITE / "special-series.html", render_alias("/special-tracks.html", CORE_META["special-tracks.html"]["zh"]["title"])),
+        (SITE / "en-US/special-series.html", render_alias("/en-US/special-tracks.html", CORE_META["special-tracks.html"]["en"]["title"])),
+        (SITE / "cn/special-series.html", render_alias("/special-tracks.html", CORE_META["special-tracks.html"]["zh"]["title"])),
+    ])
 
     if (SITE / "404.html").is_file():
         nf_src = (SITE / "404.html").read_text(encoding="utf-8")
@@ -1141,6 +1146,9 @@ def main() -> int:
             write(src_path, zh_out)
         write(SITE / "en-US" / fname, render_core_en(fname, zh_out))
         write(SITE / "cn" / fname, render_alias(zh_path, CORE_META[fname]["zh"]["title"]))
+    write(SITE / "special-series.html", render_alias("/special-tracks.html", CORE_META["special-tracks.html"]["zh"]["title"]))
+    write(SITE / "en-US/special-series.html", render_alias("/en-US/special-tracks.html", CORE_META["special-tracks.html"]["en"]["title"]))
+    write(SITE / "cn/special-series.html", render_alias("/special-tracks.html", CORE_META["special-tracks.html"]["zh"]["title"]))
     write(SITE / "robots.txt", render_robots_txt())
     write(SITE / "sitemap.xml", render_sitemap_xml(listed))
 

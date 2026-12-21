@@ -425,8 +425,13 @@ img {
   flex-shrink: 0;
 }
 
-.ov-bar .sep-series {
-  margin: 0 14px;
+.ov-bar .ov-bar-special {
+  margin-left: auto;
+}
+@media (max-width: 540px) {
+  .ov-bar .ov-bar-special {
+    margin-left: 12px;
+  }
 }
 
 .series-crumb {

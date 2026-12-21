@@ -234,7 +234,8 @@ a.chip:hover{background:var(--wb-surface-2);color:var(--wb-text-heading)}
 .ov-bar a:hover{background:var(--wb-surface-2);color:var(--wb-text-heading)}
 .ov-bar a.is-current{background:var(--wb-action-bg);color:var(--wb-action-text);font-weight:600}
 .ov-bar .sep{width:1px;height:18px;background:var(--wb-border-subtle);margin:0 6px;flex-shrink:0}
-.ov-bar .sep-series{margin:0 14px}
+.ov-bar .ov-bar-special{margin-left:auto}
+@media(max-width:540px){.ov-bar .ov-bar-special{margin-left:12px}}
 .ov-metric-card[data-accent="slides"]{--omc-accent:#5B4B8A}
 [data-theme="dark"] .ov-metric-card[data-accent="slides"]{--omc-accent:#C4B5FD}
 .tc-more{display:inline-flex;align-items:center;gap:5px;margin-top:4px;font-size:13px;font-weight:500;color:var(--wb-brand-primary)}
