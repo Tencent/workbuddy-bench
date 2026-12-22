@@ -6,8 +6,8 @@
 # them so the framework finds datasets/<subset>/tasks where job YAMLs point.
 #
 # Usage:
-#   scripts/dataset/fetch-dataset.sh <subset>...   # code | office | sec | web
-#   scripts/dataset/fetch-dataset.sh all           # all four
+#   scripts/dataset/fetch-dataset.sh <subset>...   # code | office | sec | web | slides
+#   scripts/dataset/fetch-dataset.sh all           # all four core subsets
 #   scripts/dataset/fetch-dataset.sh --force code  # re-download / overwrite
 #
 # Config (env):
@@ -41,18 +41,20 @@ done
 [ "${#ARGS[@]}" -gt 0 ] || usage 1
 
 # Expand the requested subset list to full archive base names (dir names).
+# `all` stays the four core subsets. Slides is a separate special-series subset.
 declare -a KNOWN=(code office sec web)
+declare -a SPECIAL=(slides)
 resolve_names() {
     local out=()
     for a in "${ARGS[@]}"; do
         if [ "$a" = "all" ]; then
             for k in "${KNOWN[@]}"; do out+=("wb-bench-$k-v1.0"); done
-        elif printf '%s\n' "${KNOWN[@]}" | grep -qx "$a"; then
+        elif printf '%s\n' "${KNOWN[@]}" "${SPECIAL[@]}" | grep -qx "$a"; then
             out+=("wb-bench-$a-v1.0")
         elif [[ "$a" == wb-bench-*-v* ]]; then
             out+=("$a")
         else
-            echo "ERROR: unknown subset '$a' (use: ${KNOWN[*]} | all)" >&2; exit 1
+            echo "ERROR: unknown subset '$a' (use: ${KNOWN[*]} | ${SPECIAL[*]} | all)" >&2; exit 1
         fi
     done
     printf '%s\n' "${out[@]}" | sort -u
