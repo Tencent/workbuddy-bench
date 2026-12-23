@@ -211,9 +211,15 @@ function repaintSummary() {
   if (expanded) app.querySelector(".lb-note details").open = true;
   wire();
 }
-function repaint() {
+function repaint(initial = false) {
   SUMMARY = buildSummary();
   MAXIMA = columnMaxima(SUMMARY);
+  // The static HTML already contains the initial rows. Bind controls without
+  // replacing them (keep the reader's focus and horizontal scroll position).
+  if (initial && document.querySelector?.("#app .lb-table")) {
+    wire();
+    return;
+  }
   repaintSummary();
 }
 
@@ -259,7 +265,7 @@ function wire() {
 function render(data) {
   BENCH = {};
   (data.benchmarks || []).forEach(b => { BENCH[b.name] = b; });
-  repaint();
+  repaint(true);
 }
 
 // Data is inlined via data.js (window.LEADERBOARD_DATA) — no fetch, works from file://.

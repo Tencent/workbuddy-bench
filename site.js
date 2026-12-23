@@ -2,6 +2,30 @@
 (() => {
   const root = document.documentElement;
   const body = document.body;
+  const reduced = matchMedia('(prefers-reduced-motion: reduce)');
+  // Speculate only on sustained interest in a navigation link, never on the whole site.
+  const network = navigator.connection;
+  if (!network?.saveData && !/2g$/.test(network?.effectiveType) &&
+      document.createElement('link').relList.supports?.('prefetch')) {
+    const warmed = new Set();
+    for (const link of document.querySelectorAll('.bench-nav a, .bench-directory a, .bench-card, .bench-feature, [data-language]')) {
+      if (link.origin !== location.origin || link.pathname === location.pathname ||
+          !/\/$|\.html$/.test(link.pathname)) continue;
+      let timer;
+      link.addEventListener('pointerenter', event => {
+        if (event.pointerType !== 'mouse') return;
+        timer = setTimeout(() => {
+          if (warmed.size >= 3 || warmed.has(link.href)) return;
+          warmed.add(link.href);
+          const hint = document.createElement('link');
+          hint.rel = 'prefetch';
+          hint.href = link.href;
+          document.head.append(hint);
+        }, 100);
+      });
+      link.addEventListener('pointerleave', () => clearTimeout(timer));
+    }
+  }
   if (body.classList.contains('bench-home')) {
     // Bookmarks into the former home page still refer to the measured base results.
     if (/^#(leaderboard|takeaways|token-efficiency)$/.test(location.hash)) {
@@ -9,7 +33,7 @@
       return;
     }
     const spacer = document.querySelector('.bench-spacer');
-    let travel = 0;
+    let travel = 0, progress;
     function resize() {
       const small = parseFloat(getComputedStyle(root).getPropertyValue('--topbar-h'));
       travel = Math.max(0, spacer.offsetHeight - small);
@@ -17,12 +41,28 @@
     }
     function compact() {
       const amount = travel ? Math.min(1, Math.max(0, window.scrollY / travel)) : 1;
+      if (amount === progress) return;
+      progress = amount;
       body.style.setProperty('--collapse', amount);
     }
+    // Let native navigation start immediately. Only the destination animates, from
+    // the visible part of the mast. Do not affect another tab or change scroll history.
+    document.addEventListener('click', event => {
+      if (progress >= 1 || reduced.matches || event.defaultPrevented || event.button ||
+          event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+      const link = event.target.closest('.bench-side a, .bench-feature');
+      if (!link || link.target || link.hasAttribute('download') ||
+          link.origin !== location.origin || link.pathname === location.pathname) return;
+      try {
+        sessionStorage.setItem('bench:fold', JSON.stringify({
+          path: link.pathname, time: Date.now(), height: travel * (1 - progress), progress
+        }));
+      } catch (_) {}
+    });
     window.addEventListener('scroll', compact, { passive: true });
     window.addEventListener('resize', resize);
     window.addEventListener('pageshow', resize);
-    matchMedia('(prefers-reduced-motion: reduce)').addEventListener('change', resize);
+    reduced.addEventListener('change', resize);
     resize();
   }
 

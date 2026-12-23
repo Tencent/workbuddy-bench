@@ -73,39 +73,17 @@
   flex-shrink: 0;
 }
 
-/* --- Model Provider Icons (WorkBuddy Bench style) --- */
 .m-icon {
   display: inline-flex;
-  align-items: center;
-  justify-content: center;
+  flex: none;
   width: 16px;
   height: 16px;
-  border-radius: 4px;
-  flex-shrink: 0;
   vertical-align: -3px;
-  overflow: hidden;
-  box-shadow: inset 0 0 0 0.5px rgba(0, 0, 0, .08);
 }
 
-.m-icon--sm {
-  width: 14px;
-  height: 14px;
-  border-radius: 3.5px;
-  vertical-align: -2px;
-}
-
-.m-icon--md {
-  width: 18px;
-  height: 18px;
-  border-radius: 4.5px;
-  vertical-align: -4px;
-}
-
-.m-icon svg {
-  display: block;
-  width: 72%;
-  height: 72%;
-}
+.m-icon--sm { width: 14px; height: 14px; vertical-align: -2px; }
+.m-icon--md { width: 18px; height: 18px; vertical-align: -4px; }
+.m-icon .vendor { width: 100%; height: 100%; }
 
 .m-cell {
   display: inline-flex;
@@ -275,7 +253,8 @@
   border-radius: 999px;
   background: var(--gf-bg2);
   border: 1px solid var(--gf-bd);
-  white-space: nowrap;
+  text-wrap: balance;
+  text-align: center;
 }
 
 .gfig-ruler {

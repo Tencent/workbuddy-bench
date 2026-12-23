@@ -35,7 +35,9 @@
 
 Code、Web、Office、Security 子集各自对比 CodeBuddy Code 与 Claude Code。构建时按各子集最新高置信度快照筛选两个框架均有成绩的公开模型，优先采用 think 分数，按 CodeBuddy Code 得分降序排列。
 
-`model-display.js` 为基础版、Pro 和 Slides 榜单提供单色模型图标，并统一模型名称和版本号的显示格式。数据中的模型标识保持原样。
+`model-display.js` 统一管理 Pro 总榜和子图、基础版、各子集及围棋文章的模型图标。`marks` 把品牌名映射到图形 ID 和颜色。`static/img/bench/models.svg` 只收录实际使用的 [LobeHub Icons](https://lobehub.com/icons)，上游版本与 MIT 许可见同目录的 `LICENSE.txt`。增加模型时只需将对应的 24 × 24 单色 SVG 路径放入独立的 `symbol`，再补上映射。数据中的模型标识保持原样。
+
+首页跳转到内页时，`site.js` 在当前标签页记录页头还需收起的高度。内页在首次绘制时接续收起动作，原生链接、返回和滚动位置保留。开启“减少动态效果”时直接使用紧凑页头。页面按语言预载本地字体，鼠标停留时最多预取三个站内链接，省流模式下跳过预取。
 
 `wbds-chrome.css` 管理共用布局与字体，`blog.css` 管理三个主入口，`blog-post.css` 管理文章排版，`wbds-detail.css` 管理子集详情和双框架对比。全站页头共用 `brand.svg`，首页滚动收起后与内页使用相同的紧凑状态。`static/img/bench/` 存放独立导出的紧凑标志、分享图、Pro 标志解构图和三张资源图。字体子集和开源许可在 `static/fonts/`，新字形可回退到系统字体。
 

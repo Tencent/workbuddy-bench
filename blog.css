@@ -106,7 +106,7 @@
 .pro-mark { flex: none; display: flex; align-items: end; height: var(--foot) }
 .pro-mark .vendor { width: clamp(15px, 7.6cqi, 21px); height: auto; aspect-ratio: 1 }
 .pro-column[data-active] .pro-stack { filter: saturate(1.2) brightness(.87) }
-.pro-column[data-active] .vendor { color: var(--green) }
+.pro-column[data-active] .vendor { filter: brightness(.84) }
 .pro-tip {
   position: fixed; z-index: 110; pointer-events: none;
   width: max-content; min-width: 176px; max-width: calc(100vw - 24px); padding: 12px 15px;

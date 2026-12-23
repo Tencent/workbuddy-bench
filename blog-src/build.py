@@ -95,6 +95,16 @@ def assets(css: list[str], js: list[str]) -> tuple[str, str]:
     return links, scripts
 
 
+def font_preloads(lang: str) -> str:
+    fonts = ["inter-latin"]
+    if lang == "zh":
+        fonts.append("notosanssc")
+    return "\n  ".join(
+        f'<link rel="preload" as="font" type="font/woff2" href="/static/fonts/{font}.woff2" crossorigin>'
+        for font in fonts
+    )
+
+
 def post_url(slug: str, lang: str) -> str:
     return f"/research/{slug}/" if lang == "zh" else f"/en-US/research/{slug}/"
 
@@ -316,12 +326,29 @@ def render_post(meta: dict, lang: str, body: str, langs: list[str]) -> str:
     title = m["title"]
     summary = m.get("summary", "")
     pending = meta.get("placeholder", False)
-    post_css = ["wbds-detail.css", "blog-post.css"] if pending else list(CSS)
-    post_js = ["site.js"] if pending else list(JS)
+    post_css = ["wbds-detail.css", "blog-post.css"]
+    post_js = ["site.js"]
+    if re.search(r'\bwb-(?:viz|chart|replay)\b', body):
+        post_css.append("wbviz.css")
+        post_js.append("wbviz.js")
+    if "data-rough" in body:
+        post_js.append("rough.js")
+    if not pending:
+        post_js.append("blog-post.js")
     if "data-pv=" in body:
         post_css.append("pelican-viz.css")
         post_js.append("pelican-viz.js")
+    go_figures = 'class="goban-fig"' in body
+    if go_figures:
+        post_js.append("model-display.js")
     links, scripts = assets(post_css + ["wbds-chrome.css"], post_js)
+    if go_figures:
+        # Both translations share the same figures. Load the CSS before first paint.
+        path = f"/research/{slug}/assets/goban-figures"
+        src = f"blog-src/{slug}/assets/goban-figures"
+        links += f'\n  <link rel="stylesheet" href="{path}.css?v={version(src + ".css")}">'
+        body = re.sub(r'(<script defer src="[^"]*goban-figures\.js)\?v=[^"]+',
+                      rf'\1?v={version(src + ".js")}', body)
     if "data-state-scroll" in body:
         # Reserve the final layout while parsing and let the browser restore scroll instantly.
         links += """
@@ -349,6 +376,7 @@ def render_post(meta: dict, lang: str, body: str, langs: list[str]) -> str:
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   {language_redirect(lang, post_url(slug, "zh")) if len(langs) > 1 else ""}
+  {font_preloads(lang)}
   <title>{esc(title)} — Tencent WorkBuddy Bench</title>
   <meta name="description" content="{esc(summary)}">{robots}
   <meta property="og:type" content="article">
@@ -490,6 +518,7 @@ def render_index(lang: str, posts: list[dict], listed: list[dict]) -> str:
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   {language_redirect(lang, "/research/")}
+  {font_preloads(lang)}
   <title>{t['index_title']} — Tencent WorkBuddy Bench</title>
   <meta name="description" content="{esc(t['index_sub'])}">
   <meta property="og:type" content="website">
@@ -709,6 +738,7 @@ def render_core_meta(fname: str, lang: str, src_html: str) -> str:
     og_alt = "en_US" if lang == "zh" else "zh_CN"
     lines = [
         language_redirect(lang, zh_path),
+        font_preloads(lang),
         f"<title>{esc(title)}</title>",
         f'<meta name="description" content="{esc(desc)}">',
         f'<link rel="canonical" href="{canonical}">',
@@ -921,7 +951,7 @@ def render_sitemap_xml(listed: list[dict]) -> str:
 
 def refresh_versions(src: str) -> str:
     return re.sub(
-        r'((?:href|src)=")/?(wbds-detail\.css|wbds-chrome\.css|site\.js|lang\.js|app_v2\.js|model-display\.js|deskeval-slides/assets/(?:wb-theme\.css|site-app\.js))\?v=[^"]+',
+        r'((?:href|src)=")/?(wbds-detail\.css|wbds-chrome\.css|site\.js|lang\.js|roster\.js|data\.js|app_v2\.js|model-display\.js|deskeval-slides/assets/(?:wb-theme\.css|site-app\.js))\?v=[^"]+',
         lambda m: f'{m[1]}/{m[2]}?v={version(m[2])}',
         src,
     )
@@ -978,7 +1008,7 @@ def check_site(posts: list[dict], listed: list[dict]) -> list[str]:
     # Local assets are deployed with the static pages, including the inline brand image.
     for asset in [*INDEX_CSS, *INDEX_JS, *CSS, *JS, "pro-charts.js", "static/img/bench/share.png", "static/img/bench/compact.svg",
                   layout.PRO_POST["cover"].lstrip("/"), "static/img/bench/app.png", "static/img/wb-icon.png",
-                  "static/img/wb-bench.png", "app_v2.js", "model-display.js",
+                  "static/img/wb-bench.png", "app_v2.js", "model-display.js", "static/img/bench/models.svg",
                   "static/fonts/inter-latin.woff2", "static/fonts/notosanssc.woff2"]:
         if not (SITE / asset).is_file():
             errors.append(f"missing site asset: {asset}")
@@ -1204,7 +1234,8 @@ def main() -> int:
                     shutil.copytree(src_assets, dst)
                     print(f"  copied {dst.relative_to(SITE)}/")
                 else:
-                    used = [f for f in src_assets.iterdir() if f.is_file() and f"assets/{f.name}" in body]
+                    used = [f for f in src_assets.iterdir() if f.is_file()
+                            and re.search(rf'["\'(](?:\./)?assets/{re.escape(f.name)}\b', body)]
                     if used:
                         dst.mkdir(parents=True, exist_ok=True)
                         for f in used:

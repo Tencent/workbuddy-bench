@@ -83,7 +83,32 @@ def shell(lang, path, bilingual=True):
         links.append(f"""<a href="{local(lang, url)}"{state}>
         <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="{icon}"/></svg>
         {label}</a>""")
-    return f"""  <div class="bench-spacer" aria-hidden="true"></div>
+    # Read the outgoing mast's actual size before the first paint. No navigation delay.
+    arrival = "" if path == "/" else """  <script>
+    try {
+      const entry = sessionStorage.getItem('bench:fold');
+      if (entry) {
+        sessionStorage.removeItem('bench:fold');
+        const { path, time, height, progress } = JSON.parse(entry);
+        if (path === location.pathname && Date.now() - time < 5000 && CSS.registerProperty &&
+            !matchMedia('(prefers-reduced-motion: reduce)').matches &&
+            performance.getEntriesByType('navigation')[0]?.type === 'navigate') {
+          const root = document.documentElement;
+          root.style.setProperty('--fold-distance', height + 'px');
+          root.style.setProperty('--fold-start', progress);
+          root.classList.add('from-home');
+          requestAnimationFrame(() => requestAnimationFrame(() => root.style.setProperty('--fold-state', 'running')));
+          root.addEventListener('animationend', function finish(event) {
+            if (event.animationName !== 'bench-fold') return;
+            root.classList.remove('from-home');
+            root.removeEventListener('animationend', finish);
+          });
+        }
+      }
+    } catch (_) {}
+  </script>
+"""
+    return f"""{arrival}  <div class="bench-spacer" aria-hidden="true"></div>
   <header class="bench-mast">
     <div class="bench-width bench-bar">
       <a class="bench-brand" href="{local(lang, '/')}">{BRAND}</a>

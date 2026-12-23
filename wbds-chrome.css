@@ -11,6 +11,11 @@
   font-weight: 100 900;
   font-display: swap;
 }
+@property --fold-left {
+  syntax: "<number>";
+  inherits: false;
+  initial-value: 0;
+}
 :root {
   color-scheme: light;
   --ink: #162d28;
@@ -84,9 +89,14 @@ body.lang-en .zh, body.lang-zh .en { display: none !important }
   transform: translate(calc(.434px * var(--collapse)), calc(27.03px * var(--collapse))) scale(calc(1 - .14483 * var(--collapse)));
 }
 .brand #wordmark { transform: translate(calc(-19px * var(--collapse)), calc(-12px * var(--collapse))) }
-.bench-langs { display: flex; gap: 14px; align-items: center; color: var(--muted); font-weight: 560 }
+.bench-langs {
+  display: flex; flex: none; gap: 14px; align-items: center; color: var(--muted);
+  font-family: system-ui, "PingFang SC", "Microsoft YaHei", sans-serif; font-weight: 560;
+}
 .bench-langs span { color: var(--rule); font-size: 15px; font-weight: 450 }
-.bench-langs a { line-height: 40px }
+.bench-langs a { line-height: 40px; text-align: center; white-space: nowrap }
+.bench-langs [data-language="zh"] { width: 2em }
+.bench-langs [data-language="en"] { width: 1.5em }
 .bench-langs [aria-current] { color: var(--ink); font-weight: 680 }
 .bench-menu { display: none; background: none; padding: 0; border: 0; color: inherit; cursor: pointer }
 .bench-layout {
@@ -94,9 +104,23 @@ body.lang-en .zh, body.lang-zh .en { display: none !important }
   align-items: start; padding-block: var(--gap) 60px;
 }
 .bench-home .bench-layout { min-height: calc(100svh - var(--topbar-h)) }
+/* Continue the home page's scroll geometry without moving the document scroll position. */
+@media (prefers-reduced-motion: no-preference) {
+  .from-home :is(.bench-mast, .bench-layout) {
+    --lift: calc(var(--fold-distance) * var(--fold-left));
+    animation: bench-fold 180ms cubic-bezier(.3,.12,.22,1) backwards;
+    animation-play-state: var(--fold-state, paused);
+  }
+  .from-home .bench-mast {
+    --collapse: calc(1 - (1 - var(--fold-start)) * var(--fold-left));
+    height: calc(var(--topbar-h) + var(--lift));
+  }
+  .from-home .bench-layout { transform: translateY(var(--lift)) }
+}
+@keyframes bench-fold { from { --fold-left: 1 } to { --fold-left: 0 } }
 .bench-content { min-width: 0; position: relative }
-.vendor { flex: none; width: 1.2em; height: 1.2em; color: #1b201f }
-.vendor[viewBox="0 0 30 30"] { transform: scale(1.23) }
+.vendor { flex: none; width: 1.2em; height: 1.2em }
+@media (forced-colors: active) { .vendor { fill: CanvasText } }
 .m-name { color: #151817; white-space: nowrap; font-weight: 580; letter-spacing: -.02em }
 .m-version { color: #89918f; font-weight: 450 }
 @media (prefers-contrast: more) { .m-version { color: var(--muted) } }
