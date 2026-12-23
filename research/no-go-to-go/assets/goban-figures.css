@@ -1500,4 +1500,9 @@ html[lang^="en"] .post .go-primer:not([open]) .go-primer__toggle::after {
   margin-top: 2px;
 }
 
+/* Prevent long URLs in References from overflowing narrow mobile viewports. */
+.post .sources a {
+  overflow-wrap: anywhere;
+}
+
 
