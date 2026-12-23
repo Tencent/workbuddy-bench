@@ -35,7 +35,7 @@
   <!-- meta:end -->
   <link rel="icon" type="image/png" href="static/img/wb-icon.png?v=6">
   <link rel="stylesheet" href="/wbds-detail.css?v=dc3a37b2">
-  <script id="echarts-lib" async fetchpriority="low" src="https://cdn.jsdelivr.net/npm/echarts@5.5.1/dist/echarts.min.js"></script>
+  <link rel="preload" as="script" data-echarts fetchpriority="low" href="https://cdn.jsdelivr.net/npm/echarts@5.5.1/dist/echarts.min.js">
   <style>
     .web-highlight-list{margin-top:18px;border:1px solid var(--wb-border-subtle);border-radius:var(--wb-radius-lg);overflow:hidden;background:var(--wb-surface-1);box-shadow:var(--wb-shadow-card)}
     .web-panel{display:grid;grid-template-columns:minmax(260px,.92fr) minmax(0,1fr);gap:24px;align-items:center;padding:24px}
@@ -673,7 +673,7 @@ agent   best_score_persists_across_reload     best score is displayed and restor
   <script>
   // Charts should never delay the header, navigation or article text.
   if (window.echarts) drawCharts();
-  else document.getElementById('echarts-lib').addEventListener('load', drawCharts, { once: true });
+  else document.addEventListener('bench:charts', drawCharts, { once: true });
   function drawCharts() {
     var charts = [];
     function css(n,f){var v=getComputedStyle(document.documentElement).getPropertyValue(n).trim();return v||f;}
@@ -765,6 +765,6 @@ agent   best_score_persists_across_reload     best score is displayed and restor
     window.addEventListener('resize',function(){charts.forEach(function(o){o.chart.resize();});});
   }
   </script>
-  <script src="/site.js?v=faede40b"></script>
+  <script src="/site.js?v=9ff4cd80"></script>
 </body>
 </html>

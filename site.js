@@ -3,6 +3,24 @@
   const root = document.documentElement;
   const body = document.body;
   const reduced = matchMedia('(prefers-reduced-motion: reduce)');
+  // Download the chart library in parallel, but keep its parse and first draw
+  // out of the first paint and the mast's animation, even with a warm cache.
+  const charts = document.querySelector('link[data-echarts]');
+  if (charts) {
+    function loadCharts() {
+      const script = document.createElement('script');
+      script.src = charts.href;
+      script.onload = () => document.dispatchEvent(new Event('bench:charts'));
+      document.head.append(script);
+    }
+    requestAnimationFrame(() => requestAnimationFrame(() => {
+      const fold = document.querySelector('.bench-mast').getAnimations?.()
+        .find(animation => animation.animationName === 'bench-fold');
+      if (fold) fold.finished.then(loadCharts, loadCharts);
+      else loadCharts();
+    }));
+  }
+
   // Speculate only on sustained interest in a navigation link, never on the whole site.
   const network = navigator.connection;
   if (!network?.saveData && !/2g$/.test(network?.effectiveType) &&

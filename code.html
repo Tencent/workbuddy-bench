@@ -35,7 +35,7 @@
   <!-- meta:end -->
   <link rel="icon" type="image/png" href="static/img/wb-icon.png?v=6">
   <link rel="stylesheet" href="/wbds-detail.css?v=dc3a37b2">
-  <script id="echarts-lib" async fetchpriority="low" src="https://cdn.jsdelivr.net/npm/echarts@5.5.1/dist/echarts.min.js"></script>
+  <link rel="preload" as="script" data-echarts fetchpriority="low" href="https://cdn.jsdelivr.net/npm/echarts@5.5.1/dist/echarts.min.js">
   <style>
     /* ---- diversity highlights: sub-heading + chart wrap ---- */
     .detail-fig img.fig-light{background:#fff}
@@ -387,7 +387,7 @@ revenue         = sum(amount for p in purchases_in_window)
      ============================================================ */
   // Charts should never delay the header, navigation or article text.
   if (window.echarts) drawCharts();
-  else document.getElementById('echarts-lib').addEventListener('load', drawCharts, { once: true });
+  else document.addEventListener('bench:charts', drawCharts, { once: true });
   function drawCharts() {
     var charts = [];
     function css(name, fallback){
@@ -610,6 +610,6 @@ revenue         = sum(amount for p in purchases_in_window)
     window.addEventListener('resize', function(){ charts.forEach(function(o){ o.chart.resize(); }); });
   }
   </script>
-  <script src="/site.js?v=faede40b"></script>
+  <script src="/site.js?v=9ff4cd80"></script>
 </body>
 </html>

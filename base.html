@@ -34,7 +34,7 @@
 <meta name="twitter:image" content="https://workbuddybench.com/static/img/wb-bench.png">
 <!-- meta:end -->
 <link rel="icon" type="image/png" href="static/img/wb-icon.png?v=6">
-<script id="echarts-lib" async fetchpriority="low" src="https://cdn.jsdelivr.net/npm/echarts@5.5.1/dist/echarts.min.js"></script>
+<link rel="preload" as="script" data-echarts fetchpriority="low" href="https://cdn.jsdelivr.net/npm/echarts@5.5.1/dist/echarts.min.js">
 <style>
 /* ============================================================
    WB DS · Semantic Tokens (Light 默认) — from wb设计规范.html
@@ -493,7 +493,7 @@ button{font-family:inherit}
     </article>
   </main>
   </div>
-  <script src="/site.js?v=faede40b"></script>
+  <script src="/site.js?v=9ff4cd80"></script>
   <script src="/roster.js?v=82b203fe"></script>
   <script src="/data.js?v=0c0edf8e"></script>
   <script src="/model-display.js?v=13adbf04"></script>
@@ -780,7 +780,7 @@ button{font-family:inherit}
     if (window.echarts) drawChart();
     else {
       rerender();
-      document.getElementById("echarts-lib").addEventListener("load", drawChart, { once: true });
+      document.addEventListener("bench:charts", drawChart, { once: true });
     }
 
     /* ---- subset switcher (tablist; Left/Right arrows move focus+select) ---- */
