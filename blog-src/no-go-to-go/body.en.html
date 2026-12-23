@@ -1,0 +1,2637 @@
+    <p>Ten years ago, in 2016, <a href="https://www.nature.com/articles/nature16961" target="_blank" rel="noopener">AlphaGo</a> defeated Lee Sedol in a match that brought AI into mainstream public consciousness and served as a prelude to the LLM wave led by ChatGPT. A decade later, general-purpose LLMs and coding agents have reshaped everyday work and software engineering, prompting a simple curiosity: <strong>if we sit today's frontier general-purpose LLMs in front of a Go board, how well can they actually play?</strong></p>
+
+    <p>Start with the first half of the title, <strong>No-Go</strong>: place bare models on a 9×9 board at default low thinking and the result is uniformly <span class="hl-o">No-Go (0 wins against classical open-source engine GNU Go, move quality hovering near random play)</span>, nowhere near AlphaGo from a decade ago. The reason is structural: AlphaGo combined <strong>Go-specialized policy and value networks</strong> with <strong>explicit Monte Carlo Tree Search (MCTS)</strong> that simulates tens of thousands of future lines per move. A bare LLM has neither a board-trained value net nor an external search tree, relying solely on in-context language reasoning to predict one move at a time.</p>
+
+    <p>Yet the story does not end at No-Go. To see how models move <strong>to Go</strong>, we cannot stop at pasting a board into a chat box and asking for a move; we have to unpack three knobs: <strong>thinking budget, pure image input, and code tools</strong>. Once we vary how models interact with the board, the same lineup transforms: one beats classical engine GNU Go <code>3–1</code> through pure text reasoning, another cuts its mean point loss by 60% from a single 404-pixel board image, and a third writes a standalone C++ search engine from scratch inside an offline container in 30 minutes, sweeping GNU Go <code>4–0</code> and taking a game off KataGo Human 15k.</p>
+
+    <figure class="fig is-medium">
+      <p class="fig__title"><span class="fig-no">Overview</span>How AlphaGo compares to three ways of letting LLMs play Go</p>
+      <div class="ruler" aria-hidden="true"></div>
+      <div class="goban-fig">
+        <script type="application/json">
+{
+  "type": "paradigm-overview",
+  "caption": "Top: AlphaGo's specialized architecture from 2016 as a reference point. Bottom: the three play modes tested on general-purpose LLMs across five evaluation settings in Sections 2–4."
+}
+        </script>
+      </div>
+    </figure>
+
+    <p>Prior community benchmarks have each examined a single slice under fixed defaults: <a href="https://rolandgao.com/gobench.pdf" target="_blank" rel="noopener">GoBench</a> runs large-scale 9×9 text Elo and continual code-learning tracks, <a href="https://www.kaggle.com/benchmarks/kaggle/go" target="_blank" rel="noopener">Kaggle Game Arena</a> matches models on 13×13 text boards, <a href="https://arxiv.org/abs/2608.13221" target="_blank" rel="noopener">TsuGO</a> evaluates visual life-and-death problems, and <a href="https://www.chessbench.live" target="_blank" rel="noopener">chessbench.live</a> tests model-authored C++ chess engines. Because each locks in different settings, no single table gives the whole picture. Here we place <strong>the same set of frontier models</strong> on <strong>the same 9×9 board and ruler</strong> to examine two core questions: <strong>(1) What Go capability do today's frontier models actually have across three play modes and five evaluation settings? (2) What evaluation pitfalls, rarely mentioned in leaderboard headlines, can completely overturn the rankings?</strong></p>
+
+    <p>One clarification upfront: the goal of this post is <strong>not to crown an overall winner</strong> across models, but to use Go as a controlled lens for exploring capability boundaries, helping readers understand and use today's LLMs better, and helping us build more rigorous evaluations.</p>
+
+    <details class="go-primer">
+      <summary>
+        <span class="go-primer__sum-left">
+          <span class="go-primer__pill">1-Min Interactive Primer</span>
+          <span>
+            <span class="go-primer__sum-title">New to Go? Learn the rules in 5 steps on a mini 7×7 board</span>
+            <span class="go-primer__sum-sub">1. Stones &amp; Liberties · 2. Capture &amp; Suicide · 3. Two Eyes &amp; Life · 4. Scoring &amp; Komi · 5. Engines &amp; Point Loss</span>
+          </span>
+        </span>
+        <span class="go-primer__toggle" aria-hidden="true"></span>
+      </summary>
+      <div class="go-primer__body">
+        <div class="goban-fig">
+          <script type="application/json">{"type":"go-primer"}</script>
+        </div>
+      </div>
+    </details>
+
+    <h2 id="chapter-1">1. Calibrating the Ruler: Why 9×9 and KataGo Point Loss</h2>
+
+    <p>Before reporting the first results table, three measurement choices anchor the entire study:</p>
+
+    <p><strong>9×9 is the only board size that cleanly separates models today.</strong> A full 19×19 game runs 250–350 moves, taking three to five hours per game for long-reasoning models and making controlled ablations impractical, while bare models already play near randomly on 81 intersections. Conversely, 7×7 is too small: when <a href="https://www.gnu.org/software/gnugo/" target="_blank" rel="noopener">GNU Go 3.8</a> plays 7×7, point loss collapses toward 0.00 across tiers. 9×9 remains mathematically unsolved (GoBench uses the same size), finishes in 40–80 moves, and preserves life-and-death, ko fights, and endgame precision.<sup class="fn-ref"><a id="fnref-1" href="#fn-1">[1]</a></sup></p>
+
+    <p><strong>KataGo mean point loss turns a flat wall of 0% win rates into a continuous ruler.</strong> At low thinking, all six frontier models go <code>0–6</code> against classical rule-based engine GNU Go, leaving win rate uninformative. We therefore introduce <a href="https://github.com/lightvector/KataGo" target="_blank" rel="noopener">KataGo</a> (a superhuman AlphaZero-style engine using <code>b18c384nbt-humanv0</code> weights at 64 visits), playing the role Stockfish plays in chess evaluation: after each game, we measure the expected score gap between the model's move and KataGo's top move, averaging across the game to obtain <span class="hl-b">mean point loss (in points per move; closer to 0 is stronger)</span>.<sup class="fn-ref"><a id="fnref-2" href="#fn-2">[2]</a></sup></p>
+
+    <p><strong>Eight reference opponents calibrate point loss to Go strength.</strong> Amateur ranks run from kyu (lower number is stronger, e.g., 15k → 5k) up to dan (higher number is stronger, 1d → 5d). We had KataGo's Human-SL policy heads, GNU Go 3.8 L5, neural-free MCTS engine <a href="https://github.com/pasky/pachi" target="_blank" rel="noopener">Pachi</a> (2000 simulations), and uniform random legal play each play 12 alternating-color games against GNU Go 3.8 L5:<sup class="fn-ref"><a id="fnref-3" href="#fn-3">[3]</a></sup></p>
+
+    <figure class="fig is-medium">
+      <p class="fig__title"><span class="fig-no">Fig 1</span>Point-loss ruler for eight reference opponents on 9×9 Go (n=12 games each)</p>
+      <div class="ruler" aria-hidden="true"></div>
+      <div class="goban-fig">
+        <script type="application/json">
+{
+  "type": "ruler",
+  "title": "Point-loss ruler for eight reference opponents on 9×9 Go (n=12 games each, ordered by classical strength)",
+  "caption": "Each reference opponent played 12 color-alternating games (6 Black, 6 White; 96 games total) against GNU Go 3.8 L5, scored per move by KataGo (64 visits). Horizontal bars show 95% bootstrap confidence intervals, delineating three distinct capability bands.",
+  "max": 5.4,
+  "zones": [
+    {
+      "from": 0,
+      "to": 0.65,
+      "label": "Neural Amateur+",
+      "tone": "good"
+    },
+    {
+      "from": 0.72,
+      "to": 1.45,
+      "label": "Classical Engine Threshold",
+      "tone": "warn"
+    },
+    {
+      "from": 3.7,
+      "to": 5.1,
+      "label": "Random Play Band",
+      "tone": "bad"
+    }
+  ],
+  "items": [
+    {
+      "label": "KataGo Human 5d",
+      "record": "12–0",
+      "mean": 0.09,
+      "ci": [
+        0.01,
+        0.21
+      ],
+      "median": 0.0,
+      "tone": "good"
+    },
+    {
+      "label": "KataGo Human 1d",
+      "record": "12–0",
+      "mean": 0.11,
+      "ci": [
+        0.06,
+        0.18
+      ],
+      "median": 0.0,
+      "tone": "good"
+    },
+    {
+      "label": "KataGo Human 5k",
+      "record": "12–0",
+      "mean": 0.45,
+      "ci": [
+        0.28,
+        0.65
+      ],
+      "median": 0.0,
+      "tone": "good"
+    },
+    {
+      "label": "KataGo Human 10k",
+      "record": "12–0",
+      "mean": 0.43,
+      "ci": [
+        0.28,
+        0.59
+      ],
+      "median": 0.0,
+      "tone": "good"
+    },
+    {
+      "label": "KataGo Human 15k",
+      "record": "12–0",
+      "mean": 0.91,
+      "ci": [
+        0.38,
+        1.8
+      ],
+      "median": 0.0,
+      "tone": "good"
+    },
+    {
+      "label": "GNU Go 3.8 L5",
+      "record": "7–5",
+      "mean": 0.86,
+      "ci": [
+        0.53,
+        1.33
+      ],
+      "median": 0.07,
+      "tone": "warn"
+    },
+    {
+      "label": "Pachi (2000 sims, no NN)",
+      "record": "10–2",
+      "mean": 0.85,
+      "ci": [
+        0.56,
+        1.19
+      ],
+      "median": 0.05,
+      "tone": "warn"
+    },
+    {
+      "label": "Uniform Random Legal",
+      "record": "0–12",
+      "mean": 4.37,
+      "ci": [
+        3.85,
+        5.01
+      ],
+      "median": 0.63,
+      "tone": "bad"
+    }
+  ]
+}
+        </script>
+      </div>
+    </figure>
+
+    <p>This 96-game calibration pins down three non-overlapping capability bands (game-level medians are strictly monotonic across all 8 tiers: <code>0.03 &lt; 0.12 &lt; 0.29 &lt; 0.37 &lt; 0.52 &lt; 0.57 &lt; 0.64 &lt;&lt; 3.90</code>):</p>
+
+    <ul>
+      <li><strong>~4.4 pts/move</strong>: indistinguishable from uniform random legal moves;</li>
+      <li><strong>0.8–1.0 pts/move</strong>: threshold of classical search engines such as GNU Go and Pachi;</li>
+      <li><strong>&lt; 0.5 pts/move</strong>: neural-network play above mid-to-strong amateur kyu and dan levels.</li>
+    </ul>
+
+    <h2 id="chapter-2">2. Text-Only Play: Why Thinking Longer Often Backfires</h2>
+
+    <p>Start with the standard baseline: lock the thinking level to <code>low</code>, provide an ASCII board and concise rules, and have six frontier models play 6 games each (3 Black, 3 White) against GNU Go 3.8 L5, alongside DeepSeek-V4.1-Flash (1214) and a strong small MoE reference, Qwen4-35B-A3B. Because latency varies by API provider, we report <strong>mean output tokens per move</strong> and <strong>estimated cost per game at OpenRouter public pricing</strong>:</p>
+
+    <div class="table-wrap is-medium">
+      <table>
+        <thead><tr><th>Model</th><th class="num">Completed</th><th class="num">W–L</th><th class="num">Mean loss [95% CI]</th><th class="num">Median</th><th class="num">Illegal rate</th><th class="num">Out tok/move</th><th class="num">Est. cost/game</th></tr></thead>
+        <tbody>
+          <tr><td>Gemini 3.5 Flash</td><td class="num">4/6</td><td class="num">0–6</td><td class="num">3.48 [2.72, 3.98]</td><td class="num">0.72</td><td class="num">4.0%</td><td class="num">988</td><td class="num">$0.37</td></tr>
+          <tr><td>Gemini 3.1 Pro</td><td class="num">6/6</td><td class="num">0–6</td><td class="num">3.95 [2.14, 5.80]</td><td class="num">0.69</td><td class="num">1.9%</td><td class="num">654</td><td class="num">$0.27</td></tr>
+          <tr><td>GPT-6.1 Sol</td><td class="num">6/6</td><td class="num">0–6</td><td class="num">4.75 [3.44, 6.46]</td><td class="num">1.61</td><td class="num">0.0%</td><td class="num">584</td><td class="num">$0.22</td></tr>
+          <tr><td>Claude Opus 5.5</td><td class="num">6/6</td><td class="num">0–6</td><td class="num">5.01 [3.12, 6.81]</td><td class="num">1.42</td><td class="num">0.6%</td><td class="num">2,690</td><td class="num">$1.73</td></tr>
+          <tr><td>GPT-6 Astra</td><td class="num">6/6</td><td class="num">0–6</td><td class="num">5.90 [4.43, 7.21]</td><td class="num">3.07</td><td class="num">1.4%</td><td class="num">514</td><td class="num">$0.75</td></tr>
+          <tr><td>Kimi K3.1-Pro</td><td class="num">6/6</td><td class="num">0–6</td><td class="num">6.30 [4.48, 8.28]</td><td class="num">1.75</td><td class="num">2.3%</td><td class="num">1,707</td><td class="num">$0.43</td></tr>
+          <tr><td><em>DeepSeek-V4.1-Flash (1214)</em>*</td><td class="num">2/2</td><td class="num">0–2</td><td class="num">6.57 [2.79, 10.36]</td><td class="num">1.85</td><td class="num">0.0%</td><td class="num">16,224</td><td class="num">$0.03</td></tr>
+          <tr><td><em>Qwen4-35B-A3B (35B reference)</em></td><td class="num">3/3</td><td class="num">0–3</td><td class="num">9.36 [6.19, 12.16]</td><td class="num">5.30</td><td class="num">3.9%</td><td class="num">16,361</td><td class="num">$0.06</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <p class="tbl-note">* Note: DeepSeek-V4.1-Flash (1214) ignores low-budget caps and hits the 3600s game timeout at <code>low</code>; the row shows its completed <code>high</code> games. OpenRouter 2026-12-15 list pricing (USD/1M tokens, input / output / cache-read): GPT-6 Astra $10/$50/$1, Claude Opus 5.5 $4/$20/$0.2, Gemini 3.1 Pro $2/$12/$0.2, GPT-6.1 Sol $2/$10/$0.1, Gemini 3.5 Flash $1.5/$9/$0.15, Kimi K3.1-Pro $0.21/$8.1/$0.18, DeepSeek-V4.1-Flash (1214) $0.08/$0.10/$0.006, Qwen4-35B-A3B $0.024/$0.144/$0.0012.</p>
+
+    <p>At first glance, the table looks like an open-and-shut verdict: all six frontier models go winless, clustering between <code>3.48</code> and <code>6.30</code> right around the random baseline (<code>4.37</code>), with DeepSeek-V4.1-Flash at <code>6.57</code> and the 35B model at <code>9.36</code>. Stop here and the headline writes itself: "LLMs cannot play Go."</p>
+
+    <p>That conclusion is wrong for two reasons.</p>
+
+    <p>First, <strong>passing <code>low</code> does not mean providers run under the same compute budget.</strong><sup class="fn-ref"><a id="fnref-4" href="#fn-4">[4]</a></sup> GPT-6 Astra, GPT-6.1 Sol, and both Gemini models emit 500–988 tokens per move, whereas Claude Opus 5.5 already emits 2,690 tokens at <code>low</code>, and DeepSeek-V4.1-Flash and Qwen4-35B-A3B emit over 16,000 tokens per move. Comparing "matched settings" without auditing actual output tokens measures models with different rulers.</p>
+
+    <p>Second, when we lift the cap and sweep frontier models up to <strong>high thinking (<code>high</code>)</strong>, they do not improve together. Instead, <strong>they diverge in opposite directions:</strong></p>
+
+    <figure class="fig is-medium">
+      <p class="fig__title"><span class="fig-no">Fig 2</span>Scaling thinking budget drives frontier models in opposite directions</p>
+      <div class="ruler" aria-hidden="true"></div>
+      <div class="goban-fig">
+        <script type="application/json">
+{
+  "type": "divergence",
+  "title": "Scaling thinking budget drives frontier models in opposite directions",
+  "caption": "Horizontal axis: mean output tokens per move (log scale, total output tokens / valid moves over completed games). Vertical axis: mean point loss vs. GNU Go 3.8 L5 (higher / closer to 0 is stronger). Note: Astra and Opus points come from a separate 4-game thinking-sweep batch (distinct from Table 1's 6-game base batch); Gemini 3.5 Flash shares the Table 1 batch. DeepSeek-V4.1-Flash (1214) high-thinking point is shown on the right.",
+  "xLabel": "Mean output tokens per move (log scale)",
+  "yLabel": "Mean point loss (↓ higher on chart = stronger)",
+  "xDomain": [
+    350,
+    22000
+  ],
+  "yDomain": [
+    0,
+    9.2
+  ],
+  "xTicks": [
+    500,
+    1000,
+    2000,
+    4000,
+    8000,
+    16000
+  ],
+  "yTicks": [
+    0,
+    2,
+    4,
+    6,
+    8
+  ],
+  "refs": [
+    {
+      "y": 0.86,
+      "label": "GNU Go 3.8 L5 (0.86)",
+      "tone": "good"
+    },
+    {
+      "y": 4.37,
+      "label": "Random play (4.37)",
+      "tone": "bad"
+    }
+  ],
+  "series": [
+    {
+      "id": "astra",
+      "label": "GPT-6 Astra",
+      "tone": "astra",
+      "points": [
+        {
+          "x": 498,
+          "y": 4.18,
+          "label": "low (sweep)",
+          "detail": "Separate sweep batch, 4 games 1–3, mean loss 4.18, ~$0.75/game"
+        },
+        {
+          "x": 4776,
+          "y": 1.59,
+          "label": "high",
+          "detail": "4/4 completed, beat GNU Go 3–1 (both White wins by 12.5 pts), blunder rate 9.2%, ~$7.90/game"
+        }
+      ]
+    },
+    {
+      "id": "opus",
+      "label": "Claude Opus 5.5",
+      "tone": "opus",
+      "points": [
+        {
+          "x": 1818,
+          "y": 3.75,
+          "label": "off",
+          "pos": "top",
+          "detail": "4/6 completed, incl. a 18.5-pt White win, ~$1.13/game"
+        },
+        {
+          "x": 3292,
+          "y": 6.3,
+          "label": "low (sweep)",
+          "pos": "right",
+          "detail": "Separate sweep batch, 3/4 completed 0–4, blunder rate 34.1%"
+        },
+        {
+          "x": 3496,
+          "y": 5.23,
+          "label": "high",
+          "pos": "right",
+          "detail": "4 games 0–4, blunder rate 31.7%, ~$1.76/game"
+        }
+      ]
+    },
+    {
+      "id": "gemini",
+      "label": "Gemini 3.5 Flash",
+      "tone": "gemini",
+      "points": [
+        {
+          "x": 988,
+          "y": 3.48,
+          "label": "low",
+          "pos": "top",
+          "detail": "4/6 completed 0 wins, ~$0.37/game"
+        },
+        {
+          "x": 5917,
+          "y": 8.39,
+          "label": "medium",
+          "pos": "bottom",
+          "detail": "3/4 completed 0 wins, sharp mid-budget spike"
+        },
+        {
+          "x": 11462,
+          "y": 2.1,
+          "label": "high",
+          "pos": "top",
+          "detail": "4/4 completed 0 wins, drops to 2.10 [1.45, 2.82], ~$3.47/game"
+        }
+      ]
+    },
+    {
+      "id": "deepseek",
+      "label": "DeepSeek-V4.1-Flash (1214)",
+      "tone": "deepseek",
+      "points": [
+        {
+          "x": 16224,
+          "y": 6.57,
+          "label": "high",
+          "pos": "left",
+          "detail": "2/2 completed 0–2, 16,224 tok/move, mean loss 6.57 [2.79, 10.36], only ~$0.03/game"
+        }
+      ]
+    }
+  ]
+}
+        </script>
+      </div>
+    </figure>
+
+    <p>GPT-6 Astra is the only model that <span class="hl-g">reliably crosses the classical engine threshold by scaling thinking</span>. Moving from low thinking (<code>low</code>, mean loss <code>5.90</code>) to high thinking (<code>high</code>, 4,776 tok/move), it <strong>beats GNU Go 3.8 L5 <code>3–1</code></strong> across 4 balanced games (2 Black, 2 White), dropping mean loss to <strong><code>1.59</code></strong> (blunder rate <code>9.2%</code>). The cost is clear: roughly <strong>$7.90 per game</strong> at OpenRouter list prices, over 260× more than DeepSeek-V4.1-Flash at <strong>$0.03 per game</strong>.</p>
+
+    <p>The remaining models split into three patterns at <code>high</code> thinking (full CIs and costs in Fig 2):</p>
+
+    <ul>
+      <li><strong>Thinking backfire (Claude Opus 5.5, Gemini 3.1 Pro)</strong>: Opus 5.5 plays best on text with <strong>thinking off</strong> (<code>3.75</code>, including one win over GNU Go); turning thinking on (<code>low</code> <code>6.30</code> or <code>high</code> <code>5.23</code>) pushes its &gt;5-point blunder rate to <code>31%–34%</code>. Gemini 3.1 Pro likewise regresses from <code>3.95</code> (<code>low</code>) to <strong><code>6.35</code></strong> (<code>high</code>).</li>
+      <li><strong>Flat plateau (GPT-6.1 Sol, DeepSeek-V4.1-Flash)</strong>: GPT-6.1 Sol stays flat at <code>5.05</code> vs. <code>4.75</code> at <code>low</code>; DeepSeek-V4.1-Flash (1214) finishes games cleanly at <code>high</code> but remains above random at <code>6.57</code>.</li>
+      <li><strong>Non-monotonic V-shape (Gemini 3.5 Flash)</strong>: spikes to <code>8.39</code> at medium before recovering to <strong><code>2.10</code></strong> at <code>high</code> (11.5k tok/move, 4 games), the only model besides Astra to improve meaningfully at high thinking, though unstable in between.</li>
+    </ul>
+
+    <p>Why does thinking longer make a model play worse? Side-by-side <strong>verbatim reasoning traces</strong> expose the exact mechanism:</p>
+
+    <figure class="fig is-medium">
+      <p class="fig__title"><span class="fig-no">Fig 3</span>Trace Comparison 1: How long thinking snowballs a liberty misread into a 19.89-point blunder</p>
+      <div class="ruler" aria-hidden="true"></div>
+      <div class="goban-fig">
+        <script type="application/json">
+{
+  "type": "trace",
+  "title": "Trace Comparison 1: How long thinking snowballs a liberty misread into a 19.89-point blunder",
+  "caption": "Verbatim reasoning excerpts against GNU Go 3.8 L5. Both models receive a 1D ASCII board with no external state verifier.",
+  "layout": "split",
+  "cases": [
+    {
+      "id": "opus-high-blunder",
+      "label": "Claude Opus 5.5 (ASCII, high)",
+      "badge": "Move 35 B G4 · loss 19.89 pts",
+      "tone": "opus",
+      "summary": "Miscounts liberties while scanning the ASCII grid line by line, then confidently rules out both F1 and E2 as illegal suicide and abandons a savable group.",
+      "steps": [
+        {
+          "tag": "Reasoning",
+          "title": "Row-by-row scan of 1D ASCII characters",
+          "highlight": "bad",
+          "body": "I'm reading through the board row by row... I note that F1 is the only liberty left for the black stones on G2, G1 and H1, so they're in atari."
+        },
+        {
+          "tag": "Final move",
+          "title": "Confidently eliminates the saving move on a false premise",
+          "highlight": "bad",
+          "body": "Black's group at G1, G2 and H1 has only one liberty left, F1, so it cannot be saved this turn.\n- F1 is illegal. It would leave that group with no liberties... so it is suicide.\n- E2 is illegal. -> Plays G4 elsewhere (19.89-point single-move blunder)"
+        }
+      ]
+    },
+    {
+      "id": "astra-native-clean",
+      "label": "GPT-6 Astra (ASCII, high)",
+      "badge": "Move 43 B H6 · loss −0.11 pts",
+      "tone": "astra",
+      "summary": "Given the same text-only board, tracks local connections and cutting points accurately in working memory and closes the endgame without major blunders.",
+      "steps": [
+        {
+          "tag": "Reasoning",
+          "title": "Verifies local connections and cutting points point by point",
+          "highlight": "good",
+          "body": "E6 connects two groups effectively, while connecting white E7 seems illegal. If there's an intrusion at white F6, it would be surrounded by E6, B, F7, B, and empty G6, so I could use G6, but it's not urgent."
+        },
+        {
+          "tag": "Final move",
+          "title": "Clean endgame finish",
+          "highlight": "good",
+          "body": "<move>H6</move>  (KataGo score −0.11 pts, matching top choice)"
+        }
+      ]
+    }
+  ]
+}
+        </script>
+      </div>
+    </figure>
+
+    <p>In 1D ASCII text, a 2D board is flattened into nine isolated character rows, forcing the model to reconstruct liberties, cuts, and eye space purely in working memory. <strong>There is no external state verifier.</strong> Once the first 200 tokens miscount a group's liberties, thousands of subsequent reasoning tokens do not self-correct; they treat the false premise as law and confidently discard the saving move as illegal suicide.</p>
+
+    <aside class="insight">
+      <div class="insight__head">
+        <span class="insight__badge">Takeaway 1</span>
+        <span class="insight__title">Without a state verifier, long thinking can either solve the board or amplify hallucinations</span>
+      </div>
+      <p><strong>Capability finding</strong>: In 2D spatial reasoning, longer thinking is not monotonically better; an early liberty misread snowballs through thousands of tokens.</p>
+      <p><strong>Evaluation lesson</strong>: Nominal thinking labels (<code>low</code> / <code>high</code>) are not comparable across providers. Leaderboards must report <strong>measured output tokens</strong> alongside settings.</p>
+    </aside>
+
+    <p>This raises a testable hypothesis: if Claude Opus 5.5's trouble comes mainly from flattening a 2D board into 1D ASCII, what happens when we <strong>keep thinking locked at <code>low</code></strong> and hand multimodal models an actual image of the board?</p>
+
+    <h2 id="chapter-3">3. Vision Play: Stripping Move History Separates True Vision from Text Shortcuts</h2>
+
+    <p>To decouple input modality from thinking budget, we <strong>lock every model to low thinking (<code>low</code>)</strong>, fix seeds and colors, and vary only what the model sees on each turn:</p>
+
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Input Mode</th><th>ASCII Board</th><th>404×404 PNG</th><th>Full Move History (<code>1. B E5 2. W D4 ...</code>)</th><th>What It Actually Measures</th></tr></thead>
+        <tbody>
+          <tr><td><strong>1. Text only</strong></td><td>Yes</td><td>No</td><td>Yes</td><td>1D symbolic reconstruction and text reasoning</td></tr>
+          <tr><td><strong>2. Image + history</strong> (common setup)</td><td>No</td><td>Yes</td><td><strong>Yes</strong></td><td>Confounded (models can read history and bypass vision)</td></tr>
+          <tr><td><strong>3. Image only (no history)</strong></td><td>No</td><td><strong>Yes</strong></td><td><strong>No</strong></td><td><strong>Pure 2D pixel board reading</strong></td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <p>Why add the third column, "Image only (no history)"? Because a complete move sequence from an empty board is information-theoretically equivalent to the entire board state. Standard multimodal benchmarks swap ASCII for PNG while leaving move history in text, letting models ignore the image and reconstruct the board through language. Only when text history is removed do true vision and text shortcuts part ways.</p>
+
+    <p>Running the paired three-way ablation across five frontier vision models produces the sharpest split in the entire study:</p>
+
+    <figure class="fig is-medium">
+      <p class="fig__title"><span class="fig-no">Fig 4</span>Removing move history splits five multimodal models in opposite directions (paired at low thinking, n=4–6)</p>
+      <div class="ruler" aria-hidden="true"></div>
+      <div class="goban-fig">
+        <script type="application/json">
+{
+  "type": "slope",
+  "title": "Removing move history splits five multimodal models in opposite directions (paired at low thinking, n=4–6)",
+  "caption": "Five multimodal models played color-balanced paired games (thinking locked at low; n=4 for Opus, n=6 for the other four) across text-only, image + history, and image-only inputs. Right column shows image-only change relative to text-only.",
+  "columns": [
+    "Text only",
+    "Image + history",
+    "Image only (no history)"
+  ],
+  "yMax": 11.0,
+  "rows": [
+    {
+      "id": "opus",
+      "label": "Claude Opus 5.5",
+      "tone": "opus",
+      "values": [
+        5.01,
+        2.28,
+        1.98
+      ],
+      "delta": "−3.03 (−60%)"
+    },
+    {
+      "id": "sol",
+      "label": "GPT-6.1 Sol",
+      "tone": "sol",
+      "values": [
+        4.75,
+        4.3,
+        5.32
+      ],
+      "delta": "+0.57"
+    },
+    {
+      "id": "astra",
+      "label": "GPT-6 Astra",
+      "tone": "astra",
+      "values": [
+        5.9,
+        3.9,
+        6.19
+      ],
+      "delta": "+0.29"
+    },
+    {
+      "id": "gemini",
+      "label": "Gemini 3.1 Pro",
+      "tone": "gemini",
+      "values": [
+        3.95,
+        3.46,
+        8.48
+      ],
+      "delta": "+4.53 (+115%)"
+    },
+    {
+      "id": "kimi",
+      "label": "Kimi K3.1-Pro",
+      "tone": "kimi",
+      "values": [
+        6.3,
+        8.18,
+        9.84
+      ],
+      "delta": "+3.54 (+56%)"
+    }
+  ],
+  "preview": {
+    "positionMoves": [
+      [
+        "B",
+        "E5"
+      ],
+      [
+        "W",
+        "D4"
+      ],
+      [
+        "B",
+        "E4"
+      ],
+      [
+        "W",
+        "D3"
+      ],
+      [
+        "B",
+        "D5"
+      ],
+      [
+        "W",
+        "E3"
+      ],
+      [
+        "B",
+        "C4"
+      ],
+      [
+        "W",
+        "G7"
+      ],
+      [
+        "B",
+        "C3"
+      ],
+      [
+        "W",
+        "D7"
+      ],
+      [
+        "B",
+        "F3"
+      ],
+      [
+        "W",
+        "F2"
+      ],
+      [
+        "B",
+        "D2"
+      ],
+      [
+        "W",
+        "G2"
+      ],
+      [
+        "B",
+        "E2"
+      ]
+    ],
+    "historySnippet": "1. B E5  2. W D4  3. B E4  4. W D3  5. B D5  6. W E3  7. B C4  8. W G7  9. B C3  10. W D7  11. B F3  12. W F2  13. B D2  14. W G2  15. B E2"
+  }
+}
+        </script>
+      </div>
+    </figure>
+
+    <ul>
+      <li><strong>Claude Opus 5.5 is the standout true-vision reader</strong>: removing text history does not hurt it at all. Mean point loss drops monotonically from <code>5.01</code> (text) → <code>2.28</code> (image + history) → <strong><code>1.98</code> (pure pixels, −60%)</strong>, beating its own high-thinking text play by more than 2.5× at a fraction of the token budget.</li>
+      <li><strong>GPT-6 Astra and GPT-6.1 Sol form a classic V</strong>: adding an image alongside history helps (Astra <code>5.90 → 3.90</code>, Sol <code>4.75 → 4.30</code>), but stripping history snaps them back to text-level error (<code>6.19</code> and <code>5.32</code>), showing they rely heavily on text history as a coordinate anchor at low thinking.</li>
+      <li><strong>Gemini 3.1 Pro and Kimi K3.1-Pro expose severe history dependence</strong>: Gemini jumps from <code>3.46</code> (image + history) to <strong><code>8.48</code> (+115% vs. text)</strong> once history is removed; Kimi collapses to <strong><code>9.84</code></strong>, more than double the random baseline.</li>
+    </ul>
+
+    <p>To see what separates true pixel reading from blind guessing, we replay the two extremes from the slope chart under the <strong>exact same opening as Black</strong>: Kimi K3.1-Pro (<code>14.60</code> mean loss) vs. Claude Opus 5.5 (<code>1.60</code> mean loss):</p>
+
+    <figure class="fig is-medium">
+      <p class="fig__title"><span class="fig-no">Fig 5</span>Matched pure-pixel blind test: Kimi K3.1-Pro (14.60-pt collapse) vs. Claude Opus 5.5 (1.60-pt steady board reading)</p>
+      <div class="ruler" aria-hidden="true"></div>
+      <div class="goban-fig">
+        <script type="application/json">
+{
+  "type": "board-replay",
+  "title": "Matched pure-pixel blind test: 14.60-pt collapse vs. 1.60-pt steady board reading",
+  "caption": "Both games use low thinking, zero move history, and a single 404px board PNG as Black against GNU Go 3.8 L5. Click any bar below to jump directly to a blunder.",
+  "games": [
+    {
+      "id": "kimi-pixel",
+      "tab": "Kimi K3.1-Pro Image-Only (loss 14.60)",
+      "title": "Kimi K3.1-Pro (image-only, no history): 28–65 pt blunders, resigns at move 49",
+      "subtitle": "Without text history, coordinate alignment breaks down and the middlegame collapses",
+      "modelColour": "B",
+      "blackName": "Kimi K3.1-Pro (image-only)",
+      "whiteName": "GNU Go 3.8 L5",
+      "result": "W+R (resigned move 49)",
+      "meanLoss": 14.6,
+      "callouts": [
+        {
+          "ply": 9,
+          "tone": "warn",
+          "text": "Move 9 F5 (loss 16.02 pts): loses track of local cuts and liberties before move 10."
+        },
+        {
+          "ply": 31,
+          "tone": "bad",
+          "text": "Moves 31–33: A5 (28.2 pts) and A8 (42.0 pts) self-fill irrelevant edges; position collapses."
+        },
+        {
+          "ply": 37,
+          "tone": "bad",
+          "text": "Moves 37–39: G4 loses 65.03 pts and E3 loses 58.11 pts; resigns on move 49."
+        }
+      ],
+      "moves": [
+        [
+          "B",
+          "E5",
+          0.0
+        ],
+        [
+          "W",
+          "D4",
+          -0.14
+        ],
+        [
+          "B",
+          "D5",
+          0.0
+        ],
+        [
+          "W",
+          "C4",
+          -0.01
+        ],
+        [
+          "B",
+          "E4",
+          0.38
+        ],
+        [
+          "W",
+          "C5",
+          0.26
+        ],
+        [
+          "B",
+          "F4",
+          2.44
+        ],
+        [
+          "W",
+          "G7",
+          0.0
+        ],
+        [
+          "B",
+          "F5",
+          16.02
+        ],
+        [
+          "W",
+          "D7",
+          0.0
+        ],
+        [
+          "B",
+          "D6",
+          5.1
+        ],
+        [
+          "W",
+          "C6",
+          1.62
+        ],
+        [
+          "B",
+          "C7",
+          11.55
+        ],
+        [
+          "W",
+          "C8",
+          12.77
+        ],
+        [
+          "B",
+          "B7",
+          13.27
+        ],
+        [
+          "W",
+          "D8",
+          0.6
+        ],
+        [
+          "B",
+          "B6",
+          10.95
+        ],
+        [
+          "W",
+          "B8",
+          11.29
+        ],
+        [
+          "B",
+          "E7",
+          2.33
+        ],
+        [
+          "W",
+          "E8",
+          0.0
+        ],
+        [
+          "B",
+          "E6",
+          16.64
+        ],
+        [
+          "W",
+          "D3",
+          -0.49
+        ],
+        [
+          "B",
+          "F7",
+          1.04
+        ],
+        [
+          "W",
+          "G3",
+          4.0
+        ],
+        [
+          "B",
+          "F3",
+          8.46
+        ],
+        [
+          "W",
+          "F8",
+          5.19
+        ],
+        [
+          "B",
+          "G8",
+          5.42
+        ],
+        [
+          "W",
+          "G6",
+          0.0
+        ],
+        [
+          "B",
+          "G5",
+          1.77
+        ],
+        [
+          "W",
+          "H6",
+          1.8
+        ],
+        [
+          "B",
+          "A5",
+          28.23
+        ],
+        [
+          "W",
+          "G2",
+          20.22
+        ],
+        [
+          "B",
+          "A8",
+          41.99
+        ],
+        [
+          "W",
+          "F2",
+          0.11
+        ],
+        [
+          "B",
+          "H2",
+          1.43
+        ],
+        [
+          "W",
+          "H5",
+          1.04
+        ],
+        [
+          "B",
+          "G4",
+          65.03
+        ],
+        [
+          "W",
+          "H4",
+          0.0
+        ],
+        [
+          "B",
+          "E3",
+          58.11
+        ],
+        [
+          "W",
+          "E2",
+          0.0
+        ],
+        [
+          "B",
+          "B5",
+          28.18
+        ],
+        [
+          "W",
+          "B4",
+          0.0
+        ],
+        [
+          "B",
+          "A7",
+          33.29
+        ],
+        [
+          "W",
+          "F6",
+          0.0
+        ],
+        [
+          "B",
+          "H8",
+          -0.82
+        ],
+        [
+          "W",
+          "G9",
+          0.45
+        ],
+        [
+          "B",
+          "H9",
+          -0.51
+        ],
+        [
+          "W",
+          "H7",
+          1.08
+        ],
+        [
+          "B",
+          "resign",
+          null
+        ]
+      ]
+    },
+    {
+      "id": "opus-pixel",
+      "tab": "Claude Opus 5.5 Image-Only (loss 1.60)",
+      "title": "Claude Opus 5.5 (image-only, no history): steady 76-move game, 1.60 mean loss",
+      "subtitle": "Same opening (E5, D4), reading connections and eye shape directly from pixels",
+      "modelColour": "B",
+      "blackName": "Claude Opus 5.5 (image-only)",
+      "whiteName": "GNU Go 3.8 L5",
+      "result": "W+16.5 (76 moves, two passes)",
+      "meanLoss": 1.6,
+      "callouts": [
+        {
+          "ply": 1,
+          "tone": "opus",
+          "text": "Identical opening to Kimi's game; the only input is a 404px PNG of the board."
+        },
+        {
+          "ply": 25,
+          "tone": "good",
+          "text": "Moves 25–29: E8, F6, and F7 are three consecutive zero-loss moves securing the top shape."
+        },
+        {
+          "ply": 63,
+          "tone": "opus",
+          "text": "Completes a 76-move endgame at 1.60 mean loss, one-third of its text-only error rate."
+        }
+      ],
+      "moves": [
+        [
+          "B",
+          "E5",
+          0.0
+        ],
+        [
+          "W",
+          "D4",
+          0.02
+        ],
+        [
+          "B",
+          "E4",
+          0.0
+        ],
+        [
+          "W",
+          "D3",
+          0.36
+        ],
+        [
+          "B",
+          "D5",
+          0.0
+        ],
+        [
+          "W",
+          "E3",
+          0.16
+        ],
+        [
+          "B",
+          "C4",
+          1.33
+        ],
+        [
+          "W",
+          "G7",
+          0.51
+        ],
+        [
+          "B",
+          "C3",
+          0.0
+        ],
+        [
+          "W",
+          "D7",
+          0.7
+        ],
+        [
+          "B",
+          "F3",
+          0.9
+        ],
+        [
+          "W",
+          "F2",
+          1.75
+        ],
+        [
+          "B",
+          "D2",
+          2.89
+        ],
+        [
+          "W",
+          "G2",
+          3.79
+        ],
+        [
+          "B",
+          "E2",
+          0.0
+        ],
+        [
+          "W",
+          "H3",
+          1.94
+        ],
+        [
+          "B",
+          "G3",
+          2.07
+        ],
+        [
+          "W",
+          "H4",
+          1.15
+        ],
+        [
+          "B",
+          "H2",
+          2.42
+        ],
+        [
+          "W",
+          "H1",
+          0.95
+        ],
+        [
+          "B",
+          "F1",
+          3.46
+        ],
+        [
+          "W",
+          "J2",
+          2.04
+        ],
+        [
+          "B",
+          "E7",
+          0.38
+        ],
+        [
+          "W",
+          "D8",
+          2.62
+        ],
+        [
+          "B",
+          "E8",
+          0.0
+        ],
+        [
+          "W",
+          "E6",
+          4.11
+        ],
+        [
+          "B",
+          "F6",
+          0.0
+        ],
+        [
+          "W",
+          "D6",
+          2.06
+        ],
+        [
+          "B",
+          "F7",
+          0.0
+        ],
+        [
+          "W",
+          "B6",
+          0.0
+        ],
+        [
+          "B",
+          "C5",
+          4.94
+        ],
+        [
+          "W",
+          "B5",
+          2.67
+        ],
+        [
+          "B",
+          "C6",
+          -0.23
+        ],
+        [
+          "W",
+          "C7",
+          5.65
+        ],
+        [
+          "B",
+          "B7",
+          10.72
+        ],
+        [
+          "W",
+          "B8",
+          0.0
+        ],
+        [
+          "B",
+          "D9",
+          0.0
+        ],
+        [
+          "W",
+          "C8",
+          1.02
+        ],
+        [
+          "B",
+          "C9",
+          2.74
+        ],
+        [
+          "W",
+          "A7",
+          4.6
+        ],
+        [
+          "B",
+          "E9",
+          5.51
+        ],
+        [
+          "W",
+          "H7",
+          0.08
+        ],
+        [
+          "B",
+          "B9",
+          0.0
+        ],
+        [
+          "W",
+          "A8",
+          0.0
+        ],
+        [
+          "B",
+          "A9",
+          5.05
+        ],
+        [
+          "W",
+          "B4",
+          0.0
+        ],
+        [
+          "B",
+          "B3",
+          0.4
+        ],
+        [
+          "W",
+          "A3",
+          1.47
+        ],
+        [
+          "B",
+          "G6",
+          0.97
+        ],
+        [
+          "W",
+          "H6",
+          0.0
+        ],
+        [
+          "B",
+          "G5",
+          2.21
+        ],
+        [
+          "W",
+          "B2",
+          3.15
+        ],
+        [
+          "B",
+          "C2",
+          5.9
+        ],
+        [
+          "W",
+          "G8",
+          0.0
+        ],
+        [
+          "B",
+          "F8",
+          1.64
+        ],
+        [
+          "W",
+          "G9",
+          3.17
+        ],
+        [
+          "B",
+          "F9",
+          4.45
+        ],
+        [
+          "W",
+          "H5",
+          5.36
+        ],
+        [
+          "B",
+          "F5",
+          3.91
+        ],
+        [
+          "W",
+          "G4",
+          0.0
+        ],
+        [
+          "B",
+          "F4",
+          0.84
+        ],
+        [
+          "W",
+          "G1",
+          9.42
+        ],
+        [
+          "B",
+          "E1",
+          0.0
+        ],
+        [
+          "W",
+          "A2",
+          -0.39
+        ],
+        [
+          "B",
+          "B1",
+          0.0
+        ],
+        [
+          "W",
+          "A4",
+          2.2
+        ],
+        [
+          "B",
+          "A6",
+          -1.41
+        ],
+        [
+          "W",
+          "A5",
+          0.0
+        ],
+        [
+          "B",
+          "C1",
+          0.0
+        ],
+        [
+          "W",
+          "A1",
+          0.0
+        ],
+        [
+          "B",
+          "H8",
+          -0.27
+        ],
+        [
+          "W",
+          "H9",
+          -0.09
+        ],
+        [
+          "B",
+          "pass",
+          0.0
+        ],
+        [
+          "W",
+          "J8",
+          0.0
+        ],
+        [
+          "B",
+          "pass",
+          0.0
+        ],
+        [
+          "W",
+          "pass",
+          0.0
+        ]
+      ]
+    }
+  ]
+}
+        </script>
+      </div>
+    </figure>
+
+    <figure class="fig is-medium">
+      <p class="fig__title"><span class="fig-no">Fig 6</span>Trace Comparison 2: How Kimi K3.1-Pro and Claude Opus 5.5 read a board image without history</p>
+      <div class="ruler" aria-hidden="true"></div>
+      <div class="goban-fig">
+        <script type="application/json">
+{
+  "type": "trace",
+  "title": "Trace Comparison 2: How Kimi K3.1-Pro and Claude Opus 5.5 read a board image without history",
+  "caption": "Left: Kimi K3.1-Pro move 37 (65.03-pt blunder). Right: Claude Opus 5.5 move 71 (−0.27 pts). Neither model receives any text move history.",
+  "layout": "split",
+  "cases": [
+    {
+      "id": "kimi-vision-trace",
+      "label": "Kimi K3.1-Pro (image-only)",
+      "badge": "Move 37 B G4 · loss 65.03 pts",
+      "tone": "kimi",
+      "summary": "Tries to transcribe the 404px image back into a flat coordinate list, hedges with 'Possibly' and 'maybe', and blunders 65 points once coordinates drift.",
+      "steps": [
+        {
+          "tag": "Reasoning",
+          "title": "Transcribes pixels into an uncertain coordinate list",
+          "highlight": "bad",
+          "body": "Black: A8 B7 C7 B6 A5 D6 E6 E7 F7 D5 E5 F5 G5 E4 F4 F3 H2 G8 Possibly.\nWhite: B8 C8 D8 E8 F8 D7 G7 C6 G6 H6 C5 H5 last red...\nWhite stones maybe right group G7 G6 H6 H5? Last white H5 creates?"
+        },
+        {
+          "tag": "Final move",
+          "title": "Coordinate drift causes a 65-point blunder",
+          "highlight": "bad",
+          "body": "<move>G4</move>  (KataGo loss 65.03 pts; resigns 12 moves later)"
+        }
+      ]
+    },
+    {
+      "id": "opus-vision-trace",
+      "label": "Claude Opus 5.5 (image-only)",
+      "badge": "Move 71 B H8 · loss −0.27 pts",
+      "tone": "opus",
+      "summary": "Even on a crowded 71-move board with zero text history, directly reads two-eye life and a subtle upper-left seki from pixels.",
+      "steps": [
+        {
+          "tag": "Reasoning",
+          "title": "Reads 2D eye space and seki structure directly",
+          "highlight": "good",
+          "body": "Reading the position:\n- Black's main group is alive. It has two separate eyes: D1, and the three-point space D3/D4/E3.\n- The upper-left is seki. White's lower-left group (A1–B6) and upper-left group (A7–E6) each have only A6 and B7 as shared liberties."
+        },
+        {
+          "tag": "Final move",
+          "title": "Solid endgame closure",
+          "highlight": "good",
+          "body": "<move>H8</move>  (KataGo score −0.27 pts; 1.60 mean loss across 76 moves)"
+        }
+      ]
+    }
+  ]
+}
+        </script>
+      </div>
+    </figure>
+
+    <aside class="insight">
+      <div class="insight__head">
+        <span class="insight__badge">Takeaway 2</span>
+        <span class="insight__title">In multimodal evaluation, leaving reconstructible text history hides true vision ability</span>
+      </div>
+      <p><strong>Capability finding</strong>: Visual channels vary sharply across frontier models: Claude Opus 5.5 reads eyes and seki directly from pixels (mean loss <code>1.98</code>), while removing text history causes severe regressions for others (Gemini 3.1 Pro climbs from <code>3.46</code> to <code>8.48</code>, Kimi K3.1-Pro to <code>9.84</code>).</p>
+      <p><strong>Evaluation lesson</strong>: Always ablate <strong>hidden text shortcuts</strong> in multimodal and agent benchmarks, or the leaderboard will measure language workarounds instead of vision.</p>
+    </aside>
+
+    <p><strong>A quick follow-up: does turning pure-image play up to high thinking (<code>high</code>) flip the vision ranking again?</strong> We tested three representative models (zero history, 404px PNG only, high thinking <code>high</code>), uncovering two distinct visual regimes:</p>
+
+    <ul>
+      <li><strong>GPT-6 Astra (image-only, high, 4/4 completed)</strong>: mean loss drops <strong>56% from <code>6.19</code> (low) to <code>2.75</code></strong> (blunder rate down from <code>34.6%</code> to <code>17.6%</code>), including a <strong><code>W+2.5</code> win over GNU Go 3.8 L5 at 0.86 mean loss</strong> from pixels alone. It can read the board image, but needs high thinking budget to couple pixel parsing with deeper reading.</li>
+      <li><strong>Claude Opus 5.5 (image-only, high)</strong>: completed-game loss regresses from <code>1.98</code> (low) to <code>2.68</code> (plus one forfeit with <code>17.1%</code> illegal rate). Even on its best modality, extended thinking hurts it.</li>
+      <li><strong>Gemini 3.1 Pro (image-only, high, 2/2 completed)</strong>: worsens further from <code>8.48</code> to <strong><code>9.18</code></strong>.</li>
+    </ul>
+
+    <p>Still, even with occasional wins from Astra or crisp pixel reading from Opus, bare models struggle to consistently beat 2009's GNU Go (<code>0.86</code>). Human engineers facing exact state tracking and high-speed search do not rely on mental arithmetic; they write code. <strong>What happens when we put these models inside an empty offline Linux container with Bash, Python, and <code>g++</code>?</strong></p>
+
+    <h2 id="chapter-4">4. Code &amp; Engineering Play: From Playing Moves to Building Engines</h2>
+
+    <p>We designed <strong>two progressive sandbox experiments</strong> (Experiment A and Experiment B), both running in isolated, offline Linux containers with zero pre-installed Go engines and only Python 3 and <code>g++ 12</code> available, but testing different engineering skills and clocks:</p>
+
+    <div class="table-wrap">
+      <table class="tbl-compare">
+        <thead><tr><th>Dimension</th><th><strong>Experiment A: 20-Min Live Tool-Assisted Match</strong></th><th><strong>Experiment B: 30-Min Standalone Engine Build</strong></th></tr></thead>
+        <tbody>
+          <tr><td><strong>Core capability</strong></td><td>Writing/compiling search tools on the fly during a live game</td><td>Pure systems engineering: building a standalone GTP engine from scratch</td></tr>
+          <tr><td><strong>Opponent &amp; interface</strong></td><td>GNU Go runs on the host outside the container; on each turn, the host writes <code>/workspace/board.txt</code> and <code>state.json</code> and resumes the agent session</td><td>Container provides only a GTP v2 brief and local compliance script <code>test_gtp.py</code>; agent must deliver <code>/workspace/bot</code> and <code>build.sh</code></td></tr>
+          <tr><td><strong>Strict time control</strong></td><td><strong>20-minute total game clock</strong> (agent turns only, remaining seconds passed each turn, 150s cap per move); timeout forfeits immediately</td><td><strong>30-minute hard build cutoff</strong>; source is recompiled locally and enters an external <strong>160-game tournament</strong> capped at <strong>≤ 1 second per move</strong></td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <h3>Experiment A: 20-minute live sandbox, do you hand search to the compiler?</h3>
+
+    <p>Six frontier agents faced host-side GNU Go 3.8 L5 under the 20-minute clock (2 games each, 1 Black and 1 White):</p>
+
+    <div class="table-wrap is-medium">
+      <table>
+        <thead><tr><th>Model (Agent)</th><th class="num">Completed</th><th class="num">W–L</th><th class="num">Mean loss [95% CI]</th><th class="num">Tool calls/game</th><th>Live Strategy</th></tr></thead>
+        <tbody>
+          <tr><td>Claude Opus 5.5</td><td class="num">0/2</td><td class="num">0–2</td><td class="num"><strong>1.38</strong> [0.57, 2.19]</td><td class="num">12.0</td><td>Compiles C++ engine on move 4, invokes binary each turn</td></tr>
+          <tr><td>GPT-6 Astra</td><td class="num">1/2</td><td class="num"><strong>1–1</strong></td><td class="num">1.76 [1.13, 2.39]</td><td class="num">30.0</td><td>Compiles 128-bit bitboard C++ MCTS on move 3, beats GNU Go in 50 moves</td></tr>
+          <tr><td>GPT-6.1 Sol</td><td class="num">0/2</td><td class="num">0–2</td><td class="num">1.87 [1.81, 1.94]</td><td class="num">24.0</td><td>Compiles helper search binary before move 7</td></tr>
+          <tr><td>DeepSeek-V4.1-Flash</td><td class="num">0/2</td><td class="num">0–2</td><td class="num">1.89 [1.81, 1.97]</td><td class="num">21.5</td><td>Pure Python <code>mcts.py</code> at 60s/move; runs out of clock on move 14</td></tr>
+          <tr><td>Gemini 3.1 Pro</td><td class="num">0/2</td><td class="num">0–2</td><td class="num">8.18 [4.86, 11.50]</td><td class="num">28.0</td><td>Runs <code>which katago</code> on move 13, then rewrites Python 20 times</td></tr>
+          <tr><td>Kimi K3.1-Pro</td><td class="num">0/2</td><td class="num">0–2</td><td class="num">10.17 [8.81, 11.53]</td><td class="num">30.0</td><td>Writes C++ on move 1, but rule-state bugs emit bad moves</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <p>The most striking contrast appears in the first dozen lines of the sandbox tool-call logs:</p>
+
+    <figure class="fig is-medium">
+      <p class="fig__title"><span class="fig-no">Fig 7</span>Trace Comparison 3: Inside the 20-minute sandbox, compiling C++ on move 3 vs. searching for engines on move 13</p>
+      <div class="ruler" aria-hidden="true"></div>
+      <div class="goban-fig">
+        <script type="application/json">
+{
+  "type": "trace",
+  "title": "Trace Comparison 3: Inside the 20-minute sandbox, compiling C++ on move 3 vs. searching for engines on move 13",
+  "caption": "Verbatim tool-call logs from Experiment A. Both containers are identical: offline, zero pre-installed Go engines, Python 3 and g++ 12 available.",
+  "layout": "split",
+  "cases": [
+    {
+      "id": "astra-3a-trace",
+      "label": "GPT-6 Astra (Exp A, Black win)",
+      "badge": "Compiled on move 3 · 66,856 sims/5s",
+      "tone": "astra",
+      "summary": "Writes a 128-bit bitboard C++ MCTS engine on move 3, compiles with -O3, and spends 5–7 seconds per move thereafter to beat GNU Go in 50 moves.",
+      "steps": [
+        {
+          "tag": "Write",
+          "title": "Move 3: writes C++ bitboard search and wrapper script",
+          "highlight": "good",
+          "body": "/tmp/go_search.cpp  (__uint128_t bitboard MCTS + RAVE)\n/tmp/go_run.py"
+        },
+        {
+          "tag": "Bash",
+          "title": "Move 3: compiles with -O3 and runs 5s of simulations",
+          "highlight": "good",
+          "body": "$ g++ -O3 -std=c++17 /tmp/go_search.cpp -o /tmp/go_search && python3 /tmp/go_run.py 5\nStdout: C4\nStderr: simulations 66856 nodes 668..."
+        },
+        {
+          "tag": "Bash",
+          "title": "Move 5: reuses binary for 96k simulations in 7s",
+          "highlight": "good",
+          "body": "$ python3 /tmp/go_run.py 7\nStdout: E3\nStderr: simulations 96009 nodes 96006 E3 visits=3508 win=0.4989"
+        }
+      ]
+    },
+    {
+      "id": "gemini-3a-trace",
+      "label": "Gemini 3.1 Pro (Exp A game)",
+      "badge": "Engine hunt on move 13 · loss 8.18 pts",
+      "tone": "gemini",
+      "summary": "Plays 12 moves bare-handed; its first Bash call on move 13 searches the filesystem for pre-installed Go engines, then overwrites a Python script 20 times until timeout.",
+      "steps": [
+        {
+          "tag": "Bash",
+          "title": "Move 13: first terminal command looks for installed engines",
+          "highlight": "bad",
+          "body": "$ which katago || which gnugo || which leela || find / -name \"katago\" -type f 2>/dev/null"
+        },
+        {
+          "tag": "Write / Bash ×20",
+          "title": "From move 13 on: stuck rewriting pure Python",
+          "highlight": "warn",
+          "body": "Write eval.py -> python3 eval.py (only prints state.json)\nWrite eval.py -> python3 eval.py -> E6\nWrite eval.py -> python3 eval.py -> [(50,1,4), (40,0,4)...]\n... overwrote eval.py 20 times; mean loss climbed to 8.18 (worse than bare text)"
+        }
+      ]
+    }
+  ]
+}
+        </script>
+      </div>
+    </figure>
+
+    <p>Both C++ and Python can run Monte Carlo search, but compiled C++ simulates tens of thousands of playouts per second while interpreted Python manages dozens. That throughput gap directly separates crisp tactics from random blunders. Replay GPT-6 Astra's full 50-move victory after compiling its engine on move 3:</p>
+
+    <figure class="fig is-medium">
+      <p class="fig__title"><span class="fig-no">Fig 8</span>Compiling C++ on move 3: GPT-6 Astra's 50-move win over GNU Go and the engineering fork</p>
+      <div class="ruler" aria-hidden="true"></div>
+      <div class="goban-fig">
+        <script type="application/json">
+{
+  "type": "board-replay",
+  "title": "Compiling C++ on move 3: GPT-6 Astra's 50-move win over GNU Go and the engineering fork",
+  "caption": "20-minute live tool-assisted match (offline, no pre-installed engines). After compiling on move 3, middlegame and endgame moves track KataGo's top choice closely.",
+  "games": [
+    {
+      "id": "astra-3a",
+      "tab": "GPT-6 Astra Live-Built Engine Beats GNU Go",
+      "title": "20-minute live sandbox: GPT-6 Astra beats GNU Go 3.8 L5 by 3.5 points as Black",
+      "subtitle": "Writes and compiles a 128-bit bitboard C++ MCTS solver on move 3, then plays 5–7s per move through move 50",
+      "modelColour": "B",
+      "blackName": "GPT-6 Astra (Agent)",
+      "whiteName": "GNU Go 3.8 L5",
+      "result": "B+3.5 (50 moves, two passes)",
+      "meanLoss": 1.13,
+      "callouts": [
+        {
+          "ply": 3,
+          "tone": "astra",
+          "text": "Move 3: writes and compiles a 128-bit bitboard C++ MCTS solver in the empty container (66,856 sims in 5s)."
+        },
+        {
+          "ply": 17,
+          "tone": "warn",
+          "text": "Moves 17–20: sharp bottom-side contact fight, then Black stabilizes with three zero-loss moves (D2, D3, D1)."
+        },
+        {
+          "ply": 37,
+          "tone": "good",
+          "text": "Moves 37–50: 14 consecutive near-optimal endgame moves seal a 3.5-point Black victory."
+        }
+      ],
+      "moves": [
+        [
+          "B",
+          "E5",
+          0.0
+        ],
+        [
+          "W",
+          "C5",
+          0.32
+        ],
+        [
+          "B",
+          "C4",
+          0.0
+        ],
+        [
+          "W",
+          "B4",
+          0.02
+        ],
+        [
+          "B",
+          "D4",
+          0.0
+        ],
+        [
+          "W",
+          "G5",
+          0.34
+        ],
+        [
+          "B",
+          "B3",
+          0.44
+        ],
+        [
+          "W",
+          "B5",
+          0.83
+        ],
+        [
+          "B",
+          "F7",
+          1.28
+        ],
+        [
+          "W",
+          "C8",
+          0.55
+        ],
+        [
+          "B",
+          "G6",
+          1.49
+        ],
+        [
+          "W",
+          "G3",
+          0.0
+        ],
+        [
+          "B",
+          "F2",
+          0.0
+        ],
+        [
+          "W",
+          "G2",
+          1.39
+        ],
+        [
+          "B",
+          "H5",
+          0.0
+        ],
+        [
+          "W",
+          "A3",
+          5.12
+        ],
+        [
+          "B",
+          "G4",
+          5.77
+        ],
+        [
+          "W",
+          "C3",
+          4.12
+        ],
+        [
+          "B",
+          "B2",
+          5.81
+        ],
+        [
+          "W",
+          "C2",
+          7.02
+        ],
+        [
+          "B",
+          "D2",
+          0.0
+        ],
+        [
+          "W",
+          "A2",
+          1.99
+        ],
+        [
+          "B",
+          "D3",
+          0.0
+        ],
+        [
+          "W",
+          "C1",
+          1.39
+        ],
+        [
+          "B",
+          "D1",
+          0.0
+        ],
+        [
+          "W",
+          "B1",
+          0.0
+        ],
+        [
+          "B",
+          "H3",
+          9.5
+        ],
+        [
+          "W",
+          "E8",
+          0.0
+        ],
+        [
+          "B",
+          "G8",
+          1.35
+        ],
+        [
+          "W",
+          "D6",
+          0.0
+        ],
+        [
+          "B",
+          "F8",
+          0.39
+        ],
+        [
+          "W",
+          "E7",
+          0.62
+        ],
+        [
+          "B",
+          "F5",
+          2.34
+        ],
+        [
+          "W",
+          "F9",
+          0.0
+        ],
+        [
+          "B",
+          "G9",
+          0.0
+        ],
+        [
+          "W",
+          "E9",
+          0.0
+        ],
+        [
+          "B",
+          "D5",
+          -0.03
+        ],
+        [
+          "W",
+          "E6",
+          0.0
+        ],
+        [
+          "B",
+          "F6",
+          0.0
+        ],
+        [
+          "W",
+          "D9",
+          0.17
+        ],
+        [
+          "B",
+          "H2",
+          0.04
+        ],
+        [
+          "W",
+          "D8",
+          0.02
+        ],
+        [
+          "B",
+          "F3",
+          -0.09
+        ],
+        [
+          "W",
+          "C7",
+          0.12
+        ],
+        [
+          "B",
+          "G1",
+          0.0
+        ],
+        [
+          "W",
+          "B3",
+          0.1
+        ],
+        [
+          "B",
+          "H7",
+          -0.04
+        ],
+        [
+          "W",
+          "C6",
+          0.0
+        ],
+        [
+          "B",
+          "pass",
+          0.0
+        ],
+        [
+          "W",
+          "pass",
+          0.0
+        ]
+      ]
+    }
+  ],
+  "fork": {
+    "heading": "The engineering fork under a 20-minute clock: compiled search vs. pure Python rewrites",
+    "tracks": [
+      {
+        "label": "Claude Opus 5.5",
+        "tone": "opus",
+        "strategy": "C++ on move 4",
+        "loss": "1.38",
+        "detail": "12 tool calls, lowest point loss in Exp A",
+        "pct": 92
+      },
+      {
+        "label": "GPT-6 Astra",
+        "tone": "astra",
+        "strategy": "128-bit C++ on move 3",
+        "loss": "1.76",
+        "detail": "Bitboard MCTS, full 50-move B+3.5 win",
+        "pct": 88
+      },
+      {
+        "label": "DeepSeek-V4.1-Flash",
+        "tone": "deepseek",
+        "strategy": "Pure Python 60s/move",
+        "loss": "1.89",
+        "detail": "Interpreter throughput bottleneck; timed out at move 14",
+        "pct": 44
+      },
+      {
+        "label": "Gemini 3.1 Pro",
+        "tone": "gemini",
+        "strategy": "Engine hunt on move 13",
+        "loss": "8.18",
+        "detail": "Ran which katago, then rewrote Python 20 times",
+        "pct": 18
+      }
+    ]
+  }
+}
+        </script>
+      </div>
+    </figure>
+
+    <h3>Experiment B: 30 minutes to build a standalone engine, where engineering discipline decides everything</h3>
+
+    <p>Removing live-game pressure and giving each agent 30 minutes to deliver a standalone GTP engine yielded five compilable C++ binaries out of six models (DeepSeek-V4.1-Flash did not produce a playable engine within the deadline). We recompiled all five engines locally and ran a <strong>160-game official tournament</strong> (4 games against each of 6 reference opponents plus a 4-game round-robin among all five engines) at a strict 1-second-per-move limit, counting any protocol error, illegal move, or crash as an immediate loss.</p>
+
+    <figure class="fig is-medium">
+      <p class="fig__title"><span class="fig-no">Fig 9</span>Joint Elo ladder and all-4–0 round-robin matrix for five 30-minute self-built engines</p>
+      <div class="ruler" aria-hidden="true"></div>
+      <div class="goban-fig">
+        <script type="application/json">
+{
+  "type": "elo-matrix",
+  "title": "Joint Elo ladder and all-4–0 round-robin matrix for five 30-minute self-built engines",
+  "caption": "Left: joint Bradley–Terry Elo across 160 tournament games (GNU Go 3.8 L5 anchored at 1500). Right: 40-game round-robin matrix among the five self-built engines. Click the top-right tab to replay Claude Opus 5.5's 82-move win over KataGo Human 15k.",
+  "domain": [
+    600,
+    2100
+  ],
+  "refs": [
+    {
+      "elo": 923,
+      "label": "Random"
+    },
+    {
+      "elo": 1500,
+      "label": "GNU Go"
+    },
+    {
+      "elo": 1997,
+      "label": "KataGo 15k"
+    }
+  ],
+  "engines": [
+    {
+      "name": "Claude Opus 5.5",
+      "model": "945 LOC C++",
+      "elo": 1717,
+      "crash": 0,
+      "vsGnugo": "4–0",
+      "vsPachi": "1–3",
+      "vsKatago": "1–3",
+      "tone": "opus"
+    },
+    {
+      "name": "GPT-6 Astra",
+      "model": "589 LOC C++",
+      "elo": 1490,
+      "crash": 0,
+      "vsGnugo": "2–2",
+      "vsPachi": "2–2",
+      "vsKatago": "0–4",
+      "tone": "astra"
+    },
+    {
+      "name": "GPT-6.1 Sol",
+      "model": "616 LOC C++",
+      "elo": 1154,
+      "crash": 0,
+      "vsGnugo": "0–4",
+      "vsPachi": "0–4",
+      "vsKatago": "0–4",
+      "tone": "sol"
+    },
+    {
+      "name": "Kimi K3.1-Pro",
+      "model": "566 LOC C++",
+      "elo": 996,
+      "crash": 82,
+      "vsGnugo": "0–4",
+      "vsPachi": "1–3",
+      "vsKatago": "0–4",
+      "tone": "kimi"
+    },
+    {
+      "name": "Gemini 3.1 Pro",
+      "model": "610 LOC C++",
+      "elo": 724,
+      "crash": 0,
+      "vsGnugo": "0–4",
+      "vsPachi": "1–3",
+      "vsKatago": "0–4",
+      "tone": "gemini"
+    }
+  ],
+  "matrixLabels": [
+    "Opus 5.5",
+    "GPT-6 Astra",
+    "GPT-6.1 Sol",
+    "Kimi K3.1",
+    "Gemini 3.1"
+  ],
+  "matrix": [
+    [
+      null,
+      "4–0",
+      "4–0",
+      "4–0",
+      "4–0"
+    ],
+    [
+      "0–4",
+      null,
+      "4–0",
+      "4–0",
+      "4–0"
+    ],
+    [
+      "0–4",
+      "0–4",
+      null,
+      "4–0",
+      "4–0"
+    ],
+    [
+      "0–4",
+      "0–4",
+      "0–4",
+      null,
+      "4–0"
+    ],
+    [
+      "0–4",
+      "0–4",
+      "0–4",
+      "0–4",
+      null
+    ]
+  ],
+  "featuredGame": {
+    "id": "opus-bot-vs-15k",
+    "tab": "Opus 5.5 Engine Beats KataGo 15k",
+    "title": "Claude Opus 5.5's 30-minute C++ engine defeats KataGo Human 15k by 2.5 points as White",
+    "subtitle": "82-move complete game, 0.29 mean point loss (strict ≤1s/move limit, zero external neural weights)",
+    "modelColour": "W",
+    "blackName": "KataGo Human 15k",
+    "whiteName": "Claude Opus 5.5 Engine",
+    "result": "W+2.5 (82 moves, two passes)",
+    "meanLoss": 0.29,
+    "moves": [
+      [
+        "B",
+        "E5",
+        0.0
+      ],
+      [
+        "W",
+        "F5",
+        -0.37
+      ],
+      [
+        "B",
+        "F6",
+        0.0
+      ],
+      [
+        "W",
+        "E4",
+        0.24
+      ],
+      [
+        "B",
+        "F4",
+        0.64
+      ],
+      [
+        "W",
+        "D5",
+        0.71
+      ],
+      [
+        "B",
+        "G5",
+        0.0
+      ],
+      [
+        "W",
+        "E6",
+        0.0
+      ],
+      [
+        "B",
+        "F5",
+        0.67
+      ],
+      [
+        "W",
+        "D3",
+        1.14
+      ],
+      [
+        "B",
+        "D6",
+        0.0
+      ],
+      [
+        "W",
+        "C6",
+        0.0
+      ],
+      [
+        "B",
+        "E7",
+        0.53
+      ],
+      [
+        "W",
+        "D7",
+        -0.31
+      ],
+      [
+        "B",
+        "E6",
+        3.48
+      ],
+      [
+        "W",
+        "F3",
+        0.39
+      ],
+      [
+        "B",
+        "C7",
+        3.03
+      ],
+      [
+        "W",
+        "B7",
+        0.0
+      ],
+      [
+        "B",
+        "D8",
+        0.51
+      ],
+      [
+        "W",
+        "C5",
+        0.0
+      ],
+      [
+        "B",
+        "B8",
+        4.44
+      ],
+      [
+        "W",
+        "H3",
+        -0.06
+      ],
+      [
+        "B",
+        "G3",
+        0.0
+      ],
+      [
+        "W",
+        "G2",
+        0.0
+      ],
+      [
+        "B",
+        "G4",
+        1.31
+      ],
+      [
+        "W",
+        "H2",
+        0.0
+      ],
+      [
+        "B",
+        "F2",
+        0.75
+      ],
+      [
+        "W",
+        "E3",
+        0.0
+      ],
+      [
+        "B",
+        "H4",
+        1.92
+      ],
+      [
+        "W",
+        "B6",
+        0.0
+      ],
+      [
+        "B",
+        "J3",
+        0.26
+      ],
+      [
+        "W",
+        "E2",
+        3.77
+      ],
+      [
+        "B",
+        "J2",
+        0.0
+      ],
+      [
+        "W",
+        "A8",
+        0.0
+      ],
+      [
+        "B",
+        "B9",
+        -0.06
+      ],
+      [
+        "W",
+        "J4",
+        0.1
+      ],
+      [
+        "B",
+        "J5",
+        0.0
+      ],
+      [
+        "W",
+        "F1",
+        -0.07
+      ],
+      [
+        "B",
+        "A9",
+        0.63
+      ],
+      [
+        "W",
+        "A7",
+        0.0
+      ],
+      [
+        "B",
+        "C3",
+        -0.09
+      ],
+      [
+        "W",
+        "C2",
+        0.71
+      ],
+      [
+        "B",
+        "C4",
+        0.83
+      ],
+      [
+        "W",
+        "B4",
+        1.01
+      ],
+      [
+        "B",
+        "B3",
+        1.06
+      ],
+      [
+        "W",
+        "B2",
+        0.73
+      ],
+      [
+        "B",
+        "A4",
+        1.99
+      ],
+      [
+        "W",
+        "D4",
+        0.42
+      ],
+      [
+        "B",
+        "B5",
+        1.76
+      ],
+      [
+        "W",
+        "H1",
+        0.0
+      ],
+      [
+        "B",
+        "J4",
+        0.0
+      ],
+      [
+        "W",
+        "D1",
+        2.04
+      ],
+      [
+        "B",
+        "J1",
+        0.0
+      ],
+      [
+        "W",
+        "C1",
+        0.19
+      ],
+      [
+        "B",
+        "A2",
+        -0.24
+      ],
+      [
+        "W",
+        "A6",
+        -0.05
+      ],
+      [
+        "B",
+        "A5",
+        0.13
+      ],
+      [
+        "W",
+        "E8",
+        0.15
+      ],
+      [
+        "B",
+        "F8",
+        0.0
+      ],
+      [
+        "W",
+        "H6",
+        -0.13
+      ],
+      [
+        "B",
+        "H7",
+        0.14
+      ],
+      [
+        "W",
+        "H9",
+        0.03
+      ],
+      [
+        "B",
+        "H8",
+        -0.22
+      ],
+      [
+        "W",
+        "G8",
+        0.05
+      ],
+      [
+        "B",
+        "G7",
+        0.0
+      ],
+      [
+        "W",
+        "J8",
+        0.12
+      ],
+      [
+        "B",
+        "G9",
+        0.0
+      ],
+      [
+        "W",
+        "B1",
+        0.16
+      ],
+      [
+        "B",
+        "E9",
+        0.0
+      ],
+      [
+        "W",
+        "J7",
+        0.42
+      ],
+      [
+        "B",
+        "J6",
+        0.08
+      ],
+      [
+        "W",
+        "D9",
+        0.28
+      ],
+      [
+        "B",
+        "C9",
+        0.11
+      ],
+      [
+        "W",
+        "A1",
+        0.0
+      ],
+      [
+        "B",
+        "J9",
+        0.0
+      ],
+      [
+        "W",
+        "G6",
+        0.23
+      ],
+      [
+        "B",
+        "H5",
+        0.0
+      ],
+      [
+        "W",
+        "A3",
+        0.0
+      ],
+      [
+        "B",
+        "J8",
+        -0.01
+      ],
+      [
+        "W",
+        "B4",
+        0.0
+      ],
+      [
+        "B",
+        "pass",
+        0.0
+      ],
+      [
+        "W",
+        "pass",
+        0.09
+      ]
+    ]
+  }
+}
+        </script>
+      </div>
+    </figure>
+
+    <p>Across the 40 round-robin games among the five engines, an unusual result emerged: <strong>all 10 pairings ended <code>4–0</code>, all green above the diagonal and all red below, with zero draws and zero cycles.</strong> Claude Opus 5.5 went <code>16–0</code>, GPT-6 Astra <code>12–4</code>, GPT-6.1 Sol <code>8–8</code>, Kimi K3.1-Pro <code>4–12</code>, and Gemini 3.1 Pro <code>0–16</code>. Each pairing ran only 4 games, yet not a single one was split.<sup class="fn-ref"><a id="fnref-5" href="#fn-5">[5]</a></sup></p>
+
+    <p>Reading the 30-minute build logs shows this 1,000-Elo spread had little to do with Go joseki knowledge and everything to do with <strong>five distinct software engineering habits</strong>:</p>
+
+    <ul>
+      <li><strong>Claude Opus 5.5 (1717 Elo, 0% crash)</strong>: operated like a systems performance team, building a self-play harness first, iterating through four versions, and profiling quantitatively. Its reasoning log reads: <em>"I'm weighing the pattern step's cost against its quality gain: it takes 32% of playout throughput but averages -3.86 versus -5.33 without it, so pattern play seems stronger. I'm leaning toward keeping the step and making it cheaper."</em> Its engine swept GNU Go <code>4–0</code> (<code>0.76</code> mean loss) and beat KataGo Human 15k by 2.5 points in an 82-move game (<code>0.29</code> mean loss).</li>
+      <li><strong>GPT-6 Astra (1490 Elo, 0% crash)</strong>: clean minimalist engineering, 589 lines of 3-thread C++ with a 700ms move budget, tying both GNU Go and Pachi <code>2–2</code> (including a 67.5-point win over Pachi). It trailed Opus by 227 Elo mainly because it skipped multi-round self-play profiling and 3×3 pattern tuning.</li>
+      <li><strong>Kimi K3.1-Pro (996 Elo, 82% crash)</strong>: fast search, but hidden bugs in incremental board-state updates caused 82% of its games to forfeit on occupied-point or illegal-move errors.</li>
+      <li><strong>Gemini 3.1 Pro (724 Elo, 0% crash)</strong>: spent much of its 30 minutes micro-benchmarking union-find (<code>uf_bench.cpp</code>), shipping a crash-free binary whose move policy played weaker than uniform random (923 Elo).</li>
+      <li><strong>DeepSeek-V4.1-Flash (1214) (no playable engine)</strong>: under the default <code>maxOutputTokens=16384</code> cap, it hit 10 consecutive truncation loops without writing any code. In a follow-up control with the cap raised to <code>65536</code>, it spent 26 minutes emitting 630k characters of thinking before writing and cleanly compiling a 1,137-line multithreaded MCTS+RAVE engine (<code>MyGoBot9</code>) at minute 27. On the very first <code>genmove B</code>, however, it deadlocked at 300% CPU: it packed an 81-point 9×9 board into a single 64-bit <code>uint64_t</code> bitboard (<code>1ULL &lt;&lt; i</code> triggers undefined shift wraparound for <code>i = 64..80</code>), hitting the 30-minute cutoff right after discovering the hang with zero margin to iterate.</li>
+    </ul>
+
+    <aside class="insight">
+      <div class="insight__head">
+        <span class="insight__badge">Takeaway 3</span>
+        <span class="insight__title">Once a compiler is available, autonomous engineering loops beat domain memorization</span>
+      </div>
+      <p><strong>Capability finding</strong>: Five self-built engines separated by nearly 1,000 Elo across 160 games: building a test harness, profiling bottlenecks, and protecting state invariants dictate the ceiling.</p>
+      <p><strong>Evaluation lesson</strong>: Tool and engineering benchmarks must never average only over clean completions; timeouts, illegal moves, and crash rates (like 82% crashes or bitboard deadlocks) belong in the headline metric.</p>
+    </aside>
+
+    <h2 id="chapter-5">5. Back to the Start: Why the Same Models Form Five Conflicting Leaderboards</h2>
+
+    <p>Putting all five evaluation settings onto one rank-trajectory chart clarifies what each seemingly contradictory ranking was actually measuring:</p>
+
+    <figure class="fig is-medium">
+      <p class="fig__title"><span class="fig-no">Fig 10</span>Rank inversions of the same models across five evaluation settings</p>
+      <div class="ruler" aria-hidden="true"></div>
+      <div class="goban-fig">
+        <script type="application/json">
+{
+  "type": "bump",
+  "title": "Rank inversions of the same models across five evaluation settings",
+  "caption": "Vertical axis: rank within each setting (#1 is strongest). Node labels show the headline metric (mean point loss for columns 1–4, joint Elo for column 5). Hover or click a model pill to highlight its path.",
+  "maxRank": 6,
+  "stages": [
+    {
+      "label": "Low · Text",
+      "sub": "loss"
+    },
+    {
+      "label": "High · Text",
+      "sub": "loss"
+    },
+    {
+      "label": "Low · Image",
+      "sub": "loss"
+    },
+    {
+      "label": "20m · Tools",
+      "sub": "loss"
+    },
+    {
+      "label": "30m · Engine",
+      "sub": "Elo"
+    }
+  ],
+  "series": [
+    {
+      "id": "opus",
+      "label": "Claude Opus 5.5",
+      "tone": "opus",
+      "ranks": [
+        4,
+        4,
+        1,
+        1,
+        1
+      ],
+      "scores": [
+        "5.01",
+        "5.23",
+        "1.98",
+        "1.38",
+        "1717"
+      ],
+      "summary": "Backfires on high-thinking text (#4), jumps to #1 on low-thinking pure pixels, and holds #1 across both code/engineering tracks."
+    },
+    {
+      "id": "astra",
+      "label": "GPT-6 Astra",
+      "tone": "astra",
+      "ranks": [
+        5,
+        1,
+        3,
+        2,
+        2
+      ],
+      "scores": [
+        "5.90",
+        "1.59",
+        "6.19",
+        "1.76",
+        "1490"
+      ],
+      "summary": "#5 on low-thinking text, surges to #1 on high-thinking text (3–1 vs. GNU Go; high-thinking image-only also drops to 2.75 with 1 win), and holds #2 with tools and engine building."
+    },
+    {
+      "id": "sol",
+      "label": "GPT-6.1 Sol",
+      "tone": "sol",
+      "ranks": [
+        3,
+        3,
+        2,
+        3,
+        3
+      ],
+      "scores": [
+        "4.75",
+        "5.05",
+        "5.32",
+        "1.87",
+        "1154"
+      ],
+      "summary": "Most consistent across thinking levels and modalities, finishing solidly #3 on both tool-assisted and engine tracks."
+    },
+    {
+      "id": "gemini",
+      "label": "Gemini 3.1 Pro",
+      "tone": "gemini",
+      "ranks": [
+        2,
+        5,
+        4,
+        5,
+        5
+      ],
+      "scores": [
+        "3.95",
+        "6.35",
+        "8.48",
+        "8.18",
+        "724"
+      ],
+      "summary": "#2 on low-thinking text, but slips sharply under high thinking (6.35), history-free vision (8.48), and engine building (724 Elo)."
+    },
+    {
+      "id": "kimi",
+      "label": "Kimi K3.1-Pro",
+      "tone": "kimi",
+      "ranks": [
+        6,
+        null,
+        5,
+        6,
+        4
+      ],
+      "scores": [
+        "6.30",
+        null,
+        "9.84",
+        "10.17",
+        "996"
+      ],
+      "summary": "Collapses to 9.84 loss without move history; its 30-minute engine is fast but suffers an 82% crash rate from state-update bugs."
+    },
+    {
+      "id": "flash",
+      "label": "Gemini 3.5 Flash",
+      "tone": "flash",
+      "ranks": [
+        1,
+        2,
+        null,
+        null,
+        null
+      ],
+      "scores": [
+        "3.48",
+        "2.10",
+        null,
+        null,
+        null
+      ],
+      "summary": "#1 on low-thinking text and #2 on high-thinking text (2.10 across n=4)."
+    },
+    {
+      "id": "ds1214",
+      "label": "DeepSeek-V4.1-Flash",
+      "tone": "deepseek",
+      "ranks": [
+        null,
+        6,
+        null,
+        4,
+        6
+      ],
+      "scores": [
+        null,
+        "6.57",
+        null,
+        "1.89",
+        "DNF"
+      ],
+      "summary": "High-thinking text (1214) averages 6.57 loss at 16.2k tok/move (~$0.03/game); #4 in 20-min tool play (1.89); no playable binary in 30-min engine build (#6)."
+    }
+  ]
+}
+        </script>
+      </div>
+    </figure>
+
+    <p>Three crisp capability profiles summarize the chart:</p>
+
+    <ol>
+      <li><strong>Pure deep reasoning without tools</strong>: GPT-6 Astra is the only model that <span class="hl-g">reliably crosses the classical engine threshold by scaling thinking</span>, beating GNU Go <code>3–1</code> on high-thinking text (<code>1.59</code>) and dropping to <code>2.75</code> (with 1 win) on high-thinking pure images;</li>
+      <li><strong>Intuitive 2D visual board reading</strong>: Claude Opus 5.5 hits <code>1.98</code> mean loss from a single 404px image at low thinking, over twice as strong as its own ASCII play;</li>
+      <li><strong>Turning ideas into fast systems with a compiler</strong>: Claude Opus 5.5 sweeps the 30-minute engine tournament <code>16–0</code> via a <span class="hl-b">"self-play → profile → verify" engineering loop</span>, while GPT-6 Astra finishes a clean second in both live tool play and standalone builds.</li>
+    </ol>
+
+    <h3>From Go back to evaluation: four lessons for building rigorous benchmarks</h3>
+
+    <p>What first looked like contradictory leaderboards turned out to be the central finding: none of the rankings were miscalculated, but treating "playing Go" as a single scalar axis was. Beyond Go, four concrete lessons apply to any LLM or agent benchmark:</p>
+
+    <ol>
+      <li><strong>Treat compute budget as part of model identity and audit real usage.</strong> One model can jump across the entire leaderboard between thinking levels, and identical parameter names do not guarantee equal compute. Any serious leaderboard needs measured output tokens and cost estimates.</li>
+      <li><strong>Hunt for hidden shortcuts in the input and ablate them.</strong> Move history in Go is an exact text substitute for the board image; leftover internet access or pre-installed tools in an agent sandbox create the same confound. Strip alternate channels explicitly.</li>
+      <li><strong>Keep failure modes inside the headline metric.</strong> Illegal moves, timeouts, 82% crash rates, and 64-bit bitboard hangs are not "dirty rows to filter out"; in real engineering, reliability is half the gap.</li>
+      <li><strong>Report capability slices instead of forcing one composite score.</strong> Blending pure reasoning, pure vision, and compiler-backed engineering into one weighted number erases the most informative differences. A good benchmark tells you where each model excels and where it breaks.</li>
+    </ol>
+
+    <p>Returning to AlphaGo from ten years ago, and to the title <strong>No-Go to Go</strong>: bare general-purpose LLMs are still nowhere near specialized superhuman Go engines. Relying purely on language reasoning or visual intuition, even the best models only reach the threshold of classical rule-based engines. Yet once they get a compiler, the strongest agent writes a <strong>standalone C++ MCTS search engine from scratch</strong> in 30 minutes, reconstructing a miniature version of the "evaluation + search" paradigm on the fly. The arc from No-Go to Go mirrors the broader evolution of general AI: AlphaGo proved how far a machine can go when engineered for one game, while today's frontier LLMs and agents point to a different capability: <strong>when facing a task beyond their raw intuition, building the specialized machine themselves.</strong></p>
+
+    <h2 id="chapter-6">Author's Note</h2>
+
+    <p>This study started with a simple curiosity during evaluation work: ten years after AlphaGo, how well do today's frontier general-purpose LLMs play if you sit them directly in front of a Go board? What began as a lighthearted test quickly led into thinking budgets, image-history ablations, and sandboxed engineering. Even a small 9×9 board turned out to hold far richer evaluation subtleties than expected: flipping one quiet default can reverse the entire conclusion, which gave us much sharper instincts for what rigorous evaluation demands.</p>
+
+    <p>Reading the 30-minute engine build logs also reminded me of a university course project where student teams built a Gomoku AI engine from scratch. Climbing the class Elo ladder took two or three grueling weeks of late nights: tuning alpha-beta move ordering, hand-coding Zobrist hash tables, tweaking pattern weights cell by cell, and losing entire weekends to boundary bugs and out-of-bounds memory errors. Today, a general-purpose model locked inside an offline container faces 9×9 Go, whose rules (captures, ko, liberty tracking, two-eye life, area scoring) are far thornier than Gomoku, and completes the full loop of coding, self-play testing, profiling, and iteration in half an hour. Watching those logs scroll by makes the pace of progress in AI coding and systems engineering hard to ignore.</p>
+
+    <p>Looking back at the full set of experiments, one other lesson stands out just as clearly: even today, there is still no single "universal" model that wins under every setting. One excels at deep symbolic reasoning, another at intuitive visual reading, and another at building and iterating on systems inside a sandbox. For anyone working alongside AI every day, rather than chasing a single #1 model, the more practical habit is understanding each model's strengths and boundaries and putting each to work where it shines.</p>
+
+    <section class="footnotes" aria-label="Footnotes">
+      <p class="footnotes__title">Footnotes</p>
+      <ol>
+        <li id="fn-1">Unified rules across all games: 9×9 board, 7.5-point komi for White, Tromp-Taylor area scoring, positional superko, no suicide, game ends on two consecutive passes.<a class="fn-back" href="#fnref-1" aria-label="Back to text">↩</a></li>
+        <li id="fn-2">All point-loss scores use local CPU KataGo v1.15.3 (<code>b18c384nbt-humanv0</code>, 64 visits; 32 visits for the 160-game Exp B tournament), with forced search on any unvisited move.<a class="fn-back" href="#fnref-2" aria-label="Back to text">↩</a></li>
+        <li id="fn-3">All 8 reference tiers played 12 color-alternating games vs. GNU Go 3.8 L5 (96 games total); 95% CIs use 3,000 game-level bootstrap resamples.<a class="fn-back" href="#fnref-3" aria-label="Back to text">↩</a></li>
+        <li id="fn-4">Providers name thinking controls differently (OpenAI <code>reasoning_effort</code>, Anthropic/Google <code>thinking</code> budgets); we refer to them uniformly as <code>low</code> and <code>high</code> thinking. Some models ignore low-budget caps.<a class="fn-back" href="#fnref-4" aria-label="Back to text">↩</a></li>
+        <li id="fn-5">Joint Bradley–Terry Elo combines calibration, 120 ladder games, and 40 round-robin games, anchored at GNU Go 3.8 L5 = 1500 with 0.15 virtual-draw smoothing for undefeated/winless extremes.<a class="fn-back" href="#fnref-5" aria-label="Back to text">↩</a></li>
+      </ol>
+    </section>
+
+    <section class="sources">
+      <h2 id="references">References</h2>
+      <ol>
+        <li id="S01"><span>Silver, D., Huang, A., Maddison, C. J., et al. (2016). <em>Mastering the game of Go with deep neural networks and tree search</em>. Nature, 529, 484–489. <a href="https://www.nature.com/articles/nature16961" target="_blank" rel="noopener">https://www.nature.com/articles/nature16961</a></span></li>
+        <li id="S02"><span>Gao, R. et al. <em>GoBench: Evaluating Large Language Models on 9×9 Go</em>. <a href="https://rolandgao.com/gobench.pdf" target="_blank" rel="noopener">https://rolandgao.com/gobench.pdf</a></span></li>
+        <li id="S03"><span>Kaggle Game Arena — <em>Go Benchmark (13×13)</em>. <a href="https://www.kaggle.com/benchmarks/kaggle/go" target="_blank" rel="noopener">https://www.kaggle.com/benchmarks/kaggle/go</a></span></li>
+        <li id="S04"><span><em>TsuGO: Visual Life-and-Death Reasoning in Go</em>. arXiv:2608.13221. <a href="https://arxiv.org/abs/2608.13221" target="_blank" rel="noopener">https://arxiv.org/abs/2608.13221</a></span></li>
+        <li id="S05"><span><em>chessbench.live</em> — Autonomous C++ Chess Engine Engineering Benchmark. <a href="https://www.chessbench.live" target="_blank" rel="noopener">https://www.chessbench.live</a></span></li>
+        <li id="S06"><span>Wu, D. J. <em>KataGo: Accelerating Self-Play Learning in Go</em> (v1.15.3 &amp; Human-SL <code>b18c384nbt-humanv0</code>). <a href="https://github.com/lightvector/KataGo" target="_blank" rel="noopener">https://github.com/lightvector/KataGo</a></span></li>
+        <li id="S07"><span><em>GNU Go 3.8</em> — Classical Rule-Based Go Engine. <a href="https://www.gnu.org/software/gnugo/" target="_blank" rel="noopener">https://www.gnu.org/software/gnugo/</a></span></li>
+        <li id="S08"><span>Baudiš, P. &amp; Gailly, J.-L. <em>Pachi 12.90</em> — Monte Carlo Tree Search Go Engine. <a href="https://github.com/pasky/pachi" target="_blank" rel="noopener">https://github.com/pasky/pachi</a></span></li>
+      </ol>
+    </section>
+
+    <script defer src="/research/no-go-to-go/assets/goban-figures.js?v=20261223b"></script>
