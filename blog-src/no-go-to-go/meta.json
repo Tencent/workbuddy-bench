@@ -1,0 +1,18 @@
+{
+  "slug": "no-go-to-go",
+  "date": "2026-12-23",
+  "listed": true,
+  "cover": "/static/img/research/no-go-to-go/cover.jpg",
+  "cover_webp": "/static/img/research/no-go-to-go/cover.webp",
+  "cover_size": [1280, 720],
+  "authors": ["Eason Shi"],
+  "zh": {
+    "title": "No-Go to Go: AlphaGo 十年后，大模型如何下围棋？",
+    "subtitle": "How Frontier Models Play Go Ten Years After AlphaGo",
+    "summary": "把同一批前沿大模型放进同一副 9×9 围棋盘，通过纯文本、纯视觉、代码工程三种下法与五种评测设定，同一批模型的排名彻底翻盘。"
+  },
+  "en": {
+    "title": "No-Go to Go: How Frontier Models Play Go Ten Years After AlphaGo",
+    "summary": "Place the same frontier LLMs in front of one 9×9 Go board across three play modes (text, pure vision, code engineering) and five evaluation settings, and the leaderboard flips completely."
+  }
+}
