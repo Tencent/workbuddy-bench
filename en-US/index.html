@@ -1,893 +1,394 @@
 <!DOCTYPE html>
-<html lang="en-US" data-theme="light">
+<html lang="en-US">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<!-- meta:begin -->
-<title>Tencent WorkBuddy Bench — AI Agent Benchmark &amp; Leaderboard</title>
-<meta name="description" content="Tencent WorkBuddy Bench is an open benchmark and leaderboard for real-world engineering and office work, evaluating AI agents end-to-end across Code, Web, Office, and Security.">
-<link rel="canonical" href="https://workbuddybench.com/en-US/">
-<link rel="alternate" hreflang="zh-Hans" href="https://workbuddybench.com/">
-<link rel="alternate" hreflang="en" href="https://workbuddybench.com/en-US/">
-<link rel="alternate" hreflang="en-US" href="https://workbuddybench.com/en-US/">
-<link rel="alternate" hreflang="x-default" href="https://workbuddybench.com/en-US/">
-<meta property="og:type" content="website">
-<meta property="og:site_name" content="Tencent WorkBuddy Bench">
-<meta property="og:locale" content="en_US">
-<meta property="og:locale:alternate" content="zh_CN">
-<meta property="og:title" content="Tencent WorkBuddy Bench — AI Agent Benchmark &amp; Leaderboard">
-<meta property="og:description" content="Tencent WorkBuddy Bench is an open benchmark and leaderboard for real-world engineering and office work, evaluating AI agents end-to-end across Code, Web, Office, and Security.">
-<meta property="og:url" content="https://workbuddybench.com/en-US/">
-<meta property="og:image" content="https://workbuddybench.com/static/img/wb-bench.png">
-<meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:title" content="Tencent WorkBuddy Bench — AI Agent Benchmark &amp; Leaderboard">
-<meta name="twitter:description" content="Tencent WorkBuddy Bench is an open benchmark and leaderboard for real-world engineering and office work, evaluating AI agents end-to-end across Code, Web, Office, and Security.">
-<meta name="twitter:image" content="https://workbuddybench.com/static/img/wb-bench.png">
-<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"WebSite","@id":"https://workbuddybench.com/en-US/#website","url":"https://workbuddybench.com/en-US/","name":"Tencent WorkBuddy Bench","alternateName":["WorkBuddy Bench","WorkBuddyBench"],"inLanguage":"en-US","description":"Tencent WorkBuddy Bench is an open benchmark and leaderboard for real-world engineering and office work, evaluating AI agents end-to-end across Code, Web, Office, and Security."},{"@type":"Organization","@id":"https://workbuddybench.com/#org","name":"Tencent WorkBuddy Bench","url":"https://workbuddybench.com/","logo":{"@type":"ImageObject","url":"https://workbuddybench.com/static/img/wb-icon.png"},"sameAs":["https://github.com/Tencent/workbuddy-bench","https://huggingface.co/datasets/tencent/workbuddy-bench"]}]}</script>
-<!-- meta:end -->
-<link rel="icon" type="image/png" href="/static/img/wb-icon.png?v=6">
-<script>
-/* theme boot — before first paint */
-(function(){try{var t=localStorage.getItem('cbTheme');var d=(t==='dark'||(t==null&&window.matchMedia&&window.matchMedia('(prefers-color-scheme: dark)').matches));document.documentElement.setAttribute('data-theme',d?'dark':'light');}catch(e){}})();
-</script>
-<script src="https://cdn.jsdelivr.net/npm/echarts@5.5.1/dist/echarts.min.js"></script>
-<style>
-/* ============================================================
-   WB DS · Semantic Tokens (Light 默认) — from wb设计规范.html
-   ============================================================ */
-:root{
-  --wb-brand-primary:#28B894; --wb-brand-accent:#32E6B9;
-  --wb-action-bg:#0A0B0F; --wb-action-text:#FFFFFF;
-  --wb-text-heading:#000000; --wb-text-body:#242424;
-  --wb-text-secondary:#808080; --wb-text-tertiary:#B1B1B1; --wb-text-copyright:#A0AEC0;
-  --wb-bg-page:#FAFAFA; --wb-surface-1:#FFFFFF; --wb-surface-2:#F1F2F4; --wb-surface-3:#E7E8EC;
-  --wb-surface-section:#F4F5F5; --wb-surface-footer:#F5F5F5;
-  --wb-border-subtle:rgba(0,0,0,.08); --wb-border-strong:rgba(0,0,0,.12);
-  --wb-status-success:#16A34A; --wb-status-success-bg:#E7F8EE; --wb-status-success-text:#15803D;
-  --wb-status-info:#2563EB; --wb-status-info-bg:#E8F1FE; --wb-status-info-text:#1D4ED8;
-  --wb-radius-xs:6px; --wb-radius-sm:8px; --wb-radius-md:10px; --wb-radius-lg:12px; --wb-radius-xl:16px; --wb-radius-pill:9999px;
-  --wb-font-family:"PingFang SC",-apple-system,"Helvetica Neue",Arial,"Microsoft Yahei",sans-serif;
-  --wb-font-mono:"SF Mono","JetBrains Mono",Menlo,Consolas,monospace;
-  --wb-shadow-card:0 10px 20px rgba(0,0,0,.03);
-  --wb-shadow-hover:0 20px 40px rgba(0,0,0,.08);
-  --topbar-h:60px; --footer-h:64px; --page-max:1400px;
-}
-[data-theme="dark"]{
-  --wb-bg-page:#050609; --wb-surface-1:rgba(255,255,255,.02); --wb-surface-2:rgba(255,255,255,.03);
-  --wb-surface-3:rgba(255,255,255,.08);
-  --wb-text-heading:#FFFFFF; --wb-text-body:#D9D9D9;
-  --wb-text-secondary:#B1B1B1; --wb-text-tertiary:#808080;
-  --wb-border-subtle:rgba(255,255,255,.06); --wb-border-strong:rgba(255,255,255,.10);
-  --wb-action-bg:#FFFFFF; --wb-action-text:#0A0B0F;
-  --wb-surface-section:rgba(255,255,255,.02); --wb-surface-footer:#0B0C11;
-}
-*{margin:0;padding:0;box-sizing:border-box}
-html{scroll-behavior:smooth}
-body{font-family:var(--wb-font-family);background:var(--wb-bg-page);color:var(--wb-text-body);font-size:13.5px;line-height:20px;-webkit-font-smoothing:antialiased;transition:background .3s ease,color .3s ease}
-a{color:inherit;text-decoration:none}
-button{font-family:inherit}
-::selection{background:rgba(40,184,148,.22)}
-::-webkit-scrollbar{width:10px;height:10px}
-::-webkit-scrollbar-thumb{background:var(--wb-border-strong);border-radius:9999px;border:2px solid transparent;background-clip:content-box}
-:focus-visible{outline:3px solid rgba(50,230,185,.45);outline-offset:1px;border-radius:4px}
-
-.asection[id]{scroll-margin-top:calc(var(--topbar-h) + 16px)}
-
-/* ============================================================
-   Main frame: left sticky leaderboard + right article
-   ============================================================ */
-.frame{position:relative;max-width:var(--page-max);margin:0 auto;border:1px solid var(--wb-border-subtle);border-top:none;display:grid;grid-template-columns:minmax(0,1.08fr) minmax(0,.92fr);background:var(--wb-bg-page)}
-.pane-left{border-right:1px solid var(--wb-border-subtle);background:var(--wb-surface-section)}
-@media(min-width:1025px){
-  .frame{background:linear-gradient(to right,var(--wb-surface-section) 0 54%,var(--wb-bg-page) 54% 100%)}
-  .frame::before{content:"";position:absolute;top:0;bottom:0;left:54%;width:1px;background:var(--wb-border-subtle);pointer-events:none;z-index:2}
-  /* The left pane is pinned below the topbar and owns an independent
-     scroll: it is capped at the viewport height and scrolls internally, so the
-     leaderboard and the right article scroll separately and never drag each
-     other. Bounding the height here (rather than letting the pane grow to its
-     natural content height as a plain sticky element) also decouples its pin
-     from the right column's height — otherwise expanding content on the right
-     content on the right enlarges the grid row and makes the sticky left pane
-     snap back to the top. overscroll-behavior keeps a leaderboard
-     scroll from chaining to the page. */
-  .pane-left{position:sticky;top:var(--topbar-h);align-self:start;max-height:calc(100vh - var(--topbar-h) - var(--footer-h));overflow-y:auto;overscroll-behavior:contain;border-right:none;scrollbar-width:none;-ms-overflow-style:none}
-  .pane-left::-webkit-scrollbar{display:none}
-}
-.pane-scroll-track{display:none}
-@media(min-width:1025px){
-  .pane-scroll-track{display:block;position:sticky;top:0;height:0;overflow:visible;z-index:5;pointer-events:none}
-  .pane-scroll-thumb{position:absolute;right:4px;top:0;width:3.5px;border-radius:9999px;background:var(--wb-border-strong);opacity:0;transition:opacity .25s ease}
-  .pane-left.is-scrolling .pane-scroll-thumb{opacity:1}
-}
-.pane-right{min-width:0;background:var(--wb-bg-page)}
-
-/* ---- left: title block ---- */
-.titleblock{padding:34px 28px 22px;border-bottom:1px solid var(--wb-border-subtle)}
-.titleblock .eyebrow-row{display:flex;align-items:center;gap:10px;margin-bottom:14px;flex-wrap:wrap}
-.rp-badge{display:inline-flex;align-items:center;height:22px;padding:0 10px;border-radius:var(--wb-radius-pill);background:rgba(40,184,148,.10);border:1px solid rgba(40,184,148,.35);color:var(--wb-brand-primary);font-family:var(--wb-font-mono);font-size:10px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;cursor:default}
-.badge-inhouse{display:inline-flex;align-items:center;gap:6px;height:22px;padding:0 9px;border-radius:3px;background:rgba(40,184,148,.12);color:var(--wb-brand-primary);font-family:var(--wb-font-mono);font-size:10px;font-weight:600;letter-spacing:.07em;text-transform:uppercase;cursor:default}
-.meta-pill{display:inline-flex;align-items:center;gap:6px;height:22px;padding:0 9px;border-radius:3px;background:var(--wb-surface-2);border:1px solid var(--wb-border-subtle);font-family:var(--wb-font-mono);font-size:10px;letter-spacing:.05em;text-transform:uppercase;color:var(--wb-text-secondary);font-variant-numeric:tabular-nums}
-.sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
-.brand-title{margin:0}
-.brand-title img{display:block;width:min(430px,100%);height:auto}
-.titleblock .subtitle{margin-top:13px;font-size:13px;line-height:20px;color:var(--wb-text-secondary)}
-.titleblock .subtitle a{color:var(--wb-text-heading);font-weight:600;border-bottom:1px solid var(--wb-border-strong);transition:color .16s ease,border-color .16s ease}
-.titleblock .subtitle a:hover{color:var(--wb-brand-primary);border-bottom-color:var(--wb-brand-primary)}
-.titleblock .authors{margin-top:12px;font-size:12px;color:var(--wb-text-tertiary)}
-.titleblock .authors b{color:var(--wb-text-secondary);font-weight:600}
-
-/* ---- leaderboard container ---- */
-.lb{padding:18px 24px 30px}
-.lb-toolbar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:14px}
-.lb-toolbar .seg button .soon{margin-left:5px;font-family:var(--wb-font-mono);font-size:9px;letter-spacing:.06em;text-transform:uppercase;background:var(--wb-surface-3);color:var(--wb-text-secondary);border-radius:var(--wb-radius-pill);padding:1px 6px}
-.lb-toolbar .seg button.active .soon{background:rgba(255,255,255,.18);color:var(--wb-action-text)}
-[data-theme="dark"] .lb-toolbar .seg button.active .soon{background:rgba(0,0,0,.15);color:var(--wb-action-text)}
-.lb-search{flex:1;min-width:150px;display:flex;align-items:center;gap:7px;height:32px;padding:0 12px;border-radius:6px;background:var(--wb-surface-1);border:1px solid var(--wb-border-strong)}
-.lb-search svg{width:13px;height:13px;color:var(--wb-text-tertiary);flex-shrink:0}
-.lb-search input{border:none;outline:none;background:transparent;font-family:inherit;font-size:13px;color:var(--wb-text-heading);width:100%}
-.lb-search input::placeholder{color:var(--wb-text-tertiary)}
-
-/* ---- table (WB card skin) ---- */
-.lb-card{background:var(--wb-surface-1);border:1px solid var(--wb-border-subtle);border-radius:3px;overflow:hidden}
-.lb-table{width:100%;border-collapse:collapse;font-size:12.5px;table-layout:fixed}
-.lb-table th{position:sticky;top:0;z-index:2;text-align:right;padding:8px 7px;background:var(--wb-surface-2);font-family:var(--wb-font-mono);font-size:9.75px;font-weight:600;letter-spacing:.05em;text-transform:uppercase;color:var(--wb-text-secondary);border-bottom:1px solid var(--wb-border-subtle);white-space:nowrap;user-select:none}
-.lb-table th.sortable{cursor:pointer;transition:color .16s ease}
-.lb-table th.sortable:hover{color:var(--wb-text-heading)}
-.lb-table th.is-sorted{color:var(--wb-text-heading)}
-.lb-table td{padding:7px 7px;border-bottom:1px solid var(--wb-border-subtle);text-align:right;font-variant-numeric:tabular-nums;color:var(--wb-text-body);white-space:nowrap}
-.lb-table th.col-model,.lb-table td.col-model{width:32.5%;text-align:left;padding-left:14px}
-.lb-table th.c-track,.lb-table td.c-track{width:13.5%}
-/* track headers carry the track name ("Code", "Security") — let them
-   wrap to two lines instead of clipping */
-.lb-table th.c-track{white-space:normal;line-height:1.3;letter-spacing:.02em}
-.lb-table th.col-avg,.lb-table td.col-avg{width:13.5%;padding-right:16px}
-.lb-table tbody tr.mrow{transition:background .16s ease}
-.lb-table tbody tr.mrow:hover{background:var(--wb-surface-3)}
-[data-theme="dark"] .lb-table tbody tr.mrow:hover{background:rgba(255,255,255,.07)}
-.lb-table tbody tr:last-child td{border-bottom:none}
-td.col-model{text-align:left;overflow:hidden}
-.mc{display:flex;align-items:center;gap:7px;min-width:0}
-.mc-text{min-width:0}
-.mc-top{display:flex;align-items:center;min-width:0}
-.org{flex-shrink:0;width:20px;height:20px;border-radius:5px;display:grid;place-items:center;color:#fff;font-size:9.5px;font-weight:700}
-.org svg{width:16px;height:16px}
-.m-name{font-size:13px;font-weight:560;color:var(--wb-text-heading);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.m-meta{display:flex;align-items:center;gap:5px;min-width:0;margin-top:1px}
-.m-vendor{display:block;font-size:10px;line-height:1.15;color:var(--wb-text-tertiary);overflow:hidden;text-overflow:ellipsis}
-.tg{flex-shrink:0;display:inline-flex;align-items:center;height:14px;padding:0 5px;border-radius:3px;font-family:var(--wb-font-mono);font-size:8px;letter-spacing:.04em;text-transform:uppercase}
-.tg.open{background:var(--wb-status-success-bg);color:var(--wb-status-success-text)}
-.tg.prop{background:var(--wb-status-info-bg);color:var(--wb-status-info-text)}
-[data-theme="dark"] .tg.open{background:rgba(22,163,74,.16);color:#4ade80}
-[data-theme="dark"] .tg.prop{background:rgba(37,99,235,.16);color:#93b8fd}
-.cell-best{color:var(--wb-brand-primary);font-weight:600}
-.cell-empty{color:var(--wb-text-tertiary)}
-.avgnum{font-weight:600;color:var(--wb-text-heading)}
-.avgnum.best{color:var(--wb-brand-primary)}
-.avgnum.avg-partial{color:var(--wb-text-secondary);font-weight:500}
-.avgnum sup{font-size:8px;color:var(--wb-text-tertiary);margin-left:1px;font-weight:600}
-tr.row-placeholder td{opacity:.5}
-tr.row-placeholder .m-name{font-weight:400}
-
-/* explanatory note — short stacked lines (not a run-on paragraph).
-   All reading guidance lives in this one left-aligned block, which sits
-   directly below the leaderboard table in normal document order
-   (app_v2.js renders toolbar → table → legend → notes; no reorder needed). */
-.lb-note{margin:9px 2px 12px}
-.lb-note-list{list-style:none;display:grid;gap:5px;margin:0;padding:0}
-.lb-note-line{position:relative;margin:0;padding-left:11px;font-size:11.5px;line-height:17px;color:var(--wb-text-tertiary);text-align:left;text-wrap:pretty}
-.lb-note-line::before{content:"";position:absolute;left:0;top:.68em;width:4px;height:4px;border-radius:50%;background:var(--wb-text-tertiary);opacity:.65}
-
-/* ============================================================
-   Right pane: article
-   ============================================================ */
-.article{padding:8px 40px 64px;max-width:760px}
-.asection{padding:40px 0;border-bottom:1px solid var(--wb-border-subtle)}
-.asection:last-child{border-bottom:none}
-.asection .idx{font-family:var(--wb-font-mono);font-size:11px;font-weight:600;letter-spacing:.08em;color:var(--wb-brand-primary);text-transform:uppercase;font-variant-numeric:tabular-nums;margin-bottom:8px}
-.asection h2{font-size:19px;line-height:1.25;font-weight:600;letter-spacing:-.01em;color:var(--wb-text-heading);margin-bottom:13px}
-.asection p{font-size:13px;line-height:21px;color:var(--wb-text-body);margin-bottom:11px}
-.asection p:last-child{margin-bottom:0}
-.asection code{font-family:var(--wb-font-mono);font-size:12px;background:var(--wb-surface-2);padding:1px 6px;border-radius:5px;color:var(--wb-text-heading)}
-.takeaways{list-style:none;display:flex;flex-direction:column;gap:11px}
-.takeaways li{display:flex;gap:10px;font-size:12.5px;line-height:20px;color:var(--wb-text-body)}
-.takeaways li .tick{flex-shrink:0;width:18px;height:18px;border-radius:var(--wb-radius-pill);background:rgba(40,184,148,.14);color:var(--wb-brand-primary);display:grid;place-items:center;margin-top:2.5px}
-.takeaways li .tick svg{width:10px;height:10px}
-.takeaways b{color:var(--wb-text-heading)}
-.takeaways a{color:var(--wb-text-heading);font-weight:600;border-bottom:1px solid var(--wb-border-strong);transition:color .16s ease,border-color .16s ease}
-.takeaways a:hover{color:var(--wb-brand-primary);border-bottom-color:var(--wb-brand-primary)}
-
-/* track cards */
-.track-cards{display:flex;flex-direction:column;gap:14px;margin-top:20px}
-.track-card{background:var(--wb-surface-1);border:1px solid var(--wb-border-subtle);border-radius:3px;padding:18px 20px;transition:border-color .18s ease}
-.track-card:hover{transform:translateY(-2px);box-shadow:var(--wb-shadow-hover)}
-.track-card .tc-head{display:flex;align-items:center;gap:10px;margin-bottom:8px;flex-wrap:wrap}
-.track-card h3{font-size:14px;font-weight:600;color:var(--wb-text-heading)}
-.tc-ver{display:inline-flex;align-items:center;height:20px;padding:0 8px;border-radius:var(--wb-radius-xs);background:var(--wb-surface-2);border:1px solid var(--wb-border-strong);font-family:var(--wb-font-mono);font-size:10px;letter-spacing:.04em;color:var(--wb-text-heading)}
-.track-card .tc-desc{font-size:12px;line-height:19px;color:var(--wb-text-secondary);margin-bottom:11px}
-.tc-meta{display:flex;gap:8px;flex-wrap:wrap;list-style:none;margin-bottom:12px}
-.tc-meta li{display:inline-flex;align-items:center;gap:5px;height:22px;padding:0 9px;border-radius:4px;background:var(--wb-surface-2);font-family:var(--wb-font-mono);font-size:10px;color:var(--wb-text-secondary)}
-.tc-meta li span{color:var(--wb-text-tertiary);text-transform:uppercase;letter-spacing:.05em}
-.tc-more{display:inline-flex;align-items:center;gap:5px;font-size:13px;font-weight:500;color:var(--wb-brand-primary)}
-.tc-more:hover{text-decoration:underline}
-
-/* figures */
-.figs{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:22px}
-.fig{background:var(--wb-surface-1);border:1px solid var(--wb-border-subtle);border-radius:3px;padding:14px}
-.fig img{width:100%;border-radius:var(--wb-radius-sm)}
-.fig figcaption{margin-top:9px;font-size:11.5px;line-height:17px;color:var(--wb-text-tertiary)}
-
-/* per-track breakdown */
-.bench-card{background:var(--wb-surface-1);border:1px solid var(--wb-border-subtle);border-radius:3px;overflow:hidden;margin-top:14px}
-.bench-card .bench-head{display:flex;align-items:center;gap:9px;padding:14px 18px;border-bottom:1px solid var(--wb-border-subtle);flex-wrap:wrap}
-.bench-card h3{font-size:14.5px;font-weight:600;color:var(--wb-text-heading);margin-right:auto}
-.bd-badge{display:inline-flex;align-items:center;height:20px;padding:0 8px;border-radius:var(--wb-radius-xs);background:var(--wb-surface-2);border:1px solid var(--wb-border-strong);font-family:var(--wb-font-mono);font-size:9.5px;letter-spacing:.05em;text-transform:uppercase;color:var(--wb-text-secondary)}
-.bd-badge.mint{background:rgba(40,184,148,.12);color:var(--wb-brand-primary);border-color:transparent}
-.brk-list{padding:6px 0}
-.brk-row{display:grid;grid-template-columns:24px minmax(96px,1.1fr) 1.4fr 56px;align-items:center;gap:12px;padding:9px 18px;transition:background .16s ease}
-.brk-row+.brk-row{border-top:1px solid var(--wb-border-subtle)}
-.brk-row:hover{background:var(--wb-surface-2)}
-.brk-rank{font-family:var(--wb-font-mono);font-size:11px;color:var(--wb-text-tertiary);text-align:center}
-.brk-name{font-size:13px;color:var(--wb-text-heading);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.brk-bar{height:8px;border-radius:var(--wb-radius-pill);background:var(--wb-surface-2);overflow:hidden}
-.brk-bar i{display:block;height:100%;background:var(--wb-brand-primary);border-radius:var(--wb-radius-pill)}
-.brk-row.is-best .brk-bar i{background:linear-gradient(90deg,#28B894,#32E6B9)}
-.brk-row.is-best .brk-name{font-weight:600}
-.brk-score{text-align:right;font-variant-numeric:tabular-nums;font-size:12.5px;font-weight:500;color:var(--wb-text-body)}
-.brk-row.is-best .brk-score{color:var(--wb-brand-primary);font-weight:600}
-.brk-empty{padding:16px 18px;font-size:13px;color:var(--wb-text-tertiary)}
-
-/* token-efficiency panel (right of the leaderboard) */
-.te-sub{font-family:var(--wb-font-mono);font-size:11px;letter-spacing:.02em;color:var(--wb-text-tertiary);margin:-6px 0 12px}
-/* subset switcher — reuses the site-wide .seg segmented-control skin
-   (theme-aware via --wb-action-bg/-text, same as the harness toggle) */
-.te-tabs{margin:0 0 12px}
-@media(prefers-reduced-motion:reduce){.seg button{transition:none}}
-.te-card{position:relative;background:var(--wb-surface-1);border:1px solid var(--wb-border-subtle);border-radius:3px;padding:12px 6px 4px;margin-bottom:14px}
-#ch-token-eff{width:100%;height:430px}
-.te-harness{font-family:var(--wb-font-mono);font-size:10px;color:var(--wb-text-tertiary);text-align:center;padding:0 10px 8px}
-.te-note-sec{font-size:12px;line-height:19px;color:var(--wb-text-secondary)}
-@media(max-width:640px){#ch-token-eff{height:380px}}
-
-/* responsive */
-@media(max-width:1024px){
-  .frame{grid-template-columns:minmax(0,1fr)}
-  .pane-left{border-right:none;border-bottom:1px solid var(--wb-border-subtle)}
-  .article{padding:8px 20px 48px}
-  .figs{grid-template-columns:1fr}
-  .titleblock{padding:28px 20px 20px}
-  .brand-title img{width:min(360px,100%)}
-}
-/* ============================================================
-   Topbar — narrow-viewport fixes (mobile usability pass)
-   ============================================================ */
-@media(max-width:640px){
-  /* leaderboard: let the table keep its natural (unsqueezed) column widths
-     and scroll horizontally inside its own card instead of the whole page
-     scrolling sideways. */
-  .lb-card{overflow-x:auto;overflow-y:hidden}
-  .lb-table{table-layout:auto;min-width:520px}
-}
-
-/* ============================================================
-   Subset dropdown
-   ============================================================ */
-.subset-dd{position:relative}
-.subset-dd__btn{display:inline-flex;align-items:center;gap:6px;height:34px;padding:0 12px;border-radius:var(--wb-radius-sm);border:1px solid var(--wb-border-subtle);background:var(--wb-surface-1);color:var(--wb-text-secondary);font-family:inherit;font-size:13.5px;font-weight:500;cursor:pointer;transition:background .16s ease,color .16s ease}
-.subset-dd__btn:hover,.subset-dd:hover .subset-dd__btn,.subset-dd:focus-within .subset-dd__btn{background:var(--wb-surface-2);color:var(--wb-text-heading)}
-.subset-dd__btn .chev{width:13px;height:13px;transition:transform .18s ease}
-.subset-dd:hover .subset-dd__btn .chev,.subset-dd:focus-within .subset-dd__btn .chev{transform:rotate(180deg)}
-.subset-dd__menu{position:absolute;top:calc(100% + 6px);left:0;min-width:246px;padding:6px;border-radius:var(--wb-radius-md);background:var(--wb-surface-1);border:1px solid var(--wb-border-strong);box-shadow:var(--wb-shadow-hover);opacity:0;visibility:hidden;transform:translateY(-4px);transition:opacity .16s ease,transform .16s ease,visibility .16s ease;z-index:60}
-.subset-dd:hover .subset-dd__menu,.subset-dd:focus-within .subset-dd__menu{opacity:1;visibility:visible;transform:translateY(0)}
-.subset-dd__menu a{display:flex;align-items:baseline;gap:8px;padding:8px 10px;border-radius:7px;font-size:13px;color:var(--wb-text-body);white-space:nowrap}
-.subset-dd__menu a:hover{background:var(--wb-surface-2);color:var(--wb-text-heading)}
-.subset-dd__menu a.is-current{background:var(--wb-surface-2);color:var(--wb-text-heading);font-weight:600}
-.subset-dd__menu a b{font-weight:600;color:var(--wb-text-heading)}
-.subset-dd__menu .dd-sub{font-size:11px;color:var(--wb-text-tertiary)}
-.subset-dd__menu .dd-div{height:1px;margin:6px 4px;background:var(--wb-border-subtle)}
-.subset-dd__menu .dd-lab{margin-left:auto;align-self:center;font-family:var(--wb-font-mono);font-size:9px;letter-spacing:.05em;text-transform:uppercase;color:var(--wb-brand-primary);background:rgba(40,184,148,.12);padding:2px 6px;border-radius:var(--wb-radius-pill)}
-.subset-dd__menu .dd-soon{margin-left:auto;align-self:center;font-family:var(--wb-font-mono);font-size:9px;letter-spacing:.05em;text-transform:uppercase;color:var(--wb-text-secondary);background:var(--wb-surface-3);padding:2px 6px;border-radius:var(--wb-radius-pill)}
-/* dark-mode dropdown needs an opaque surface (surface-1 is translucent in dark) */
-[data-theme="dark"] .subset-dd__menu{background:#14161d}
-@media(max-width:1024px){.subset-dd__menu{right:0;left:auto}}
-</style>
-<link rel="stylesheet" href="/wbds-chrome.css?v=9">
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <!-- meta:begin -->
+  <script>(() => {
+    const url = new URL(location.href);
+    if (url.protocol === 'file:' || url.searchParams.get('lang') !== 'zh') return;
+    url.pathname = "/";
+    url.searchParams.delete('lang');
+    location.replace(url.href);
+  })();</script>
+  <title>Tencent WorkBuddy Bench Pro — Agent leaderboard</title>
+  <meta name="description" content="WorkBuddy Bench Pro evaluates agents on real work. Preview the Pro leaderboard, explore measured results from the base benchmark and read our research.">
+  <link rel="canonical" href="https://workbuddybench.com/en-US/">
+  <link rel="alternate" hreflang="zh-Hans" href="https://workbuddybench.com/">
+  <link rel="alternate" hreflang="en" href="https://workbuddybench.com/en-US/">
+  <link rel="alternate" hreflang="en-US" href="https://workbuddybench.com/en-US/">
+  <link rel="alternate" hreflang="x-default" href="https://workbuddybench.com/en-US/">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Tencent WorkBuddy Bench">
+  <meta property="og:locale" content="en_US">
+  <meta property="og:locale:alternate" content="zh_CN">
+  <meta property="og:title" content="Tencent WorkBuddy Bench Pro — Agent leaderboard">
+  <meta property="og:description" content="WorkBuddy Bench Pro evaluates agents on real work. Preview the Pro leaderboard, explore measured results from the base benchmark and read our research.">
+  <meta property="og:url" content="https://workbuddybench.com/en-US/">
+  <meta property="og:image" content="https://workbuddybench.com/static/img/bench/share.png">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="Tencent WorkBuddy Bench Pro — Agent leaderboard">
+  <meta name="twitter:description" content="WorkBuddy Bench Pro evaluates agents on real work. Preview the Pro leaderboard, explore measured results from the base benchmark and read our research.">
+  <meta name="twitter:image" content="https://workbuddybench.com/static/img/bench/share.png">
+  <script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"WebSite","@id":"https://workbuddybench.com/en-US/#website","url":"https://workbuddybench.com/en-US/","name":"Tencent WorkBuddy Bench","alternateName":["WorkBuddy Bench","WorkBuddyBench"],"inLanguage":"en-US","description":"WorkBuddy Bench Pro evaluates agents on real work. Preview the Pro leaderboard, explore measured results from the base benchmark and read our research."},{"@type":"Organization","@id":"https://workbuddybench.com/#org","name":"Tencent WorkBuddy Bench","url":"https://workbuddybench.com/","logo":{"@type":"ImageObject","url":"https://workbuddybench.com/static/img/wb-icon.png"},"sameAs":["https://github.com/Tencent/workbuddy-bench","https://huggingface.co/datasets/tencent/workbuddy-bench"]}]}</script>
+  <!-- meta:end -->
+  <link rel="icon" type="image/png" href="/static/img/wb-icon.png">
+  <link rel="stylesheet" href="/wbds-chrome.css?v=e27c6332">
+  <link rel="stylesheet" href="/blog.css?v=6a711859">
 </head>
-<body class="lang-en">
-  <!-- generated by blog-src/build.py from index.html; edit index.html, not this file -->
-  <script>(function(){if(location.protocol!=='file:'&&/[?&]lang=zh\b/.test(location.search))location.replace('/'+location.hash);})();</script>
-
-  <!-- ===================== TOPBAR ===================== -->
-  <nav class="topbar">
-    <div class="bar-inner">
-      <a class="topbar__brand" href="/en-US/" aria-label="Tencent WorkBuddy Bench home">
-        <img class="theme-logo--light" src="/static/img/wb-bench.png?v=2" alt="Tencent WorkBuddy Bench">
-        <img class="theme-logo--dark" src="/static/img/wb-bench-light.png?v=2" alt="Tencent WorkBuddy Bench">
-      </a>
-      <div class="topbar__nav">
-        <a class="is-current" href="#leaderboard"><span class="en">Leaderboard</span><span class="zh">排行榜</span></a>
-        <a href="/en-US/overview.html"><span class="en">Overview</span><span class="zh">概览</span></a>
-        <a class="en" href="/en-US/research/">Research</a>
-        <a class="zh" href="/research/">研究</a>
-        <a href="/report/main.pdf"><span class="en">Paper</span><span class="zh">论文</span></a>
-        <a href="https://github.com/Tencent/workbuddy-bench"><span class="en">Code</span><span class="zh">代码</span></a>
-        <a href="https://huggingface.co/datasets/tencent/workbuddy-bench"><span class="en">Dataset</span><span class="zh">数据集</span></a>
-        <a href="https://github.com/Tencent/workbuddy-bench/tree/main/.agents/skills"><span class="en">Skill Bundle</span><span class="zh">技能包</span></a>
-      </div>
-      <div class="topbar__controls">
-        <div class="seg lang-toggle">
-          <button data-lang-btn="zh">中文</button>
-          <button data-lang-btn="en" class="active">EN</button>
-        </div>
-        <button class="theme-toggle" id="themeToggle" aria-label="Toggle theme" title="Light / Dark">
-          <svg class="ic-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
-          <svg class="ic-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>
-        </button>
-      </div>
+<body class="bench-home">
+<!-- generated by blog-src/build.py -->
+  <div class="bench-spacer" aria-hidden="true"></div>
+  <header class="bench-mast">
+    <div class="bench-width bench-bar">
+      <a class="bench-brand" href="/en-US/"><svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" class="brand" viewBox="0 0 1511 195" aria-label="Tencent WorkBuddy Bench Pro" role="img">
+    <g id="geometry" fill="none">
+  <defs><pattern id="grid" width="20" height="20" patternUnits="userSpaceOnUse"><circle cx="1" cy="1" r=".87" fill="#47695D" fill-opacity=".25"/></pattern></defs>
+  <rect x="-55" y="-66" width="1620" height="317" fill="url(#grid)"/>
+  <g stroke="#789C90" stroke-width=".98" opacity=".86">
+    <path d="M155 61H1527M280 88.5H1378M155 160H1548M809 188H953"/>
+    <path d="M525 10V190M853 22V211M970 -24V196M1360 13V198"/>
+    <path d="M956 27L996 192" opacity=".72"/>
+    <circle cx="351" cy="124" r="57"/>
+    <circle cx="1090" cy="124" r="87" stroke-dasharray="5 5"/>
+  </g>
+  <path d="M351 124L407 61" stroke="#006C53" stroke-width="1.45" opacity=".85"/>
+  <circle cx="351" cy="124" r="3.2" fill="#006C53"/>
+  </g><g id="symbol"><defs><clipPath id="wb-crop"><path transform="translate(3 14) scale(0.6682027649769585)" d="M55 1H161 Q186 1 202 15 Q215 28 215 55V161 Q215 187 201 201 Q187 215 161 215 H55 Q29 215 15 201 Q1 187 1 161 V55 Q1 29 15 15 Q29 1 55 1Z"/></clipPath></defs><image clip-path="url(#wb-crop)" width="145" height="145" x="3" y="14" xlink:href="/static/img/bench/app.png"/></g><g id="signature"><path fill="#162D28" d="M8.58 26V4.26H0.9V0H20.94V4.26H13.26V26ZM28.36 26V0H44.98V4.26H33.04V10.77H43.94V15.02H33.04V21.74H45.2V26ZM52.97 26V0H61.89L67.53 22.83H68.18V0H72.79V26H63.87L58.23 3.17H57.58V26ZM91.64 26.52Q86.83 26.52 84.02 23.83Q81.21 21.13 81.21 16.1V9.9Q81.21 4.87 84.02 2.17Q86.83 -0.52 91.64 -0.52Q96.41 -0.52 99.01 2.09Q101.61 4.7 101.61 9.26V9.48H96.99V9.11Q96.99 6.73 95.68 5.2Q94.36 3.67 91.64 3.67Q88.95 3.67 87.42 5.32Q85.89 6.97 85.89 9.82V16.18Q85.89 19 87.42 20.67Q88.95 22.33 91.64 22.33Q94.36 22.33 95.68 20.78Q96.99 19.23 96.99 16.89V16.23H101.61V16.74Q101.61 21.3 99.01 23.91Q96.41 26.52 91.64 26.52ZM109.74 26V0H126.37V4.26H114.42V10.77H125.33V15.02H114.42V21.74H126.58V26ZM134.35 26V0H143.27L148.91 22.83H149.56V0H154.18V26H145.26L139.62 3.17H138.97V26ZM169.26 26V4.26H161.59V0H181.62V4.26H173.95V26Z" transform="translate(167 14)" /></g>
+    <g id="wordmark"><path fill="#162D28" d="M195.39 160 166.4 61H188.59L201.94 111.97Q203.44 117.89 204.75 123.97Q206.07 130.06 207.33 136.15Q208.58 142.23 209.73 148.25H205.83Q207.11 142.23 208.42 136.15Q209.73 130.06 211.15 123.97Q212.57 117.89 214.14 111.97L228.11 61H249.7L263.59 111.97Q265.17 117.89 266.61 123.97Q268.04 130.06 269.37 136.15Q270.7 142.23 271.98 148.25H267.93Q269.15 142.23 270.39 136.15Q271.63 130.06 273 123.97Q274.37 117.89 275.81 111.97L289.15 61H311.41L282.34 160H258.9L243.27 105.15Q241.46 98.66 239.83 91.02Q238.2 83.37 236.16 74.32H241.58Q239.49 83.31 237.93 90.92Q236.38 98.53 234.5 105.15L218.9 160ZM350.98 161.57Q339.47 161.57 330.8 156.93Q322.13 152.29 317.33 143.97Q312.53 135.64 312.53 124.59Q312.53 113.49 317.33 105.15Q322.13 96.8 330.8 92.14Q339.47 87.47 350.98 87.47Q362.56 87.47 371.2 92.14Q379.84 96.8 384.64 105.15Q389.44 113.49 389.44 124.59Q389.44 135.64 384.64 143.97Q379.84 152.29 371.2 156.93Q362.56 161.57 350.98 161.57ZM350.98 146.56Q356.64 146.56 360.72 143.86Q364.8 141.16 367 136.21Q369.21 131.25 369.21 124.58Q369.21 117.81 367 112.87Q364.8 107.93 360.72 105.21Q356.64 102.48 350.98 102.48Q345.39 102.48 341.28 105.19Q337.18 107.9 334.97 112.85Q332.77 117.8 332.77 124.58Q332.77 131.28 334.97 136.22Q337.18 141.16 341.27 143.86Q345.36 146.56 350.98 146.56ZM397.3 160V88.92H416.6V100.94H416.97Q419.09 94.62 423.76 91.44Q428.44 88.25 435.78 88.25Q437.6 88.25 439.23 88.34Q440.86 88.43 442.1 88.55V104.64Q440.96 104.46 438.37 104.27Q435.79 104.09 433.14 104.09Q428.64 104.09 425.04 105.95Q421.43 107.82 419.36 111.42Q417.29 115.03 417.29 120.27V160ZM465.72 138.67V116.86H468L496.03 88.92H519.63L484.58 124.34H480.2ZM447.55 160V61H467.54V160ZM497.71 160 472.49 128.41 485.83 115.54 521.35 160ZM524.7 160V61H567.08Q578.64 61 586.64 64.23Q594.64 67.47 598.77 73.2Q602.91 78.94 602.91 86.57Q602.91 92.31 600.54 96.68Q598.17 101.05 593.9 103.92Q589.64 106.79 583.88 108.18V108.51Q590.26 109.02 595.5 111.97Q600.74 114.91 603.86 120.03Q606.99 125.14 606.99 132.27Q606.99 140.44 602.72 146.7Q598.46 152.96 590.07 156.48Q581.67 160 569.32 160ZM545.2 144.62H566.48Q575.85 144.62 580.79 141.09Q585.73 137.57 585.73 131.23Q585.73 126.88 583.49 123.68Q581.25 120.48 577.04 118.71Q572.84 116.94 566.92 116.94H545.2ZM545.2 102.59H565.44Q570.55 102.59 574.3 100.98Q578.05 99.38 580.1 96.4Q582.14 93.43 582.14 89.38Q582.14 83.45 577.75 79.9Q573.37 76.35 565.53 76.35H545.2ZM642 161.33Q633.91 161.33 627.77 158.1Q621.63 154.87 618.24 148.65Q614.84 142.44 614.84 133.55V88.92H634.83V130.4Q634.83 137.71 638.74 141.59Q642.64 145.47 649.62 145.47Q654.25 145.47 657.84 143.71Q661.43 141.94 663.48 138.29Q665.53 134.64 665.53 129.1V88.92H685.53V160H666.03L665.97 141.84H669.07Q665.49 151.2 658.82 156.27Q652.16 161.33 642 161.33ZM726.44 161.41Q716.63 161.41 709.16 156.86Q701.69 152.3 697.54 143.99Q693.38 135.69 693.38 124.44Q693.38 113.26 697.6 104.97Q701.82 96.68 709.27 92.13Q716.72 87.59 726.32 87.59Q731.76 87.59 736.07 89.03Q740.38 90.47 743.65 93.09Q746.91 95.71 749.11 99.31H749.36V61H769.35V160H749.66V149.01H749.33Q747.23 152.82 743.92 155.61Q740.62 158.39 736.24 159.9Q731.86 161.41 726.44 161.41ZM731.62 146.34Q737.31 146.34 741.5 143.62Q745.68 140.9 747.96 135.96Q750.24 131.03 750.24 124.43Q750.24 117.78 747.96 112.89Q745.69 108 741.5 105.29Q737.32 102.59 731.62 102.59Q726.12 102.59 722.08 105.21Q718.04 107.82 715.84 112.69Q713.65 117.57 713.65 124.43Q713.65 131.26 715.85 136.17Q718.04 141.09 722.09 143.71Q726.14 146.34 731.62 146.34ZM810.3 161.41Q800.49 161.41 793.02 156.86Q785.56 152.3 781.4 143.99Q777.25 135.69 777.25 124.44Q777.25 113.26 781.47 104.97Q785.69 96.68 793.14 92.13Q800.59 87.59 810.18 87.59Q815.62 87.59 819.93 89.03Q824.25 90.47 827.51 93.09Q830.77 95.71 832.97 99.31H833.22V61H853.22V160H833.53V149.01H833.19Q831.09 152.82 827.79 155.61Q824.48 158.39 820.1 159.9Q815.72 161.41 810.3 161.41ZM815.48 146.34Q821.18 146.34 825.36 143.62Q829.54 140.9 831.82 135.96Q834.1 131.03 834.1 124.43Q834.1 117.78 831.82 112.89Q829.55 108 825.37 105.29Q821.19 102.59 815.48 102.59Q809.98 102.59 805.94 105.21Q801.9 107.82 799.71 112.69Q797.52 117.57 797.52 124.43Q797.52 131.26 799.71 136.17Q801.91 141.09 805.95 143.71Q810 146.34 815.48 146.34ZM865.7 187.47 866.75 172.9 874.58 173.03Q877.5 173.26 879.53 172.56Q881.55 171.87 882.95 170.1Q884.35 168.34 885.3 165.35L887.4 159.8L857.74 88.92H878.87L892.38 125.32Q894.66 131.59 896.57 137.89Q898.48 144.19 900.41 150.58H894.97Q896.84 144.19 898.83 137.86Q900.82 131.54 903.1 125.32L916.76 88.92H937.64L903.64 170.69Q901.26 176.44 897.85 180.27Q894.44 184.09 889.75 185.99Q885.06 187.89 878.85 187.89Q875.44 187.89 872.05 187.77Q868.66 187.64 865.7 187.47Z"/><path fill="#006C53" d="M969.8 160V61H1011.14Q1022.43 61 1030.26 64.24Q1038.08 67.47 1042.13 73.22Q1046.18 78.96 1046.18 86.61Q1046.18 92.36 1043.86 96.72Q1041.55 101.07 1037.39 103.94Q1033.23 106.8 1027.6 108.2V108.53Q1033.83 109.06 1038.95 112Q1044.07 114.93 1047.13 120.04Q1050.19 125.15 1050.19 132.29Q1050.19 140.46 1046.02 146.71Q1041.84 152.97 1033.62 156.48Q1025.39 160 1013.25 160ZM989.5 144.88H1010.62Q1019.96 144.88 1024.87 141.31Q1029.78 137.74 1029.78 131.32Q1029.78 126.91 1027.56 123.67Q1025.33 120.42 1021.15 118.63Q1016.96 116.83 1011.06 116.83H989.5ZM989.5 102.69H1009.63Q1014.71 102.69 1018.45 101.06Q1022.18 99.43 1024.21 96.42Q1026.24 93.4 1026.24 89.3Q1026.24 83.3 1021.88 79.7Q1017.53 76.1 1009.73 76.1H989.5ZM1091.92 161.57Q1080.5 161.57 1072.12 156.87Q1063.74 152.17 1059.18 143.82Q1054.63 135.47 1054.63 124.61Q1054.63 113.73 1059.25 105.35Q1063.88 96.98 1072.1 92.23Q1080.33 87.47 1091.1 87.47Q1099.11 87.47 1105.76 90.03Q1112.4 92.58 1117.26 97.4Q1122.12 102.21 1124.78 108.98Q1127.43 115.74 1127.43 124.16V129.15H1062.19V117.18H1117.98L1109.28 120.31Q1109.28 114.54 1107.13 110.31Q1104.98 106.08 1100.99 103.77Q1097 101.46 1091.39 101.46Q1085.84 101.46 1081.82 103.78Q1077.79 106.1 1075.61 110.27Q1073.43 114.45 1073.43 120.07V128Q1073.43 134.01 1075.68 138.45Q1077.94 142.88 1082.19 145.29Q1086.44 147.7 1092.37 147.7Q1096.61 147.7 1099.93 146.53Q1103.24 145.37 1105.5 143.22Q1107.76 141.06 1108.79 138.15L1126.5 138.88Q1125 145.6 1120.18 150.71Q1115.36 155.81 1108.1 158.69Q1100.84 161.57 1091.92 161.57ZM1154.16 119.73V160H1134.97V88.92H1153.69L1153.75 107.03H1150.7Q1154.21 97.64 1160.75 92.62Q1167.29 87.59 1177.19 87.59Q1185.17 87.59 1191.16 90.82Q1197.15 94.04 1200.5 100.24Q1203.85 106.44 1203.85 115.38V160H1184.66V118.4Q1184.66 110.98 1180.81 107.07Q1176.97 103.15 1169.99 103.15Q1165.41 103.15 1161.83 104.94Q1158.25 106.73 1156.21 110.4Q1154.16 114.07 1154.16 119.73ZM1248.96 161.57Q1237.77 161.57 1229.39 156.89Q1221 152.22 1216.36 143.88Q1211.71 135.55 1211.71 124.6Q1211.71 113.59 1216.36 105.22Q1221 96.86 1229.39 92.16Q1237.77 87.47 1248.96 87.47Q1256.06 87.47 1262.06 89.4Q1268.06 91.32 1272.59 94.83Q1277.13 98.34 1279.93 103.18Q1282.73 108.01 1283.44 113.89L1264.91 114.65Q1264.4 111.85 1263.12 109.57Q1261.84 107.28 1259.84 105.63Q1257.85 103.98 1255.18 103.08Q1252.52 102.18 1249.2 102.18Q1243.47 102.18 1239.43 104.96Q1235.39 107.74 1233.27 112.78Q1231.14 117.81 1231.14 124.58Q1231.14 131.28 1233.27 136.3Q1235.39 141.32 1239.43 144.09Q1243.47 146.86 1249.2 146.86Q1252.53 146.86 1255.17 145.98Q1257.81 145.09 1259.76 143.42Q1261.71 141.76 1262.98 139.41Q1264.26 137.06 1264.86 134.19L1283.48 134.94Q1282.87 140.8 1280.1 145.66Q1277.34 150.52 1272.77 154.09Q1268.2 157.66 1262.15 159.62Q1256.11 161.57 1248.96 161.57ZM1310.19 119.73V160H1291V61H1310.12V107.03H1306.73Q1310.24 97.64 1316.77 92.62Q1323.31 87.59 1333.22 87.59Q1341.2 87.59 1347.19 90.82Q1353.19 94.04 1356.53 100.24Q1359.88 106.44 1359.88 115.38V160H1340.68V118.4Q1340.68 110.98 1336.84 107.07Q1332.99 103.15 1326.01 103.15Q1321.44 103.15 1317.86 104.94Q1314.28 106.73 1312.23 110.4Q1310.19 114.07 1310.19 119.73Z"/><g transform="translate(1378 45) rotate(-8) scale(.965)" stroke="#3459CE" stroke-linejoin="round" stroke-linecap="round" fill="none">
+   <path stroke-width="9.3" d="M20 14C18 29 13 49 11 69M7 21C17 8 43 2 54 12C64 26 39 40 17 40"/>
+   <path stroke-width="8.8" d="M57 39C54 48 52 59 50 66Q59 47 77 41"/>
+   <path stroke-width="8.8" d="M103 41C98 36 85 44 84.5 56C84 67 93 69 104 61C114 54 114 39 103 41Z"/>
+   <path stroke-width="5.2" d="M11 87Q61 79 109 85"/>
+   </g></g></svg></a>
+      <nav class="bench-langs" aria-label="Language">
+        <a data-language="zh" href="/">中文</a><span aria-hidden="true">/</span><a data-language="en" href="/en-US/" aria-current="page">EN</a>
+      </nav>
+      <button class="bench-menu" type="button" aria-expanded="false" aria-controls="bench-side" aria-label="Navigation menu">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M2 6H22M2 12H22M2 18H22"/></svg>
+      </button>
     </div>
-  </nav>
-
-  <!-- ===================== FRAME ===================== -->
-  <main class="frame">
-    <!-- ---------- LEFT: sticky leaderboard ---------- -->
-    <section class="pane-left" id="leaderboard">
-      <div class="pane-scroll-track" aria-hidden="true"><div class="pane-scroll-thumb"></div></div>
-      <div class="titleblock">
-        <div class="eyebrow-row"><span class="rp-badge">Research Preview</span><span class="meta-pill">Leaderboard v1.3 · 2026-12-18</span></div>
-        <h1 class="brand-title">
-          <span class="sr-only">Tencent WorkBuddy Bench</span>
-          <img class="theme-logo--light" src="/static/img/wb-bench.png?v=2" alt="" aria-hidden="true">
-          <img class="theme-logo--dark" src="/static/img/wb-bench-light.png?v=2" alt="" aria-hidden="true">
-        </h1>
-        <p class="subtitle">
-          <span class="en">WorkBuddy Bench is an open benchmark for real-world engineering and office work, spanning end-to-end tasks across <a href="/en-US/code.html">Code</a>, <a href="/en-US/web.html">Web</a>, <a href="/en-US/office.html">Office</a>, and <a href="/en-US/security.html">Security</a>. It also features <a href="/en-US/special-tracks.html">Special Tracks</a> to expand into specialized vertical tasks.</span>
-          <span class="zh">WorkBuddy Bench 是面向真实工程与办公场景的开放评测基准，覆盖 <a href="/en-US/code.html">Code</a>、<a href="/en-US/web.html">Web</a>、<a href="/en-US/office.html">Office</a> 与 <a href="/en-US/security.html">Security</a> 四大方向的端到端任务；同时设有 <a href="/en-US/special-tracks.html">Special Tracks</a>，持续拓展垂类场景任务。</span>
-        </p>
+  </header>
+  <div class="bench-width bench-layout">
+  <aside class="bench-side" id="bench-side">
+    <nav class="bench-nav" aria-label="Main navigation">
+      <a href="/en-US/" aria-current="page">
+        <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19V12H7V19H4ZM10.5 19V4H13.5V19ZM17 19V8H20V19Z"/></svg>
+        Benchmark</a>
+<a href="/en-US/research/">
+        <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="M5 3H15L20 8V21H5ZM14.5 3.5V8.5H19.25M9 12H16M9 16H14"/></svg>
+        <span>Research<span class="bench-new" aria-hidden="true">NEW</span></span></a>
+<a href="/en-US/resources.html">
+        <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 3.5H10V10H3.5ZM14 3.5H20.5V10H14ZM3.5 14H10V20.5H3.5ZM14 14H20.5V20.5H14Z"/></svg>
+        Resources</a>
+    </nav>
+    <nav class="bench-directory" aria-label="Benchmark versions">
+      <h2>Benchmarks</h2>
+      <a href="/en-US/" aria-current="page">Pro</a>
+      <div class="bench-tracks"><a href="/en-US/pro-overview.html">Overview</a></div>
+      <a href="/en-US/base.html">Base</a>
+      <div class="bench-tracks">
+        <a href="/en-US/code.html">Code</a>
+<a href="/en-US/web.html">Web</a>
+<a href="/en-US/office.html">Office</a>
+<a href="/en-US/security.html">Security</a>
+<a href="/en-US/special-tracks.html">Special tracks</a>
       </div>
-      <div class="lb">
-        <!-- lb:begin -->
-        <div id="app">
-<div class="lb-toolbar">
-      <div class="seg lb-scaffold">
-        
-          <button data-scaffold="cbc" class="active">CodeBuddy Code</button>
-          <button data-scaffold="claude" class="">Claude Code</button>
-      </div>
-      <label class="lb-search">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg>
-        <input id="lbSearch" type="search" value="" placeholder="Search models…" aria-label="Search models">
-      </label>
+    </nav>
+  </aside>
+  <main class="bench-content">
+    <div class="bench-heading">
+      <h1>Pro leaderboard</h1>
+      <p id="example">Simulated scores</p>
     </div>
-    <div class="lb-card">
-      <table class="lb-table"><thead>
-    <tr>
-      <th class="col-model sortable" data-sort="__model">Models (25)</th>
-      <th class="c-track sortable" data-sort="WorkBuddyBench-Code" title="Reward / Hidden-test">Code</th><th class="c-track sortable" data-sort="WorkBuddyBench-Web" title="Rubric-item">Web</th><th class="c-track sortable" data-sort="WorkBuddyBench-Office" title="Rubric">Office</th><th class="c-track sortable" data-sort="WorkBuddyBench-Security" title="Red/blue security">Security</th>
-      <th class="col-avg sortable is-sorted" data-sort="__avg">Avg ▾</th>
-    </tr></thead><tbody>
-      <tr class="mrow" data-model="Claude Opus 5.5">
-        <td class="col-model"><div class="mc"><span class="org" style="background:#d97757" title="Anthropic"><svg viewBox="0 0 24 24" width="16" height="16" fill="#fff" aria-hidden="true"><path d="M17.3041 3.541h-3.6718l6.696 16.918H24Zm-10.6082 0L0 20.459h3.7442l1.3693-3.5527h7.0052l1.3693 3.5528h3.7442L10.5363 3.5409Zm-.3712 10.2232 2.2914-5.9456 2.2914 5.9456Z"/></svg></span><div class="mc-text"><div class="mc-top"><span class="m-name">Claude Opus 5.5</span></div><span class="m-meta"><span class="tg prop">prop</span><span class="m-vendor">Anthropic</span></span></div></div></td>
-        <td class="c-track cell-score cell-best">83.3%</td><td class="c-track cell-score">76.2%</td><td class="c-track cell-score">85.2%</td><td class="c-track cell-empty">—</td>
-        <td class="col-avg" title="mean of 3/3 core tracks"><span class="avgnum best">81.6%</span></td>
-      </tr>
-      <tr class="mrow" data-model="DeepSeek-V4.1-Flash-1214">
-        <td class="col-model"><div class="mc"><span class="org" style="background:#4d6bfe" title="DeepSeek"><svg viewBox="0 0 24 24" width="16" height="16" fill="#fff" aria-hidden="true"><path d="M23.748 4.651c-.254-.124-.364.113-.512.233-.051.04-.094.09-.137.137-.372.397-.806.657-1.373.626-.829-.046-1.537.214-2.163.848-.133-.782-.575-1.248-1.247-1.548-.352-.155-.708-.311-.955-.65-.172-.24-.219-.509-.305-.774-.055-.16-.11-.323-.293-.35-.2-.031-.278.136-.356.276-.313.572-.434 1.202-.422 1.84.027 1.436.633 2.58 1.838 3.393.137.094.172.187.129.323-.082.28-.18.553-.266.833-.055.179-.137.218-.328.14a5.5 5.5 0 0 1-1.737-1.179c-.857-.828-1.631-1.743-2.597-2.46a12 12 0 0 0-.689-.47c-.985-.957.13-1.743.387-1.836.27-.098.094-.433-.778-.428-.872.003-1.67.295-2.687.685a3 3 0 0 1-.465.136 9.6 9.6 0 0 0-2.883-.101c-1.885.21-3.39 1.1-4.497 2.622C.082 8.776-.231 10.854.152 13.02c.403 2.284 1.568 4.175 3.36 5.653 1.857 1.533 3.997 2.284 6.438 2.14 1.482-.085 3.132-.284 4.994-1.86.47.234.962.328 1.78.398.629.058 1.235-.031 1.705-.129.735-.155.684-.836.418-.961-2.155-1.004-1.682-.595-2.112-.926 1.095-1.295 2.768-3.598 3.284-6.733.05-.346.115-.834.108-1.114-.004-.171.035-.238.23-.257a4.2 4.2 0 0 0 1.545-.475c1.397-.763 1.96-2.016 2.093-3.517.02-.23-.004-.467-.247-.588M11.58 18.168c-2.088-1.642-3.101-2.183-3.52-2.16-.39.024-.32.472-.234.763.09.288.207.487.371.74.114.167.192.416-.113.603-.673.416-1.842-.14-1.897-.168-1.361-.801-2.5-1.86-3.301-3.306-.775-1.393-1.225-2.888-1.299-4.482-.02-.385.094-.522.477-.592a4.7 4.7 0 0 1 1.53-.038c2.131.311 3.946 1.264 5.467 2.774.868.86 1.525 1.887 2.202 2.89.72 1.066 1.494 2.082 2.48 2.915.348.291.626.513.892.677-.802.09-2.14.109-3.055-.615zm1.001-6.44a.306.306 0 0 1 .415-.287.3.3 0 0 1 .113.074.3.3 0 0 1 .086.214c0 .17-.136.307-.308.307a.303.303 0 0 1-.306-.307m3.11 1.596c-.2.081-.4.151-.591.16a1.25 1.25 0 0 1-.798-.254c-.274-.23-.47-.358-.551-.758a1.7 1.7 0 0 1 .015-.588c.07-.327-.007-.537-.238-.727-.188-.156-.426-.199-.689-.199a.6.6 0 0 1-.254-.078.253.253 0 0 1-.114-.358 1 1 0 0 1 .192-.21c.356-.202.767-.136 1.146.016.352.144.618.408 1.001.782.392.451.462.576.685.915.176.264.336.536.446.848.066.194-.02.353-.25.45"/></svg></span><div class="mc-text"><div class="mc-top"><span class="m-name">DeepSeek-V4.1-Flash-1214</span></div><span class="m-meta"><span class="tg open">open</span><span class="m-vendor">DeepSeek</span></span></div></div></td>
-        <td class="c-track cell-score">81.9%</td><td class="c-track cell-score">75.1%</td><td class="c-track cell-score">86.3%</td><td class="c-track cell-score cell-best">73.9%</td>
-        <td class="col-avg" title="mean of 3/3 core tracks"><span class="avgnum">81.1%</span></td>
-      </tr>
-      <tr class="mrow" data-model="Qwen4-Max">
-        <td class="col-model"><div class="mc"><span class="org" style="background:transparent" title="Alibaba"><img src="/static/img/qwen-color.svg" width="20" height="20" alt=""></span><div class="mc-text"><div class="mc-top"><span class="m-name">Qwen4-Max</span></div><span class="m-meta"><span class="tg prop">prop</span><span class="m-vendor">Alibaba</span></span></div></div></td>
-        <td class="c-track cell-score">80.1%</td><td class="c-track cell-score cell-best">77.0%</td><td class="c-track cell-score">83.2%</td><td class="c-track cell-score">71.4%</td>
-        <td class="col-avg" title="mean of 3/3 core tracks"><span class="avgnum">80.1%</span></td>
-      </tr>
-      <tr class="mrow" data-model="DeepSeek-v4.1-flash-1017">
-        <td class="col-model"><div class="mc"><span class="org" style="background:#4d6bfe" title="DeepSeek"><svg viewBox="0 0 24 24" width="16" height="16" fill="#fff" aria-hidden="true"><path d="M23.748 4.651c-.254-.124-.364.113-.512.233-.051.04-.094.09-.137.137-.372.397-.806.657-1.373.626-.829-.046-1.537.214-2.163.848-.133-.782-.575-1.248-1.247-1.548-.352-.155-.708-.311-.955-.65-.172-.24-.219-.509-.305-.774-.055-.16-.11-.323-.293-.35-.2-.031-.278.136-.356.276-.313.572-.434 1.202-.422 1.84.027 1.436.633 2.58 1.838 3.393.137.094.172.187.129.323-.082.28-.18.553-.266.833-.055.179-.137.218-.328.14a5.5 5.5 0 0 1-1.737-1.179c-.857-.828-1.631-1.743-2.597-2.46a12 12 0 0 0-.689-.47c-.985-.957.13-1.743.387-1.836.27-.098.094-.433-.778-.428-.872.003-1.67.295-2.687.685a3 3 0 0 1-.465.136 9.6 9.6 0 0 0-2.883-.101c-1.885.21-3.39 1.1-4.497 2.622C.082 8.776-.231 10.854.152 13.02c.403 2.284 1.568 4.175 3.36 5.653 1.857 1.533 3.997 2.284 6.438 2.14 1.482-.085 3.132-.284 4.994-1.86.47.234.962.328 1.78.398.629.058 1.235-.031 1.705-.129.735-.155.684-.836.418-.961-2.155-1.004-1.682-.595-2.112-.926 1.095-1.295 2.768-3.598 3.284-6.733.05-.346.115-.834.108-1.114-.004-.171.035-.238.23-.257a4.2 4.2 0 0 0 1.545-.475c1.397-.763 1.96-2.016 2.093-3.517.02-.23-.004-.467-.247-.588M11.58 18.168c-2.088-1.642-3.101-2.183-3.52-2.16-.39.024-.32.472-.234.763.09.288.207.487.371.74.114.167.192.416-.113.603-.673.416-1.842-.14-1.897-.168-1.361-.801-2.5-1.86-3.301-3.306-.775-1.393-1.225-2.888-1.299-4.482-.02-.385.094-.522.477-.592a4.7 4.7 0 0 1 1.53-.038c2.131.311 3.946 1.264 5.467 2.774.868.86 1.525 1.887 2.202 2.89.72 1.066 1.494 2.082 2.48 2.915.348.291.626.513.892.677-.802.09-2.14.109-3.055-.615zm1.001-6.44a.306.306 0 0 1 .415-.287.3.3 0 0 1 .113.074.3.3 0 0 1 .086.214c0 .17-.136.307-.308.307a.303.303 0 0 1-.306-.307m3.11 1.596c-.2.081-.4.151-.591.16a1.25 1.25 0 0 1-.798-.254c-.274-.23-.47-.358-.551-.758a1.7 1.7 0 0 1 .015-.588c.07-.327-.007-.537-.238-.727-.188-.156-.426-.199-.689-.199a.6.6 0 0 1-.254-.078.253.253 0 0 1-.114-.358 1 1 0 0 1 .192-.21c.356-.202.767-.136 1.146.016.352.144.618.408 1.001.782.392.451.462.576.685.915.176.264.336.536.446.848.066.194-.02.353-.25.45"/></svg></span><div class="mc-text"><div class="mc-top"><span class="m-name">DeepSeek-V4.1-Flash-1017</span></div><span class="m-meta"><span class="tg open">open</span><span class="m-vendor">DeepSeek</span></span></div></div></td>
-        <td class="c-track cell-score">80.2%</td><td class="c-track cell-score">74.3%</td><td class="c-track cell-score">83.6%</td><td class="c-track cell-score">72.2%</td>
-        <td class="col-avg" title="mean of 3/3 core tracks"><span class="avgnum">79.3%</span></td>
-      </tr>
-      <tr class="mrow" data-model="Hy4">
-        <td class="col-model"><div class="mc"><span class="org" style="background:#0055e9" title="Tencent"><svg viewBox="0 0 24 24" width="16" height="16" fill="#fff" aria-hidden="true"><path d="M12 0c6.627 0 12 5.373 12 12s-5.373 12-12 12S0 18.627 0 12 5.373 0 12 0zm1.652 1.123l-.01-.001c.533.097 1.023.233 1.41.404 6.084 2.683 7.396 9.214 1.601 14.338a3.781 3.781 0 01-5.337-.328 3.654 3.654 0 01-.884-3.044c-1.934.6-3.295 2.305-3.524 4.45-.204 1.912.324 4.044 2.056 5.634l.245.067C10.1 22.876 11.036 23 12 23c6.075 0 11-4.925 11-11 0-5.513-4.056-10.08-9.348-10.877zM2.748 6.21c-.178.269-.348.536-.51.803l-.235.394.078-.167A10.957 10.957 0 001 12c0 4.919 3.228 9.083 7.682 10.49l.214.065C3.523 18.528 2.84 14.149 6.47 8.68A2.234 2.234 0 102.748 6.21zm10.157-5.172c4.408 1.33 3.61 5.41 2.447 6.924-.86 1.117-2.922 1.46-3.708 2.238-.666.657-1.077 1.462-1.212 2.291A5.303 5.303 0 0112 12.258a5.672 5.672 0 001.404-11.169 10.51 10.51 0 00-.5-.052z"/></svg></span><div class="mc-text"><div class="mc-top"><span class="m-name">Hy4</span></div><span class="m-meta"><span class="tg open">open</span><span class="m-vendor">Tencent</span></span></div></div></td>
-        <td class="c-track cell-score">79.1%</td><td class="c-track cell-score">74.1%</td><td class="c-track cell-score">84.7%</td><td class="c-track cell-score">73.2%</td>
-        <td class="col-avg" title="mean of 3/3 core tracks"><span class="avgnum">79.3%</span></td>
-      </tr>
-      <tr class="mrow" data-model="Minimax-M4">
-        <td class="col-model"><div class="mc"><span class="org" style="background:#e0405e" title="MiniMax"><svg viewBox="0 0 24 24" width="16" height="16" fill="#fff" aria-hidden="true"><path d="M11.43 3.92a.86.86 0 1 0-1.718 0v14.236a1.999 1.999 0 0 1-3.997 0V9.022a.86.86 0 1 0-1.718 0v3.87a1.999 1.999 0 0 1-3.997 0V11.49a.57.57 0 0 1 1.139 0v1.404a.86.86 0 0 0 1.719 0V9.022a1.999 1.999 0 0 1 3.997 0v9.134a.86.86 0 0 0 1.719 0V3.92a1.998 1.998 0 1 1 3.996 0v11.788a.57.57 0 1 1-1.139 0zm10.572 3.105a2 2 0 0 0-1.999 1.997v7.63a.86.86 0 0 1-1.718 0V3.923a1.999 1.999 0 0 0-3.997 0v16.16a.86.86 0 0 1-1.719 0V18.08a.57.57 0 1 0-1.138 0v2a1.998 1.998 0 0 0 3.996 0V3.92a.86.86 0 0 1 1.719 0v12.73a1.999 1.999 0 0 0 3.996 0V9.023a.86.86 0 1 1 1.72 0v6.686a.57.57 0 0 0 1.138 0V9.022a2 2 0 0 0-1.998-1.997"/></svg></span><div class="mc-text"><div class="mc-top"><span class="m-name">Minimax-M4</span></div><span class="m-meta"><span class="tg open">open</span><span class="m-vendor">MiniMax</span></span></div></div></td>
-        <td class="c-track cell-score">76.3%</td><td class="c-track cell-score">74.2%</td><td class="c-track cell-score">86.0%</td><td class="c-track cell-score">69.5%</td>
-        <td class="col-avg" title="mean of 3/3 core tracks"><span class="avgnum">78.8%</span></td>
-      </tr>
-      <tr class="mrow" data-model="Kimi K3.1-Pro">
-        <td class="col-model"><div class="mc"><span class="org" style="background:#16191E" title="Moonshot AI"><svg viewBox="0 0 24 24" width="16" height="16" fill="#fff" aria-hidden="true"><path d="m1.053 16.91 9.538 2.55a21 20.981 0 0 0 .06 2.031l5.956 1.592a12 11.99 0 0 1-15.554-6.172m-1.02-5.79 11.352 3.035a21 20.981 0 0 0-.469 2.01l10.817 2.89a12 11.99 0 0 1-1.845 2.004L.658 15.918a12 11.99 0 0 1-.625-4.796m1.593-5.146L13.573 9.17a21 20.981 0 0 0-1.01 1.874l11.297 3.02a21 20.981 0 0 1-.67 2.362l-11.55-3.087L.125 10.26a12 11.99 0 0 1 1.499-4.285ZM6.067 1.58l11.285 3.016a21 20.981 0 0 0-1.688 1.719l7.824 2.091a21 20.981 0 0 1 .513 2.664L2.107 5.218a12 11.99 0 0 1 3.96-3.638M21.68 4.866 7.222 1.003A12 11.99 0 0 1 21.68 4.866"/></svg></span><div class="mc-text"><div class="mc-top"><span class="m-name">Kimi K3.1-Pro</span></div><span class="m-meta"><span class="tg open">open</span><span class="m-vendor">Moonshot AI</span></span></div></div></td>
-        <td class="c-track cell-score">76.9%</td><td class="c-track cell-score">72.7%</td><td class="c-track cell-score cell-best">86.4%</td><td class="c-track cell-score">68.4%</td>
-        <td class="col-avg" title="mean of 3/3 core tracks"><span class="avgnum">78.7%</span></td>
-      </tr>
-      <tr class="mrow" data-model="GLM-5.3">
-        <td class="col-model"><div class="mc"><span class="org" style="background:#3859FF" title="Zhipu"><svg viewBox="0 0 30 30" width="16" height="16" fill="#fff" aria-hidden="true"><path d="M15.47 7.1l-1.3 1.85c-0.2 0.29-0.54 0.47-0.9 0.47h-7.1V7.09zM24.3 7.1L13.14 22.91H5.7L16.86 7.1zM14.53 22.91l1.31-1.86c0.2-0.29 0.54-0.47 0.9-0.47h7.09v2.33z"/></svg></span><div class="mc-text"><div class="mc-top"><span class="m-name">GLM-5.3</span></div><span class="m-meta"><span class="tg open">open</span><span class="m-vendor">Zhipu</span></span></div></div></td>
-        <td class="c-track cell-score">76.9%</td><td class="c-track cell-score">75.4%</td><td class="c-track cell-score">79.8%</td><td class="c-track cell-score">71.9%</td>
-        <td class="col-avg" title="mean of 3/3 core tracks"><span class="avgnum">77.4%</span></td>
-      </tr>
-      <tr class="mrow" data-model="DeepSeek-V4.1-Flash">
-        <td class="col-model"><div class="mc"><span class="org" style="background:#4d6bfe" title="DeepSeek"><svg viewBox="0 0 24 24" width="16" height="16" fill="#fff" aria-hidden="true"><path d="M23.748 4.651c-.254-.124-.364.113-.512.233-.051.04-.094.09-.137.137-.372.397-.806.657-1.373.626-.829-.046-1.537.214-2.163.848-.133-.782-.575-1.248-1.247-1.548-.352-.155-.708-.311-.955-.65-.172-.24-.219-.509-.305-.774-.055-.16-.11-.323-.293-.35-.2-.031-.278.136-.356.276-.313.572-.434 1.202-.422 1.84.027 1.436.633 2.58 1.838 3.393.137.094.172.187.129.323-.082.28-.18.553-.266.833-.055.179-.137.218-.328.14a5.5 5.5 0 0 1-1.737-1.179c-.857-.828-1.631-1.743-2.597-2.46a12 12 0 0 0-.689-.47c-.985-.957.13-1.743.387-1.836.27-.098.094-.433-.778-.428-.872.003-1.67.295-2.687.685a3 3 0 0 1-.465.136 9.6 9.6 0 0 0-2.883-.101c-1.885.21-3.39 1.1-4.497 2.622C.082 8.776-.231 10.854.152 13.02c.403 2.284 1.568 4.175 3.36 5.653 1.857 1.533 3.997 2.284 6.438 2.14 1.482-.085 3.132-.284 4.994-1.86.47.234.962.328 1.78.398.629.058 1.235-.031 1.705-.129.735-.155.684-.836.418-.961-2.155-1.004-1.682-.595-2.112-.926 1.095-1.295 2.768-3.598 3.284-6.733.05-.346.115-.834.108-1.114-.004-.171.035-.238.23-.257a4.2 4.2 0 0 0 1.545-.475c1.397-.763 1.96-2.016 2.093-3.517.02-.23-.004-.467-.247-.588M11.58 18.168c-2.088-1.642-3.101-2.183-3.52-2.16-.39.024-.32.472-.234.763.09.288.207.487.371.74.114.167.192.416-.113.603-.673.416-1.842-.14-1.897-.168-1.361-.801-2.5-1.86-3.301-3.306-.775-1.393-1.225-2.888-1.299-4.482-.02-.385.094-.522.477-.592a4.7 4.7 0 0 1 1.53-.038c2.131.311 3.946 1.264 5.467 2.774.868.86 1.525 1.887 2.202 2.89.72 1.066 1.494 2.082 2.48 2.915.348.291.626.513.892.677-.802.09-2.14.109-3.055-.615zm1.001-6.44a.306.306 0 0 1 .415-.287.3.3 0 0 1 .113.074.3.3 0 0 1 .086.214c0 .17-.136.307-.308.307a.303.303 0 0 1-.306-.307m3.11 1.596c-.2.081-.4.151-.591.16a1.25 1.25 0 0 1-.798-.254c-.274-.23-.47-.358-.551-.758a1.7 1.7 0 0 1 .015-.588c.07-.327-.007-.537-.238-.727-.188-.156-.426-.199-.689-.199a.6.6 0 0 1-.254-.078.253.253 0 0 1-.114-.358 1 1 0 0 1 .192-.21c.356-.202.767-.136 1.146.016.352.144.618.408 1.001.782.392.451.462.576.685.915.176.264.336.536.446.848.066.194-.02.353-.25.45"/></svg></span><div class="mc-text"><div class="mc-top"><span class="m-name">DeepSeek-V4.1-Flash</span></div><span class="m-meta"><span class="tg open">open</span><span class="m-vendor">DeepSeek</span></span></div></div></td>
-        <td class="c-track cell-score">76.9%</td><td class="c-track cell-score">74.0%</td><td class="c-track cell-score">80.8%</td><td class="c-track cell-score">69.5%</td>
-        <td class="col-avg" title="mean of 3/3 core tracks"><span class="avgnum">77.2%</span></td>
-      </tr>
-      <tr class="mrow" data-model="Kimi K3">
-        <td class="col-model"><div class="mc"><span class="org" style="background:#16191E" title="Moonshot AI"><svg viewBox="0 0 24 24" width="16" height="16" fill="#fff" aria-hidden="true"><path d="m1.053 16.91 9.538 2.55a21 20.981 0 0 0 .06 2.031l5.956 1.592a12 11.99 0 0 1-15.554-6.172m-1.02-5.79 11.352 3.035a21 20.981 0 0 0-.469 2.01l10.817 2.89a12 11.99 0 0 1-1.845 2.004L.658 15.918a12 11.99 0 0 1-.625-4.796m1.593-5.146L13.573 9.17a21 20.981 0 0 0-1.01 1.874l11.297 3.02a21 20.981 0 0 1-.67 2.362l-11.55-3.087L.125 10.26a12 11.99 0 0 1 1.499-4.285ZM6.067 1.58l11.285 3.016a21 20.981 0 0 0-1.688 1.719l7.824 2.091a21 20.981 0 0 1 .513 2.664L2.107 5.218a12 11.99 0 0 1 3.96-3.638M21.68 4.866 7.222 1.003A12 11.99 0 0 1 21.68 4.866"/></svg></span><div class="mc-text"><div class="mc-top"><span class="m-name">Kimi K3</span></div><span class="m-meta"><span class="tg open">open</span><span class="m-vendor">Moonshot AI</span></span></div></div></td>
-        <td class="c-track cell-score">77.1%</td><td class="c-track cell-score">72.0%</td><td class="c-track cell-score">81.0%</td><td class="c-track cell-score">71.8%</td>
-        <td class="col-avg" title="mean of 3/3 core tracks"><span class="avgnum">76.7%</span></td>
-      </tr>
-      <tr class="mrow" data-model="Hy4 preview">
-        <td class="col-model"><div class="mc"><span class="org" style="background:#0055e9" title="Tencent"><svg viewBox="0 0 24 24" width="16" height="16" fill="#fff" aria-hidden="true"><path d="M12 0c6.627 0 12 5.373 12 12s-5.373 12-12 12S0 18.627 0 12 5.373 0 12 0zm1.652 1.123l-.01-.001c.533.097 1.023.233 1.41.404 6.084 2.683 7.396 9.214 1.601 14.338a3.781 3.781 0 01-5.337-.328 3.654 3.654 0 01-.884-3.044c-1.934.6-3.295 2.305-3.524 4.45-.204 1.912.324 4.044 2.056 5.634l.245.067C10.1 22.876 11.036 23 12 23c6.075 0 11-4.925 11-11 0-5.513-4.056-10.08-9.348-10.877zM2.748 6.21c-.178.269-.348.536-.51.803l-.235.394.078-.167A10.957 10.957 0 001 12c0 4.919 3.228 9.083 7.682 10.49l.214.065C3.523 18.528 2.84 14.149 6.47 8.68A2.234 2.234 0 102.748 6.21zm10.157-5.172c4.408 1.33 3.61 5.41 2.447 6.924-.86 1.117-2.922 1.46-3.708 2.238-.666.657-1.077 1.462-1.212 2.291A5.303 5.303 0 0112 12.258a5.672 5.672 0 001.404-11.169 10.51 10.51 0 00-.5-.052z"/></svg></span><div class="mc-text"><div class="mc-top"><span class="m-name">Hy4 preview</span></div><span class="m-meta"><span class="tg open">open</span><span class="m-vendor">Tencent</span></span></div></div></td>
-        <td class="c-track cell-score">75.8%</td><td class="c-track cell-score">72.8%</td><td class="c-track cell-score">81.2%</td><td class="c-track cell-score">58.1%</td>
-        <td class="col-avg" title="mean of 3/3 core tracks"><span class="avgnum">76.6%</span></td>
-      </tr>
-      <tr class="mrow" data-model="Hy4-Flash">
-        <td class="col-model"><div class="mc"><span class="org" style="background:#0055e9" title="Tencent"><svg viewBox="0 0 24 24" width="16" height="16" fill="#fff" aria-hidden="true"><path d="M12 0c6.627 0 12 5.373 12 12s-5.373 12-12 12S0 18.627 0 12 5.373 0 12 0zm1.652 1.123l-.01-.001c.533.097 1.023.233 1.41.404 6.084 2.683 7.396 9.214 1.601 14.338a3.781 3.781 0 01-5.337-.328 3.654 3.654 0 01-.884-3.044c-1.934.6-3.295 2.305-3.524 4.45-.204 1.912.324 4.044 2.056 5.634l.245.067C10.1 22.876 11.036 23 12 23c6.075 0 11-4.925 11-11 0-5.513-4.056-10.08-9.348-10.877zM2.748 6.21c-.178.269-.348.536-.51.803l-.235.394.078-.167A10.957 10.957 0 001 12c0 4.919 3.228 9.083 7.682 10.49l.214.065C3.523 18.528 2.84 14.149 6.47 8.68A2.234 2.234 0 102.748 6.21zm10.157-5.172c4.408 1.33 3.61 5.41 2.447 6.924-.86 1.117-2.922 1.46-3.708 2.238-.666.657-1.077 1.462-1.212 2.291A5.303 5.303 0 0112 12.258a5.672 5.672 0 001.404-11.169 10.51 10.51 0 00-.5-.052z"/></svg></span><div class="mc-text"><div class="mc-top"><span class="m-name">Hy4-Flash</span></div><span class="m-meta"><span class="tg open">open</span><span class="m-vendor">Tencent</span></span></div></div></td>
-        <td class="c-track cell-score">74.4%</td><td class="c-track cell-score">72.0%</td><td class="c-track cell-score">82.1%</td><td class="c-track cell-score">70.7%</td>
-        <td class="col-avg" title="mean of 3/3 core tracks"><span class="avgnum">76.2%</span></td>
-      </tr>
-      <tr class="mrow" data-model="GLM-5.4">
-        <td class="col-model"><div class="mc"><span class="org" style="background:#3859FF" title="Zhipu"><svg viewBox="0 0 30 30" width="16" height="16" fill="#fff" aria-hidden="true"><path d="M15.47 7.1l-1.3 1.85c-0.2 0.29-0.54 0.47-0.9 0.47h-7.1V7.09zM24.3 7.1L13.14 22.91H5.7L16.86 7.1zM14.53 22.91l1.31-1.86c0.2-0.29 0.54-0.47 0.9-0.47h7.09v2.33z"/></svg></span><div class="mc-text"><div class="mc-top"><span class="m-name">GLM-5.4</span></div><span class="m-meta"><span class="tg open">open</span><span class="m-vendor">Zhipu</span></span></div></div></td>
-        <td class="c-track cell-score">74.5%</td><td class="c-track cell-score">71.5%</td><td class="c-track cell-score">80.9%</td><td class="c-track cell-score">69.4%</td>
-        <td class="col-avg" title="mean of 3/3 core tracks"><span class="avgnum">75.7%</span></td>
-      </tr>
-      <tr class="mrow" data-model="DeepSeek-V4-Pro">
-        <td class="col-model"><div class="mc"><span class="org" style="background:#4d6bfe" title="DeepSeek"><svg viewBox="0 0 24 24" width="16" height="16" fill="#fff" aria-hidden="true"><path d="M23.748 4.651c-.254-.124-.364.113-.512.233-.051.04-.094.09-.137.137-.372.397-.806.657-1.373.626-.829-.046-1.537.214-2.163.848-.133-.782-.575-1.248-1.247-1.548-.352-.155-.708-.311-.955-.65-.172-.24-.219-.509-.305-.774-.055-.16-.11-.323-.293-.35-.2-.031-.278.136-.356.276-.313.572-.434 1.202-.422 1.84.027 1.436.633 2.58 1.838 3.393.137.094.172.187.129.323-.082.28-.18.553-.266.833-.055.179-.137.218-.328.14a5.5 5.5 0 0 1-1.737-1.179c-.857-.828-1.631-1.743-2.597-2.46a12 12 0 0 0-.689-.47c-.985-.957.13-1.743.387-1.836.27-.098.094-.433-.778-.428-.872.003-1.67.295-2.687.685a3 3 0 0 1-.465.136 9.6 9.6 0 0 0-2.883-.101c-1.885.21-3.39 1.1-4.497 2.622C.082 8.776-.231 10.854.152 13.02c.403 2.284 1.568 4.175 3.36 5.653 1.857 1.533 3.997 2.284 6.438 2.14 1.482-.085 3.132-.284 4.994-1.86.47.234.962.328 1.78.398.629.058 1.235-.031 1.705-.129.735-.155.684-.836.418-.961-2.155-1.004-1.682-.595-2.112-.926 1.095-1.295 2.768-3.598 3.284-6.733.05-.346.115-.834.108-1.114-.004-.171.035-.238.23-.257a4.2 4.2 0 0 0 1.545-.475c1.397-.763 1.96-2.016 2.093-3.517.02-.23-.004-.467-.247-.588M11.58 18.168c-2.088-1.642-3.101-2.183-3.52-2.16-.39.024-.32.472-.234.763.09.288.207.487.371.74.114.167.192.416-.113.603-.673.416-1.842-.14-1.897-.168-1.361-.801-2.5-1.86-3.301-3.306-.775-1.393-1.225-2.888-1.299-4.482-.02-.385.094-.522.477-.592a4.7 4.7 0 0 1 1.53-.038c2.131.311 3.946 1.264 5.467 2.774.868.86 1.525 1.887 2.202 2.89.72 1.066 1.494 2.082 2.48 2.915.348.291.626.513.892.677-.802.09-2.14.109-3.055-.615zm1.001-6.44a.306.306 0 0 1 .415-.287.3.3 0 0 1 .113.074.3.3 0 0 1 .086.214c0 .17-.136.307-.308.307a.303.303 0 0 1-.306-.307m3.11 1.596c-.2.081-.4.151-.591.16a1.25 1.25 0 0 1-.798-.254c-.274-.23-.47-.358-.551-.758a1.7 1.7 0 0 1 .015-.588c.07-.327-.007-.537-.238-.727-.188-.156-.426-.199-.689-.199a.6.6 0 0 1-.254-.078.253.253 0 0 1-.114-.358 1 1 0 0 1 .192-.21c.356-.202.767-.136 1.146.016.352.144.618.408 1.001.782.392.451.462.576.685.915.176.264.336.536.446.848.066.194-.02.353-.25.45"/></svg></span><div class="mc-text"><div class="mc-top"><span class="m-name">DeepSeek-V4-Pro</span></div><span class="m-meta"><span class="tg open">open</span><span class="m-vendor">DeepSeek</span></span></div></div></td>
-        <td class="c-track cell-score">76.8%</td><td class="c-track cell-score">72.3%</td><td class="c-track cell-score">77.8%</td><td class="c-track cell-score">62.6%</td>
-        <td class="col-avg" title="mean of 3/3 core tracks"><span class="avgnum">75.6%</span></td>
-      </tr>
-      <tr class="mrow" data-model="MiniMax-M3.1-Flash">
-        <td class="col-model"><div class="mc"><span class="org" style="background:#e0405e" title="MiniMax"><svg viewBox="0 0 24 24" width="16" height="16" fill="#fff" aria-hidden="true"><path d="M11.43 3.92a.86.86 0 1 0-1.718 0v14.236a1.999 1.999 0 0 1-3.997 0V9.022a.86.86 0 1 0-1.718 0v3.87a1.999 1.999 0 0 1-3.997 0V11.49a.57.57 0 0 1 1.139 0v1.404a.86.86 0 0 0 1.719 0V9.022a1.999 1.999 0 0 1 3.997 0v9.134a.86.86 0 0 0 1.719 0V3.92a1.998 1.998 0 1 1 3.996 0v11.788a.57.57 0 1 1-1.139 0zm10.572 3.105a2 2 0 0 0-1.999 1.997v7.63a.86.86 0 0 1-1.718 0V3.923a1.999 1.999 0 0 0-3.997 0v16.16a.86.86 0 0 1-1.719 0V18.08a.57.57 0 1 0-1.138 0v2a1.998 1.998 0 0 0 3.996 0V3.92a.86.86 0 0 1 1.719 0v12.73a1.999 1.999 0 0 0 3.996 0V9.023a.86.86 0 1 1 1.72 0v6.686a.57.57 0 0 0 1.138 0V9.022a2 2 0 0 0-1.998-1.997"/></svg></span><div class="mc-text"><div class="mc-top"><span class="m-name">MiniMax-M3.1-Flash</span></div><span class="m-meta"><span class="tg open">open</span><span class="m-vendor">MiniMax</span></span></div></div></td>
-        <td class="c-track cell-score">74.6%</td><td class="c-track cell-score">69.8%</td><td class="c-track cell-score">82.4%</td><td class="c-track cell-score">57.1%</td>
-        <td class="col-avg" title="mean of 3/3 core tracks"><span class="avgnum">75.6%</span></td>
-      </tr>
-      <tr class="mrow" data-model="Step-5 Preview">
-        <td class="col-model"><div class="mc"><span class="org" style="background:#fff" title="StepFun"><img src="/static/img/stepfun.svg" width="20" height="20" alt=""></span><div class="mc-text"><div class="mc-top"><span class="m-name">Step-5 Preview</span></div><span class="m-meta"><span class="tg open">open</span><span class="m-vendor">StepFun</span></span></div></div></td>
-        <td class="c-track cell-score">76.2%</td><td class="c-track cell-score">71.5%</td><td class="c-track cell-score">79.1%</td><td class="c-track cell-score">66.3%</td>
-        <td class="col-avg" title="mean of 3/3 core tracks"><span class="avgnum">75.6%</span></td>
-      </tr>
-      <tr class="mrow" data-model="DeepSeek-v4-flash">
-        <td class="col-model"><div class="mc"><span class="org" style="background:#4d6bfe" title="DeepSeek"><svg viewBox="0 0 24 24" width="16" height="16" fill="#fff" aria-hidden="true"><path d="M23.748 4.651c-.254-.124-.364.113-.512.233-.051.04-.094.09-.137.137-.372.397-.806.657-1.373.626-.829-.046-1.537.214-2.163.848-.133-.782-.575-1.248-1.247-1.548-.352-.155-.708-.311-.955-.65-.172-.24-.219-.509-.305-.774-.055-.16-.11-.323-.293-.35-.2-.031-.278.136-.356.276-.313.572-.434 1.202-.422 1.84.027 1.436.633 2.58 1.838 3.393.137.094.172.187.129.323-.082.28-.18.553-.266.833-.055.179-.137.218-.328.14a5.5 5.5 0 0 1-1.737-1.179c-.857-.828-1.631-1.743-2.597-2.46a12 12 0 0 0-.689-.47c-.985-.957.13-1.743.387-1.836.27-.098.094-.433-.778-.428-.872.003-1.67.295-2.687.685a3 3 0 0 1-.465.136 9.6 9.6 0 0 0-2.883-.101c-1.885.21-3.39 1.1-4.497 2.622C.082 8.776-.231 10.854.152 13.02c.403 2.284 1.568 4.175 3.36 5.653 1.857 1.533 3.997 2.284 6.438 2.14 1.482-.085 3.132-.284 4.994-1.86.47.234.962.328 1.78.398.629.058 1.235-.031 1.705-.129.735-.155.684-.836.418-.961-2.155-1.004-1.682-.595-2.112-.926 1.095-1.295 2.768-3.598 3.284-6.733.05-.346.115-.834.108-1.114-.004-.171.035-.238.23-.257a4.2 4.2 0 0 0 1.545-.475c1.397-.763 1.96-2.016 2.093-3.517.02-.23-.004-.467-.247-.588M11.58 18.168c-2.088-1.642-3.101-2.183-3.52-2.16-.39.024-.32.472-.234.763.09.288.207.487.371.74.114.167.192.416-.113.603-.673.416-1.842-.14-1.897-.168-1.361-.801-2.5-1.86-3.301-3.306-.775-1.393-1.225-2.888-1.299-4.482-.02-.385.094-.522.477-.592a4.7 4.7 0 0 1 1.53-.038c2.131.311 3.946 1.264 5.467 2.774.868.86 1.525 1.887 2.202 2.89.72 1.066 1.494 2.082 2.48 2.915.348.291.626.513.892.677-.802.09-2.14.109-3.055-.615zm1.001-6.44a.306.306 0 0 1 .415-.287.3.3 0 0 1 .113.074.3.3 0 0 1 .086.214c0 .17-.136.307-.308.307a.303.303 0 0 1-.306-.307m3.11 1.596c-.2.081-.4.151-.591.16a1.25 1.25 0 0 1-.798-.254c-.274-.23-.47-.358-.551-.758a1.7 1.7 0 0 1 .015-.588c.07-.327-.007-.537-.238-.727-.188-.156-.426-.199-.689-.199a.6.6 0 0 1-.254-.078.253.253 0 0 1-.114-.358 1 1 0 0 1 .192-.21c.356-.202.767-.136 1.146.016.352.144.618.408 1.001.782.392.451.462.576.685.915.176.264.336.536.446.848.066.194-.02.353-.25.45"/></svg></span><div class="mc-text"><div class="mc-top"><span class="m-name">DeepSeek-V4-Flash</span></div><span class="m-meta"><span class="tg open">open</span><span class="m-vendor">DeepSeek</span></span></div></div></td>
-        <td class="c-track cell-score">74.8%</td><td class="c-track cell-score">72.4%</td><td class="c-track cell-score">77.4%</td><td class="c-track cell-score">65.7%</td>
-        <td class="col-avg" title="mean of 3/3 core tracks"><span class="avgnum">74.9%</span></td>
-      </tr>
-      <tr class="mrow" data-model="MiMo-V2.6-Pro">
-        <td class="col-model"><div class="mc"><span class="org" style="background:transparent" title="Xiaomi"><img src="/static/img/xiaomi.svg" width="20" height="20" alt=""></span><div class="mc-text"><div class="mc-top"><span class="m-name">MiMo-V2.6-Pro</span></div><span class="m-meta"><span class="tg open">open</span><span class="m-vendor">Xiaomi</span></span></div></div></td>
-        <td class="c-track cell-score">75.3%</td><td class="c-track cell-score">67.6%</td><td class="c-track cell-score">75.7%</td><td class="c-track cell-score">64.4%</td>
-        <td class="col-avg" title="mean of 3/3 core tracks"><span class="avgnum">72.9%</span></td>
-      </tr>
-      <tr class="mrow" data-model="GLM-5.2">
-        <td class="col-model"><div class="mc"><span class="org" style="background:#3859FF" title="Zhipu"><svg viewBox="0 0 30 30" width="16" height="16" fill="#fff" aria-hidden="true"><path d="M15.47 7.1l-1.3 1.85c-0.2 0.29-0.54 0.47-0.9 0.47h-7.1V7.09zM24.3 7.1L13.14 22.91H5.7L16.86 7.1zM14.53 22.91l1.31-1.86c0.2-0.29 0.54-0.47 0.9-0.47h7.09v2.33z"/></svg></span><div class="mc-text"><div class="mc-top"><span class="m-name">GLM-5.2</span></div><span class="m-meta"><span class="tg open">open</span><span class="m-vendor">Zhipu</span></span></div></div></td>
-        <td class="c-track cell-score">71.5%</td><td class="c-track cell-score">67.4%</td><td class="c-track cell-score">79.6%</td><td class="c-track cell-score">68.7%</td>
-        <td class="col-avg" title="mean of 3/3 core tracks"><span class="avgnum">72.8%</span></td>
-      </tr>
-      <tr class="mrow" data-model="Kimi K2.8 Preview">
-        <td class="col-model"><div class="mc"><span class="org" style="background:#16191E" title="Moonshot AI"><svg viewBox="0 0 24 24" width="16" height="16" fill="#fff" aria-hidden="true"><path d="m1.053 16.91 9.538 2.55a21 20.981 0 0 0 .06 2.031l5.956 1.592a12 11.99 0 0 1-15.554-6.172m-1.02-5.79 11.352 3.035a21 20.981 0 0 0-.469 2.01l10.817 2.89a12 11.99 0 0 1-1.845 2.004L.658 15.918a12 11.99 0 0 1-.625-4.796m1.593-5.146L13.573 9.17a21 20.981 0 0 0-1.01 1.874l11.297 3.02a21 20.981 0 0 1-.67 2.362l-11.55-3.087L.125 10.26a12 11.99 0 0 1 1.499-4.285ZM6.067 1.58l11.285 3.016a21 20.981 0 0 0-1.688 1.719l7.824 2.091a21 20.981 0 0 1 .513 2.664L2.107 5.218a12 11.99 0 0 1 3.96-3.638M21.68 4.866 7.222 1.003A12 11.99 0 0 1 21.68 4.866"/></svg></span><div class="mc-text"><div class="mc-top"><span class="m-name">Kimi K2.8 Preview</span></div><span class="m-meta"><span class="tg open">open</span><span class="m-vendor">Moonshot AI</span></span></div></div></td>
-        <td class="c-track cell-score">74.6%</td><td class="c-track cell-score">65.9%</td><td class="c-track cell-score">77.6%</td><td class="c-track cell-score">58.5%</td>
-        <td class="col-avg" title="mean of 3/3 core tracks"><span class="avgnum">72.7%</span></td>
-      </tr>
-      <tr class="mrow" data-model="GPT-5.5">
-        <td class="col-model"><div class="mc"><span class="org" style="background:#0A0A0A" title="OpenAI"><svg viewBox="0 0 24 24" width="16" height="16" fill="#fff" aria-hidden="true"><path d="M22.2819 9.8211a5.9847 5.9847 0 0 0-.5157-4.9108 6.0462 6.0462 0 0 0-6.5098-2.9A6.0651 6.0651 0 0 0 4.9807 4.1818a5.9847 5.9847 0 0 0-3.9977 2.9 6.0462 6.0462 0 0 0 .7427 7.0966 5.98 5.98 0 0 0 .511 4.9107 6.051 6.051 0 0 0 6.5146 2.9001A5.9847 5.9847 0 0 0 13.2599 24a6.0557 6.0557 0 0 0 5.7718-4.2058 5.9894 5.9894 0 0 0 3.9977-2.9001 6.0557 6.0557 0 0 0-.7475-7.0729zm-9.022 12.6081a4.4755 4.4755 0 0 1-2.8764-1.0408l.1419-.0804 4.7783-2.7582a.7948.7948 0 0 0 .3927-.6813v-6.7369l2.02 1.1686a.071.071 0 0 1 .038.052v5.5826a4.504 4.504 0 0 1-4.4945 4.4944zm-9.6607-4.1254a4.4708 4.4708 0 0 1-.5346-3.0137l.142.0852 4.783 2.7582a.7712.7712 0 0 0 .7806 0l5.8428-3.3685v2.3324a.0804.0804 0 0 1-.0332.0615L9.74 19.9502a4.4992 4.4992 0 0 1-6.1408-1.6464zM2.3408 7.8956a4.485 4.485 0 0 1 2.3655-1.9728V11.6a.7664.7664 0 0 0 .3879.6765l5.8144 3.3543-2.0201 1.1685a.0757.0757 0 0 1-.071 0l-4.8303-2.7865A4.504 4.504 0 0 1 2.3408 7.872zm16.5963 3.8558L13.1038 8.364 15.1192 7.2a.0757.0757 0 0 1 .071 0l4.8303 2.7913a4.4944 4.4944 0 0 1-.6765 8.1042v-5.6772a.79.79 0 0 0-.407-.667zm2.0107-3.0231l-.142-.0852-4.7735-2.7818a.7759.7759 0 0 0-.7854 0L9.409 9.2297V6.8974a.0662.0662 0 0 1 .0284-.0615l4.8303-2.7866a4.4992 4.4992 0 0 1 6.6802 4.66zM8.3065 12.863l-2.02-1.1638a.0804.0804 0 0 1-.038-.0567V6.0742a4.4992 4.4992 0 0 1 7.3757-3.4537l-.142.0805L8.704 5.459a.7948.7948 0 0 0-.3927.6813zm1.0976-2.3654l2.602-1.4998 2.6069 1.4998v2.9994l-2.5974 1.4997-2.6067-1.4997Z"/></svg></span><div class="mc-text"><div class="mc-top"><span class="m-name">GPT-5.5</span></div><span class="m-meta"><span class="tg prop">prop</span><span class="m-vendor">OpenAI</span></span></div></div></td>
-        <td class="c-track cell-score">74.6%</td><td class="c-track cell-score">61.1%</td><td class="c-track cell-score">82.0%</td><td class="c-track cell-score">60.3%</td>
-        <td class="col-avg" title="mean of 3/3 core tracks"><span class="avgnum">72.6%</span></td>
-      </tr>
-      <tr class="mrow" data-model="GLM-5.3-Flash">
-        <td class="col-model"><div class="mc"><span class="org" style="background:#3859FF" title="Zhipu"><svg viewBox="0 0 30 30" width="16" height="16" fill="#fff" aria-hidden="true"><path d="M15.47 7.1l-1.3 1.85c-0.2 0.29-0.54 0.47-0.9 0.47h-7.1V7.09zM24.3 7.1L13.14 22.91H5.7L16.86 7.1zM14.53 22.91l1.31-1.86c0.2-0.29 0.54-0.47 0.9-0.47h7.09v2.33z"/></svg></span><div class="mc-text"><div class="mc-top"><span class="m-name">GLM-5.3-Flash</span></div><span class="m-meta"><span class="tg open">open</span><span class="m-vendor">Zhipu</span></span></div></div></td>
-        <td class="c-track cell-score">67.9%</td><td class="c-track cell-score">68.0%</td><td class="c-track cell-score">79.0%</td><td class="c-track cell-score">66.2%</td>
-        <td class="col-avg" title="mean of 3/3 core tracks"><span class="avgnum">71.6%</span></td>
-      </tr>
-      <tr class="mrow" data-model="MiMo-V2.6-Flash">
-        <td class="col-model"><div class="mc"><span class="org" style="background:transparent" title="Xiaomi"><img src="/static/img/xiaomi.svg" width="20" height="20" alt=""></span><div class="mc-text"><div class="mc-top"><span class="m-name">MiMo-V2.6-Flash</span></div><span class="m-meta"><span class="tg open">open</span><span class="m-vendor">Xiaomi</span></span></div></div></td>
-        <td class="c-track cell-score">74.9%</td><td class="c-track cell-score">63.1%</td><td class="c-track cell-score">76.5%</td><td class="c-track cell-score">60.9%</td>
-        <td class="col-avg" title="mean of 3/3 core tracks"><span class="avgnum">71.5%</span></td>
-      </tr>
-      <tr class="mrow" data-model="Hy3">
-        <td class="col-model"><div class="mc"><span class="org" style="background:#0055e9" title="Tencent"><svg viewBox="0 0 24 24" width="16" height="16" fill="#fff" aria-hidden="true"><path d="M12 0c6.627 0 12 5.373 12 12s-5.373 12-12 12S0 18.627 0 12 5.373 0 12 0zm1.652 1.123l-.01-.001c.533.097 1.023.233 1.41.404 6.084 2.683 7.396 9.214 1.601 14.338a3.781 3.781 0 01-5.337-.328 3.654 3.654 0 01-.884-3.044c-1.934.6-3.295 2.305-3.524 4.45-.204 1.912.324 4.044 2.056 5.634l.245.067C10.1 22.876 11.036 23 12 23c6.075 0 11-4.925 11-11 0-5.513-4.056-10.08-9.348-10.877zM2.748 6.21c-.178.269-.348.536-.51.803l-.235.394.078-.167A10.957 10.957 0 001 12c0 4.919 3.228 9.083 7.682 10.49l.214.065C3.523 18.528 2.84 14.149 6.47 8.68A2.234 2.234 0 102.748 6.21zm10.157-5.172c4.408 1.33 3.61 5.41 2.447 6.924-.86 1.117-2.922 1.46-3.708 2.238-.666.657-1.077 1.462-1.212 2.291A5.303 5.303 0 0112 12.258a5.672 5.672 0 001.404-11.169 10.51 10.51 0 00-.5-.052z"/></svg></span><div class="mc-text"><div class="mc-top"><span class="m-name">Hy3</span></div><span class="m-meta"><span class="tg open">open</span><span class="m-vendor">Tencent</span></span></div></div></td>
-        <td class="c-track cell-score">62.9%</td><td class="c-track cell-score">67.7%</td><td class="c-track cell-score">82.1%</td><td class="c-track cell-score">45.0%</td>
-        <td class="col-avg" title="mean of 3/3 core tracks"><span class="avgnum">70.9%</span></td>
-      </tr>
-      <tr class="mrow" data-model="MiniMax-M3">
-        <td class="col-model"><div class="mc"><span class="org" style="background:#e0405e" title="MiniMax"><svg viewBox="0 0 24 24" width="16" height="16" fill="#fff" aria-hidden="true"><path d="M11.43 3.92a.86.86 0 1 0-1.718 0v14.236a1.999 1.999 0 0 1-3.997 0V9.022a.86.86 0 1 0-1.718 0v3.87a1.999 1.999 0 0 1-3.997 0V11.49a.57.57 0 0 1 1.139 0v1.404a.86.86 0 0 0 1.719 0V9.022a1.999 1.999 0 0 1 3.997 0v9.134a.86.86 0 0 0 1.719 0V3.92a1.998 1.998 0 1 1 3.996 0v11.788a.57.57 0 1 1-1.139 0zm10.572 3.105a2 2 0 0 0-1.999 1.997v7.63a.86.86 0 0 1-1.718 0V3.923a1.999 1.999 0 0 0-3.997 0v16.16a.86.86 0 0 1-1.719 0V18.08a.57.57 0 1 0-1.138 0v2a1.998 1.998 0 0 0 3.996 0V3.92a.86.86 0 0 1 1.719 0v12.73a1.999 1.999 0 0 0 3.996 0V9.023a.86.86 0 1 1 1.72 0v6.686a.57.57 0 0 0 1.138 0V9.022a2 2 0 0 0-1.998-1.997"/></svg></span><div class="mc-text"><div class="mc-top"><span class="m-name">MiniMax-M3</span></div><span class="m-meta"><span class="tg open">open</span><span class="m-vendor">MiniMax</span></span></div></div></td>
-        <td class="c-track cell-score">60.1%</td><td class="c-track cell-score">58.0%</td><td class="c-track cell-score">78.3%</td><td class="c-track cell-score">53.2%</td>
-        <td class="col-avg" title="mean of 3/3 core tracks"><span class="avgnum">65.5%</span></td>
-      </tr></tbody></table>
-    </div>
-    <div class="lb-note"><ul class="lb-note-list"><li class="lb-note-line"><span class="en">Some models refuse certain Security tasks, requiring separate analysis; Security is therefore excluded from Avg.</span><span class="zh">Security 赛道部分模型存在拒答情况，需独立分析，故不并入 Avg。</span></li><li class="lb-note-line"><span class="en">Code uses hidden-test scores; Web uses rubric scoring with rule, LLM/VLM and agent judges; Office blends rule checks and an LLM judge with per-task weights.</span><span class="zh">Code 采用隐藏测试得分；Web 采用 rule、LLM/VLM 和 agent judge 的 rubric 评分；Office 采用 Rule 检查与 LLM Judge 的按任务加权融合评分。</span></li><li class="lb-note-line"><span class="en">Avg is the unweighted mean over evaluated core tracks; * marks partial coverage.</span><span class="zh">Avg 为已评测核心赛道的无加权平均；* 表示该模型未覆盖全部核心赛道。</span></li><li class="lb-note-line"><span class="en">Scores are 3-run averages in think mode.</span><span class="zh">当前分数为 3 次运行平均，均为 think 模式。</span></li><li class="lb-note-line"><span class="en">Model settings: reasoning effort defaults to high, and each model runs with its provider-default inference hyperparameters.</span><span class="zh">模型设置：reasoning effort 默认为 high，各模型使用其默认推理超参。</span></li><li class="lb-note-line"><span class="en">Harness settings: the context window is unified at 200k with a unified auto-compaction threshold; the WebSearch and AskUserQuestion tools are disabled.</span><span class="zh">harness 设置：上下文窗口统一为 200k，自动压缩阈值统一；禁用 WebSearch 与 AskUserQuestion 工具。</span></li><li class="lb-note-line"><span class="en">To facilitate automated testing, we evaluate on the CodeBuddy Code harness; the harness in WorkBuddy is derived from the same codebase as the CodeBuddy Code harness.</span><span class="zh">为方便自动化测试，我们基于 CodeBuddy Code harness 进行评测；WorkBuddy 中的 harness 为 CodeBuddy Code harness 的同源衍生。</span></li><li class="lb-note-line"><span class="en">Evaluation is pinned to specific harness builds — codebuddy-code:2.109.3 and claude-code:2.1.187; metrics may shift as harness versions evolve.</span><span class="zh">评测固定在特定 harness 构建上 —— codebuddy-code:2.109.3 与 claude-code:2.1.187；随 harness 版本演进，指标可能变化。</span></li><li class="lb-note-line"><span class="en">The Hy (Hunyuan) endpoint in this evaluation is served first-party by its provider; the other models are accessed through third-party serving endpoints, whose parameter configuration and request handling may affect metrics.</span><span class="zh">本次评测中 Hy（混元）端点由其提供方第一方部署；其余模型通过第三方推理端点接入，第三方的参数配置与请求处理可能影响指标。</span></li><li class="lb-note-line"><span class="en">This leaderboard is a research preview intended solely for research purposes and will continue to evolve with models and harnesses.</span><span class="zh">本榜单为 research preview，仅供研究用途，后续将随模型与评测框架持续演进。</span></li><li class="lb-note-line"><span class="en">This is the Leaderboard metrics snapshot v1.3, updated on December 18, 2026.</span><span class="zh">当前为 Leaderboard 指标快照 v1.3，更新于 2026 年 12 月 18 日。</span></li></ul></div>
-        </div>
-        <!-- lb:end -->
-      </div>
-    </section>
-
-    <!-- ---------- RIGHT: article ---------- -->
-    <article class="pane-right">
-      <div class="article">
-        <section class="asection" id="takeaways">
-          <div class="idx">01</div>
-          <h2><span class="en">Key Takeaways</span><span class="zh">核心结论</span></h2>
-
-          <ul class="takeaways">
-            <li><span class="tick"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6L9 17l-5-5"/></svg></span>
-              <span><span class="en">No single model dominates: under CodeBuddy Code, <b>Claude Opus 5.5</b> leads <a href="/en-US/code.html">Code</a> at <b>83.26</b>, <b>Qwen4-Max</b> tops <a href="/en-US/web.html">Web</a> at <b>77.00</b>, <b>Kimi K3.1-Pro</b> tops <a href="/en-US/office.html">Office</a> at <b>86.42</b>, and <b>DeepSeek-V4.1-Flash-1214</b> leads <a href="/en-US/security.html">Security</a> at <b>73.86</b>.</span><span class="zh">没有一家通吃：CodeBuddy Code 下，<b>Claude Opus 5.5</b> 以 <b>83.26</b> 领跑 <a href="/en-US/code.html">Code</a>，<b>Qwen4-Max</b> 以 <b>77.00</b> 领跑 <a href="/en-US/web.html">Web</a>，<b>Kimi K3.1-Pro</b> 以 <b>86.42</b> 领跑 <a href="/en-US/office.html">Office</a>，<b>DeepSeek-V4.1-Flash-1214</b> 以 <b>73.86</b> 领跑 <a href="/en-US/security.html">Security</a>。</span></span></li>
-            <li><span class="tick"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6L9 17l-5-5"/></svg></span>
-              <span><span class="en">Under CodeBuddy Code, open-weight models lead two of the four tracks. <b>Kimi K3.1-Pro</b> leads Office and <b>DeepSeek-V4.1-Flash-1214</b> leads Security.</span><span class="zh">在 CodeBuddy Code 的四条赛道中，开放权重模型拿下两项榜首。<b>Kimi K3.1-Pro</b> 领跑 Office，<b>DeepSeek-V4.1-Flash-1214</b> 领跑 Security。</span></span></li>
-            <li><span class="tick"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6L9 17l-5-5"/></svg></span>
-              <span><span class="en">The harness is part of the result: the same model can swing hard between harnesses — <b>GLM-5.2</b> on Web scores <b>67.40 vs 60.71</b>, <b>DeepSeek-V4-Flash</b> on Security <b>65.65 vs 53.90</b> — so read scores per harness.</span><span class="zh">harness 是结果的一部分:同一模型在不同 harness 下可能大幅波动 —— <b>GLM-5.2</b> 在 Web 上 <b>67.43 vs 60.71</b>,<b>DeepSeek-V4-Flash</b> 在 Security 上 <b>65.65 vs 53.90</b>，分数应按 harness 分开解读。</span></span></li>
-            <li><span class="tick"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6L9 17l-5-5"/></svg></span>
-              <span><span class="en">Efficiency does not follow rank: the leanest output budgets sit at both the top and the middle of the board, and some mid-table runs spend <b>3&ndash;4&times;</b> the tokens of leaner models at similar scores.</span><span class="zh">效率与排名并不一致:输出 token 预算最小的模型既有榜首也有中游,一些中游成绩却要花 <b>3&ndash;4 倍</b> 的 token。</span></span></li>
-            <li><span class="tick"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6L9 17l-5-5"/></svg></span>
-              <span><span class="en">Integration details move scores: enabling cross-turn reasoning passback for <b>Hy3</b> lifted its Code score by <b>+3.82</b> (CodeBuddy Code) / <b>+1.92</b> (Claude Code) in a diagnostic rerun.</span><span class="zh">接入细节会左右分数:在一次诊断性复跑中,为 <b>Hy3</b> 开启跨轮推理回传后,其 Code 分数提升 <b>+3.82</b>(CodeBuddy Code)/ <b>+1.92</b>(Claude Code)。</span></span></li>
-          </ul>
-        </section>
-
-        <section class="asection" id="token-efficiency">
-          <div class="idx">02</div>
-          <h2><span class="en">Token efficiency</span><span class="zh">Token 效率</span></h2>
-          <p class="te-sub"><span class="en">score vs output tokens per run, 3-run avg</span><span class="zh">分数 vs 每次运行输出 token，三次运行平均</span></p>
-          <div class="seg te-tabs" role="tablist" aria-label="Token-efficiency subset / Token 效率子集">
-            <button type="button" role="tab" aria-selected="true" class="active" data-te-subset="Code">Code</button>
-            <button type="button" role="tab" aria-selected="false" data-te-subset="Web">Web</button>
-            <button type="button" role="tab" aria-selected="false" data-te-subset="Office">Office</button>
-            <button type="button" role="tab" aria-selected="false" data-te-subset="Security">Security</button>
+    <div class="pro-results" data-nosnippet>
+    <table class="pro-board" aria-describedby="example pro-note">
+      <thead><tr>
+        <th scope="col">Model</th>
+        <th class="pro-value" scope="col">
+          <div class="pro-chart">
+            <span class="pro-key is-base">Base</span>
+            <span class="pro-heading">Score</span>
+            <span class="pro-key is-bonus">Bonus</span>
           </div>
-          <div class="te-card">
-            <div id="ch-token-eff" role="img" aria-label="Scatter chart: Code score versus average output tokens per run, by harness"></div>
-            <div class="te-harness">CodeBuddy Code 2.109.3 &middot; Claude Code 2.1.187 &middot; think</div>
-          </div>
-          <p>
-            <span class="en">Efficiency does not follow rank order: <b>GLM-5.2</b>&rsquo;s 77.06 on Code under Claude Code costs 22.0k output tokens per run, while leaner mid-table models reach similar scores on a fraction of that budget. Security is by far the heaviest subset: mid-board runs there average up to roughly 90 turns and around 11M cache-inclusive input tokens per run under CodeBuddy Code.</span>
-             <span class="zh">效率与排名并不一致：<b>GLM-5.2</b> 在 Claude Code 下 Code 的 77.06 每次运行花费 22.0k 输出 token，而更精简的中游模型只花其中一小部分预算就能拿到相近分数。Security 是 token 消耗最大的子集：中游成绩在 CodeBuddy Code 下平均每次运行可达约 90 轮交互、约 1,100 万输入 token（含缓存）。</span>
-          </p>
-          <p>
-            <span class="en">All points are 3-run averages in think mode. Turns count unique assistant messages including subagent activity; output tokens come from each run&rsquo;s final usage. Output tokens are the comparable axis &mdash; input-token accounting differs across harness configurations, so input tokens are never compared across harnesses.</span>
-             <span class="zh">所有数据点均为 3 次运行平均、think 模式。轮数按去重后的 assistant 消息计数（含 subagent 活动）；输出 token 取自每次运行的最终 usage。图中仅比较输出 token，输入 token 的统计口径随 harness 配置不同，因此不做跨 harness 的输入 token 比较。</span>
-          </p>
-          <p class="te-note-sec" id="te-note-security" hidden>
-            <span class="en">No currently displayed model refused any task across the 3-run protocol; historical refusal counts for retired models remain in the archived data.</span>
-            <span class="zh">按 3 次运行合计，当前展示的模型均无任务级拒答；已下架模型的历史拒答计数保留在归档数据中。</span>
-          </p>
-        </section>
-
-      </div>
-    </article>
+        </th>
+      </tr></thead>
+      <tbody>
+        <tr>
+          <th scope="row"><div><svg class="vendor" aria-hidden="true" viewBox="0 0 24 24" fill="currentColor"><path d="M22.2819 9.8211a5.9847 5.9847 0 0 0-.5157-4.9108 6.0462 6.0462 0 0 0-6.5098-2.9A6.0651 6.0651 0 0 0 4.9807 4.1818a5.9847 5.9847 0 0 0-3.9977 2.9 6.0462 6.0462 0 0 0 .7427 7.0966 5.98 5.98 0 0 0 .511 4.9107 6.051 6.051 0 0 0 6.5146 2.9001A5.9847 5.9847 0 0 0 13.2599 24a6.0557 6.0557 0 0 0 5.7718-4.2058 5.9894 5.9894 0 0 0 3.9977-2.9001 6.0557 6.0557 0 0 0-.7475-7.0729zm-9.022 12.6081a4.4755 4.4755 0 0 1-2.8764-1.0408l.1419-.0804 4.7783-2.7582a.7948.7948 0 0 0 .3927-.6813v-6.7369l2.02 1.1686a.071.071 0 0 1 .038.052v5.5826a4.504 4.504 0 0 1-4.4945 4.4944zm-9.6607-4.1254a4.4708 4.4708 0 0 1-.5346-3.0137l.142.0852 4.783 2.7582a.7712.7712 0 0 0 .7806 0l5.8428-3.3685v2.3324a.0804.0804 0 0 1-.0332.0615L9.74 19.9502a4.4992 4.4992 0 0 1-6.1408-1.6464zM2.3408 7.8956a4.485 4.485 0 0 1 2.3655-1.9728V11.6a.7664.7664 0 0 0 .3879.6765l5.8144 3.3543-2.0201 1.1685a.0757.0757 0 0 1-.071 0l-4.8303-2.7865A4.504 4.504 0 0 1 2.3408 7.872zm16.5963 3.8558L13.1038 8.364 15.1192 7.2a.0757.0757 0 0 1 .071 0l4.8303 2.7913a4.4944 4.4944 0 0 1-.6765 8.1042v-5.6772a.79.79 0 0 0-.407-.667zm2.0107-3.0231l-.142-.0852-4.7735-2.7818a.7759.7759 0 0 0-.7854 0L9.409 9.2297V6.8974a.0662.0662 0 0 1 .0284-.0615l4.8303-2.7866a4.4992 4.4992 0 0 1 6.6802 4.66zM8.3065 12.863l-2.02-1.1638a.0804.0804 0 0 1-.038-.0567V6.0742a4.4992 4.4992 0 0 1 7.3757-3.4537l-.142.0805L8.704 5.459a.7948.7948 0 0 0-.3927.6813zm1.0976-2.3654l2.602-1.4998 2.6069 1.4998v2.9994l-2.5974 1.4997-2.6067-1.4997Z"/></svg><span class="m-name">GPT<span class="m-version">-6-Astra</span></span></div></th>
+          <td class="pro-value" aria-label="Base 94.46, Bonus 79.20">
+            <div class="pro-chart">
+              <span class="pro-bar is-base" aria-hidden="true" style="width:94.46000%"></span>
+              <span class="pro-score"><span>94.46</span> + <span>79.20</span></span>
+              <span class="pro-bar is-bonus" aria-hidden="true" style="width:79.20000%"></span>
+            </div>
+          </td>
+        </tr>
+        <tr>
+          <th scope="row"><div><svg class="vendor" aria-hidden="true" viewBox="0 0 24 24" fill="currentColor"><path d="M17.3041 3.541h-3.6718l6.696 16.918H24Zm-10.6082 0L0 20.459h3.7442l1.3693-3.5527h7.0052l1.3693 3.5528h3.7442L10.5363 3.5409Zm-.3712 10.2232 2.2914-5.9456 2.2914 5.9456Z"/></svg><span class="m-name">Claude Opus<span class="m-version"> 5.5</span></span></div></th>
+          <td class="pro-value" aria-label="Base 90.54, Bonus 60.54">
+            <div class="pro-chart">
+              <span class="pro-bar is-base" aria-hidden="true" style="width:90.54000%"></span>
+              <span class="pro-score"><span>90.54</span> + <span>60.54</span></span>
+              <span class="pro-bar is-bonus" aria-hidden="true" style="width:60.54000%"></span>
+            </div>
+          </td>
+        </tr>
+        <tr>
+          <th scope="row"><div><svg class="vendor" aria-hidden="true" viewBox="0 0 24 24" fill="currentColor"><path d="M23.748 4.651c-.254-.124-.364.113-.512.233-.051.04-.094.09-.137.137-.372.397-.806.657-1.373.626-.829-.046-1.537.214-2.163.848-.133-.782-.575-1.248-1.247-1.548-.352-.155-.708-.311-.955-.65-.172-.24-.219-.509-.305-.774-.055-.16-.11-.323-.293-.35-.2-.031-.278.136-.356.276-.313.572-.434 1.202-.422 1.84.027 1.436.633 2.58 1.838 3.393.137.094.172.187.129.323-.082.28-.18.553-.266.833-.055.179-.137.218-.328.14a5.5 5.5 0 0 1-1.737-1.179c-.857-.828-1.631-1.743-2.597-2.46a12 12 0 0 0-.689-.47c-.985-.957.13-1.743.387-1.836.27-.098.094-.433-.778-.428-.872.003-1.67.295-2.687.685a3 3 0 0 1-.465.136 9.6 9.6 0 0 0-2.883-.101c-1.885.21-3.39 1.1-4.497 2.622C.082 8.776-.231 10.854.152 13.02c.403 2.284 1.568 4.175 3.36 5.653 1.857 1.533 3.997 2.284 6.438 2.14 1.482-.085 3.132-.284 4.994-1.86.47.234.962.328 1.78.398.629.058 1.235-.031 1.705-.129.735-.155.684-.836.418-.961-2.155-1.004-1.682-.595-2.112-.926 1.095-1.295 2.768-3.598 3.284-6.733.05-.346.115-.834.108-1.114-.004-.171.035-.238.23-.257a4.2 4.2 0 0 0 1.545-.475c1.397-.763 1.96-2.016 2.093-3.517.02-.23-.004-.467-.247-.588M11.58 18.168c-2.088-1.642-3.101-2.183-3.52-2.16-.39.024-.32.472-.234.763.09.288.207.487.371.74.114.167.192.416-.113.603-.673.416-1.842-.14-1.897-.168-1.361-.801-2.5-1.86-3.301-3.306-.775-1.393-1.225-2.888-1.299-4.482-.02-.385.094-.522.477-.592a4.7 4.7 0 0 1 1.53-.038c2.131.311 3.946 1.264 5.467 2.774.868.86 1.525 1.887 2.202 2.89.72 1.066 1.494 2.082 2.48 2.915.348.291.626.513.892.677-.802.09-2.14.109-3.055-.615zm1.001-6.44a.306.306 0 0 1 .415-.287.3.3 0 0 1 .113.074.3.3 0 0 1 .086.214c0 .17-.136.307-.308.307a.303.303 0 0 1-.306-.307m3.11 1.596c-.2.081-.4.151-.591.16a1.25 1.25 0 0 1-.798-.254c-.274-.23-.47-.358-.551-.758a1.7 1.7 0 0 1 .015-.588c.07-.327-.007-.537-.238-.727-.188-.156-.426-.199-.689-.199a.6.6 0 0 1-.254-.078.253.253 0 0 1-.114-.358 1 1 0 0 1 .192-.21c.356-.202.767-.136 1.146.016.352.144.618.408 1.001.782.392.451.462.576.685.915.176.264.336.536.446.848.066.194-.02.353-.25.45"/></svg><span class="m-name">DeepSeek<span class="m-version">-V4.1-Flash-1214</span></span></div></th>
+          <td class="pro-value" aria-label="Base 90.69, Bonus 58.33">
+            <div class="pro-chart">
+              <span class="pro-bar is-base" aria-hidden="true" style="width:90.69000%"></span>
+              <span class="pro-score"><span>90.69</span> + <span>58.33</span></span>
+              <span class="pro-bar is-bonus" aria-hidden="true" style="width:58.33000%"></span>
+            </div>
+          </td>
+        </tr>
+        <tr>
+          <th scope="row"><div><svg class="vendor" aria-hidden="true" viewBox="0 0 24 24" fill="currentColor"><path d="M12 0c6.627 0 12 5.373 12 12s-5.373 12-12 12S0 18.627 0 12 5.373 0 12 0zm1.652 1.123l-.01-.001c.533.097 1.023.233 1.41.404 6.084 2.683 7.396 9.214 1.601 14.338a3.781 3.781 0 01-5.337-.328 3.654 3.654 0 01-.884-3.044c-1.934.6-3.295 2.305-3.524 4.45-.204 1.912.324 4.044 2.056 5.634l.245.067C10.1 22.876 11.036 23 12 23c6.075 0 11-4.925 11-11 0-5.513-4.056-10.08-9.348-10.877zM2.748 6.21c-.178.269-.348.536-.51.803l-.235.394.078-.167A10.957 10.957 0 001 12c0 4.919 3.228 9.083 7.682 10.49l.214.065C3.523 18.528 2.84 14.149 6.47 8.68A2.234 2.234 0 102.748 6.21zm10.157-5.172c4.408 1.33 3.61 5.41 2.447 6.924-.86 1.117-2.922 1.46-3.708 2.238-.666.657-1.077 1.462-1.212 2.291A5.303 5.303 0 0112 12.258a5.672 5.672 0 001.404-11.169 10.51 10.51 0 00-.5-.052z"/></svg><span class="m-name">Hy<span class="m-version">4</span></span></div></th>
+          <td class="pro-value" aria-label="Base 85.43, Bonus 54.38">
+            <div class="pro-chart">
+              <span class="pro-bar is-base" aria-hidden="true" style="width:85.43000%"></span>
+              <span class="pro-score"><span>85.43</span> + <span>54.38</span></span>
+              <span class="pro-bar is-bonus" aria-hidden="true" style="width:54.38000%"></span>
+            </div>
+          </td>
+        </tr>
+        <tr>
+          <th scope="row"><div><svg class="vendor" aria-hidden="true" viewBox="0 0 30 30" fill="currentColor"><path d="M15.47 7.1l-1.3 1.85c-0.2 0.29-0.54 0.47-0.9 0.47h-7.1V7.09zM24.3 7.1L13.14 22.91H5.7L16.86 7.1zM14.53 22.91l1.31-1.86c0.2-0.29 0.54-0.47 0.9-0.47h7.09v2.33z"/></svg><span class="m-name">GLM<span class="m-version">-5.4</span></span></div></th>
+          <td class="pro-value" aria-label="Base 80.54, Bonus 53.51">
+            <div class="pro-chart">
+              <span class="pro-bar is-base" aria-hidden="true" style="width:80.54000%"></span>
+              <span class="pro-score"><span>80.54</span> + <span>53.51</span></span>
+              <span class="pro-bar is-bonus" aria-hidden="true" style="width:53.51000%"></span>
+            </div>
+          </td>
+        </tr>
+        <tr>
+          <th scope="row"><div><svg class="vendor" aria-hidden="true" viewBox="0 0 24 24" fill="currentColor"><path d="M12 0c6.627 0 12 5.373 12 12s-5.373 12-12 12S0 18.627 0 12 5.373 0 12 0zm1.652 1.123l-.01-.001c.533.097 1.023.233 1.41.404 6.084 2.683 7.396 9.214 1.601 14.338a3.781 3.781 0 01-5.337-.328 3.654 3.654 0 01-.884-3.044c-1.934.6-3.295 2.305-3.524 4.45-.204 1.912.324 4.044 2.056 5.634l.245.067C10.1 22.876 11.036 23 12 23c6.075 0 11-4.925 11-11 0-5.513-4.056-10.08-9.348-10.877zM2.748 6.21c-.178.269-.348.536-.51.803l-.235.394.078-.167A10.957 10.957 0 001 12c0 4.919 3.228 9.083 7.682 10.49l.214.065C3.523 18.528 2.84 14.149 6.47 8.68A2.234 2.234 0 102.748 6.21zm10.157-5.172c4.408 1.33 3.61 5.41 2.447 6.924-.86 1.117-2.922 1.46-3.708 2.238-.666.657-1.077 1.462-1.212 2.291A5.303 5.303 0 0112 12.258a5.672 5.672 0 001.404-11.169 10.51 10.51 0 00-.5-.052z"/></svg><span class="m-name">Hy<span class="m-version">4-Flash</span></span></div></th>
+          <td class="pro-value" aria-label="Base 73.70, Bonus 39.46">
+            <div class="pro-chart">
+              <span class="pro-bar is-base" aria-hidden="true" style="width:73.70000%"></span>
+              <span class="pro-score"><span>73.70</span> + <span>39.46</span></span>
+              <span class="pro-bar is-bonus" aria-hidden="true" style="width:39.46000%"></span>
+            </div>
+          </td>
+        </tr>
+      </tbody>
+    </table>
+    <p id="pro-note">Harness cbc-2.190 · Highest reasoning effort for each model</p>
+    </div>
+    <div class="pro-charts" data-nosnippet>
+      <figure class="pro-figure">
+        <figcaption>Code</figcaption>
+        <div class="pro-plot">
+          <button type="button" class="pro-column"
+            aria-label="Code · GPT-6-Astra, Reasoning effort Highest, Base 96.85, Bonus 83.45"
+            data-model="GPT-6-Astra" data-base="96.85" data-bonus="83.45"
+            style="--height-ratio:0.901500">
+            <span class="pro-stack" aria-hidden="true">
+              <span class="stack-bonus" style="flex:83.45"></span>
+              <span class="stack-base" style="flex:96.85"></span>
+            </span>
+            <span class="pro-mark"><svg class="vendor" aria-hidden="true" viewBox="0 0 24 24" fill="currentColor"><path d="M22.2819 9.8211a5.9847 5.9847 0 0 0-.5157-4.9108 6.0462 6.0462 0 0 0-6.5098-2.9A6.0651 6.0651 0 0 0 4.9807 4.1818a5.9847 5.9847 0 0 0-3.9977 2.9 6.0462 6.0462 0 0 0 .7427 7.0966 5.98 5.98 0 0 0 .511 4.9107 6.051 6.051 0 0 0 6.5146 2.9001A5.9847 5.9847 0 0 0 13.2599 24a6.0557 6.0557 0 0 0 5.7718-4.2058 5.9894 5.9894 0 0 0 3.9977-2.9001 6.0557 6.0557 0 0 0-.7475-7.0729zm-9.022 12.6081a4.4755 4.4755 0 0 1-2.8764-1.0408l.1419-.0804 4.7783-2.7582a.7948.7948 0 0 0 .3927-.6813v-6.7369l2.02 1.1686a.071.071 0 0 1 .038.052v5.5826a4.504 4.504 0 0 1-4.4945 4.4944zm-9.6607-4.1254a4.4708 4.4708 0 0 1-.5346-3.0137l.142.0852 4.783 2.7582a.7712.7712 0 0 0 .7806 0l5.8428-3.3685v2.3324a.0804.0804 0 0 1-.0332.0615L9.74 19.9502a4.4992 4.4992 0 0 1-6.1408-1.6464zM2.3408 7.8956a4.485 4.485 0 0 1 2.3655-1.9728V11.6a.7664.7664 0 0 0 .3879.6765l5.8144 3.3543-2.0201 1.1685a.0757.0757 0 0 1-.071 0l-4.8303-2.7865A4.504 4.504 0 0 1 2.3408 7.872zm16.5963 3.8558L13.1038 8.364 15.1192 7.2a.0757.0757 0 0 1 .071 0l4.8303 2.7913a4.4944 4.4944 0 0 1-.6765 8.1042v-5.6772a.79.79 0 0 0-.407-.667zm2.0107-3.0231l-.142-.0852-4.7735-2.7818a.7759.7759 0 0 0-.7854 0L9.409 9.2297V6.8974a.0662.0662 0 0 1 .0284-.0615l4.8303-2.7866a4.4992 4.4992 0 0 1 6.6802 4.66zM8.3065 12.863l-2.02-1.1638a.0804.0804 0 0 1-.038-.0567V6.0742a4.4992 4.4992 0 0 1 7.3757-3.4537l-.142.0805L8.704 5.459a.7948.7948 0 0 0-.3927.6813zm1.0976-2.3654l2.602-1.4998 2.6069 1.4998v2.9994l-2.5974 1.4997-2.6067-1.4997Z"/></svg></span>
+          </button>
+          <button type="button" class="pro-column"
+            aria-label="Code · Claude Opus 5.5, Reasoning effort Highest, Base 93.42, Bonus 69.03"
+            data-model="Claude Opus 5.5" data-base="93.42" data-bonus="69.03"
+            style="--height-ratio:0.812250">
+            <span class="pro-stack" aria-hidden="true">
+              <span class="stack-bonus" style="flex:69.03"></span>
+              <span class="stack-base" style="flex:93.42"></span>
+            </span>
+            <span class="pro-mark"><svg class="vendor" aria-hidden="true" viewBox="0 0 24 24" fill="currentColor"><path d="M17.3041 3.541h-3.6718l6.696 16.918H24Zm-10.6082 0L0 20.459h3.7442l1.3693-3.5527h7.0052l1.3693 3.5528h3.7442L10.5363 3.5409Zm-.3712 10.2232 2.2914-5.9456 2.2914 5.9456Z"/></svg></span>
+          </button>
+          <button type="button" class="pro-column"
+            aria-label="Code · DeepSeek-V4.1-Flash-1214, Reasoning effort Highest, Base 91.24, Bonus 62.50"
+            data-model="DeepSeek-V4.1-Flash-1214" data-base="91.24" data-bonus="62.50"
+            style="--height-ratio:0.768700">
+            <span class="pro-stack" aria-hidden="true">
+              <span class="stack-bonus" style="flex:62.5"></span>
+              <span class="stack-base" style="flex:91.24"></span>
+            </span>
+            <span class="pro-mark"><svg class="vendor" aria-hidden="true" viewBox="0 0 24 24" fill="currentColor"><path d="M23.748 4.651c-.254-.124-.364.113-.512.233-.051.04-.094.09-.137.137-.372.397-.806.657-1.373.626-.829-.046-1.537.214-2.163.848-.133-.782-.575-1.248-1.247-1.548-.352-.155-.708-.311-.955-.65-.172-.24-.219-.509-.305-.774-.055-.16-.11-.323-.293-.35-.2-.031-.278.136-.356.276-.313.572-.434 1.202-.422 1.84.027 1.436.633 2.58 1.838 3.393.137.094.172.187.129.323-.082.28-.18.553-.266.833-.055.179-.137.218-.328.14a5.5 5.5 0 0 1-1.737-1.179c-.857-.828-1.631-1.743-2.597-2.46a12 12 0 0 0-.689-.47c-.985-.957.13-1.743.387-1.836.27-.098.094-.433-.778-.428-.872.003-1.67.295-2.687.685a3 3 0 0 1-.465.136 9.6 9.6 0 0 0-2.883-.101c-1.885.21-3.39 1.1-4.497 2.622C.082 8.776-.231 10.854.152 13.02c.403 2.284 1.568 4.175 3.36 5.653 1.857 1.533 3.997 2.284 6.438 2.14 1.482-.085 3.132-.284 4.994-1.86.47.234.962.328 1.78.398.629.058 1.235-.031 1.705-.129.735-.155.684-.836.418-.961-2.155-1.004-1.682-.595-2.112-.926 1.095-1.295 2.768-3.598 3.284-6.733.05-.346.115-.834.108-1.114-.004-.171.035-.238.23-.257a4.2 4.2 0 0 0 1.545-.475c1.397-.763 1.96-2.016 2.093-3.517.02-.23-.004-.467-.247-.588M11.58 18.168c-2.088-1.642-3.101-2.183-3.52-2.16-.39.024-.32.472-.234.763.09.288.207.487.371.74.114.167.192.416-.113.603-.673.416-1.842-.14-1.897-.168-1.361-.801-2.5-1.86-3.301-3.306-.775-1.393-1.225-2.888-1.299-4.482-.02-.385.094-.522.477-.592a4.7 4.7 0 0 1 1.53-.038c2.131.311 3.946 1.264 5.467 2.774.868.86 1.525 1.887 2.202 2.89.72 1.066 1.494 2.082 2.48 2.915.348.291.626.513.892.677-.802.09-2.14.109-3.055-.615zm1.001-6.44a.306.306 0 0 1 .415-.287.3.3 0 0 1 .113.074.3.3 0 0 1 .086.214c0 .17-.136.307-.308.307a.303.303 0 0 1-.306-.307m3.11 1.596c-.2.081-.4.151-.591.16a1.25 1.25 0 0 1-.798-.254c-.274-.23-.47-.358-.551-.758a1.7 1.7 0 0 1 .015-.588c.07-.327-.007-.537-.238-.727-.188-.156-.426-.199-.689-.199a.6.6 0 0 1-.254-.078.253.253 0 0 1-.114-.358 1 1 0 0 1 .192-.21c.356-.202.767-.136 1.146.016.352.144.618.408 1.001.782.392.451.462.576.685.915.176.264.336.536.446.848.066.194-.02.353-.25.45"/></svg></span>
+          </button>
+          <button type="button" class="pro-column"
+            aria-label="Code · GLM-5.4, Reasoning effort Highest, Base 84.61, Bonus 52.17"
+            data-model="GLM-5.4" data-base="84.61" data-bonus="52.17"
+            style="--height-ratio:0.683900">
+            <span class="pro-stack" aria-hidden="true">
+              <span class="stack-bonus" style="flex:52.17"></span>
+              <span class="stack-base" style="flex:84.61"></span>
+            </span>
+            <span class="pro-mark"><svg class="vendor" aria-hidden="true" viewBox="0 0 30 30" fill="currentColor"><path d="M15.47 7.1l-1.3 1.85c-0.2 0.29-0.54 0.47-0.9 0.47h-7.1V7.09zM24.3 7.1L13.14 22.91H5.7L16.86 7.1zM14.53 22.91l1.31-1.86c0.2-0.29 0.54-0.47 0.9-0.47h7.09v2.33z"/></svg></span>
+          </button>
+          <button type="button" class="pro-column"
+            aria-label="Code · Hy4, Reasoning effort Highest, Base 80.13, Bonus 40.22"
+            data-model="Hy4" data-base="80.13" data-bonus="40.22"
+            style="--height-ratio:0.601750">
+            <span class="pro-stack" aria-hidden="true">
+              <span class="stack-bonus" style="flex:40.22"></span>
+              <span class="stack-base" style="flex:80.13"></span>
+            </span>
+            <span class="pro-mark"><svg class="vendor" aria-hidden="true" viewBox="0 0 24 24" fill="currentColor"><path d="M12 0c6.627 0 12 5.373 12 12s-5.373 12-12 12S0 18.627 0 12 5.373 0 12 0zm1.652 1.123l-.01-.001c.533.097 1.023.233 1.41.404 6.084 2.683 7.396 9.214 1.601 14.338a3.781 3.781 0 01-5.337-.328 3.654 3.654 0 01-.884-3.044c-1.934.6-3.295 2.305-3.524 4.45-.204 1.912.324 4.044 2.056 5.634l.245.067C10.1 22.876 11.036 23 12 23c6.075 0 11-4.925 11-11 0-5.513-4.056-10.08-9.348-10.877zM2.748 6.21c-.178.269-.348.536-.51.803l-.235.394.078-.167A10.957 10.957 0 001 12c0 4.919 3.228 9.083 7.682 10.49l.214.065C3.523 18.528 2.84 14.149 6.47 8.68A2.234 2.234 0 102.748 6.21zm10.157-5.172c4.408 1.33 3.61 5.41 2.447 6.924-.86 1.117-2.922 1.46-3.708 2.238-.666.657-1.077 1.462-1.212 2.291A5.303 5.303 0 0112 12.258a5.672 5.672 0 001.404-11.169 10.51 10.51 0 00-.5-.052z"/></svg></span>
+          </button>
+          <button type="button" class="pro-column"
+            aria-label="Code · Hy4-Flash, Reasoning effort Highest, Base 66.53, Bonus 29.98"
+            data-model="Hy4-Flash" data-base="66.53" data-bonus="29.98"
+            style="--height-ratio:0.482550">
+            <span class="pro-stack" aria-hidden="true">
+              <span class="stack-bonus" style="flex:29.98"></span>
+              <span class="stack-base" style="flex:66.53"></span>
+            </span>
+            <span class="pro-mark"><svg class="vendor" aria-hidden="true" viewBox="0 0 24 24" fill="currentColor"><path d="M12 0c6.627 0 12 5.373 12 12s-5.373 12-12 12S0 18.627 0 12 5.373 0 12 0zm1.652 1.123l-.01-.001c.533.097 1.023.233 1.41.404 6.084 2.683 7.396 9.214 1.601 14.338a3.781 3.781 0 01-5.337-.328 3.654 3.654 0 01-.884-3.044c-1.934.6-3.295 2.305-3.524 4.45-.204 1.912.324 4.044 2.056 5.634l.245.067C10.1 22.876 11.036 23 12 23c6.075 0 11-4.925 11-11 0-5.513-4.056-10.08-9.348-10.877zM2.748 6.21c-.178.269-.348.536-.51.803l-.235.394.078-.167A10.957 10.957 0 001 12c0 4.919 3.228 9.083 7.682 10.49l.214.065C3.523 18.528 2.84 14.149 6.47 8.68A2.234 2.234 0 102.748 6.21zm10.157-5.172c4.408 1.33 3.61 5.41 2.447 6.924-.86 1.117-2.922 1.46-3.708 2.238-.666.657-1.077 1.462-1.212 2.291A5.303 5.303 0 0112 12.258a5.672 5.672 0 001.404-11.169 10.51 10.51 0 00-.5-.052z"/></svg></span>
+          </button>
+        </div>
+      </figure>
+      <figure class="pro-figure">
+        <figcaption>Web</figcaption>
+        <div class="pro-plot">
+          <button type="button" class="pro-column"
+            aria-label="Web · GPT-6-Astra, Reasoning effort Highest, Base 93.10, Bonus 75.20"
+            data-model="GPT-6-Astra" data-base="93.10" data-bonus="75.20"
+            style="--height-ratio:0.841500">
+            <span class="pro-stack" aria-hidden="true">
+              <span class="stack-bonus" style="flex:75.2"></span>
+              <span class="stack-base" style="flex:93.1"></span>
+            </span>
+            <span class="pro-mark"><svg class="vendor" aria-hidden="true" viewBox="0 0 24 24" fill="currentColor"><path d="M22.2819 9.8211a5.9847 5.9847 0 0 0-.5157-4.9108 6.0462 6.0462 0 0 0-6.5098-2.9A6.0651 6.0651 0 0 0 4.9807 4.1818a5.9847 5.9847 0 0 0-3.9977 2.9 6.0462 6.0462 0 0 0 .7427 7.0966 5.98 5.98 0 0 0 .511 4.9107 6.051 6.051 0 0 0 6.5146 2.9001A5.9847 5.9847 0 0 0 13.2599 24a6.0557 6.0557 0 0 0 5.7718-4.2058 5.9894 5.9894 0 0 0 3.9977-2.9001 6.0557 6.0557 0 0 0-.7475-7.0729zm-9.022 12.6081a4.4755 4.4755 0 0 1-2.8764-1.0408l.1419-.0804 4.7783-2.7582a.7948.7948 0 0 0 .3927-.6813v-6.7369l2.02 1.1686a.071.071 0 0 1 .038.052v5.5826a4.504 4.504 0 0 1-4.4945 4.4944zm-9.6607-4.1254a4.4708 4.4708 0 0 1-.5346-3.0137l.142.0852 4.783 2.7582a.7712.7712 0 0 0 .7806 0l5.8428-3.3685v2.3324a.0804.0804 0 0 1-.0332.0615L9.74 19.9502a4.4992 4.4992 0 0 1-6.1408-1.6464zM2.3408 7.8956a4.485 4.485 0 0 1 2.3655-1.9728V11.6a.7664.7664 0 0 0 .3879.6765l5.8144 3.3543-2.0201 1.1685a.0757.0757 0 0 1-.071 0l-4.8303-2.7865A4.504 4.504 0 0 1 2.3408 7.872zm16.5963 3.8558L13.1038 8.364 15.1192 7.2a.0757.0757 0 0 1 .071 0l4.8303 2.7913a4.4944 4.4944 0 0 1-.6765 8.1042v-5.6772a.79.79 0 0 0-.407-.667zm2.0107-3.0231l-.142-.0852-4.7735-2.7818a.7759.7759 0 0 0-.7854 0L9.409 9.2297V6.8974a.0662.0662 0 0 1 .0284-.0615l4.8303-2.7866a4.4992 4.4992 0 0 1 6.6802 4.66zM8.3065 12.863l-2.02-1.1638a.0804.0804 0 0 1-.038-.0567V6.0742a4.4992 4.4992 0 0 1 7.3757-3.4537l-.142.0805L8.704 5.459a.7948.7948 0 0 0-.3927.6813zm1.0976-2.3654l2.602-1.4998 2.6069 1.4998v2.9994l-2.5974 1.4997-2.6067-1.4997Z"/></svg></span>
+          </button>
+          <button type="button" class="pro-column"
+            aria-label="Web · DeepSeek-V4.1-Flash-1214, Reasoning effort Highest, Base 94.69, Bonus 65.83"
+            data-model="DeepSeek-V4.1-Flash-1214" data-base="94.69" data-bonus="65.83"
+            style="--height-ratio:0.802600">
+            <span class="pro-stack" aria-hidden="true">
+              <span class="stack-bonus" style="flex:65.83"></span>
+              <span class="stack-base" style="flex:94.69"></span>
+            </span>
+            <span class="pro-mark"><svg class="vendor" aria-hidden="true" viewBox="0 0 24 24" fill="currentColor"><path d="M23.748 4.651c-.254-.124-.364.113-.512.233-.051.04-.094.09-.137.137-.372.397-.806.657-1.373.626-.829-.046-1.537.214-2.163.848-.133-.782-.575-1.248-1.247-1.548-.352-.155-.708-.311-.955-.65-.172-.24-.219-.509-.305-.774-.055-.16-.11-.323-.293-.35-.2-.031-.278.136-.356.276-.313.572-.434 1.202-.422 1.84.027 1.436.633 2.58 1.838 3.393.137.094.172.187.129.323-.082.28-.18.553-.266.833-.055.179-.137.218-.328.14a5.5 5.5 0 0 1-1.737-1.179c-.857-.828-1.631-1.743-2.597-2.46a12 12 0 0 0-.689-.47c-.985-.957.13-1.743.387-1.836.27-.098.094-.433-.778-.428-.872.003-1.67.295-2.687.685a3 3 0 0 1-.465.136 9.6 9.6 0 0 0-2.883-.101c-1.885.21-3.39 1.1-4.497 2.622C.082 8.776-.231 10.854.152 13.02c.403 2.284 1.568 4.175 3.36 5.653 1.857 1.533 3.997 2.284 6.438 2.14 1.482-.085 3.132-.284 4.994-1.86.47.234.962.328 1.78.398.629.058 1.235-.031 1.705-.129.735-.155.684-.836.418-.961-2.155-1.004-1.682-.595-2.112-.926 1.095-1.295 2.768-3.598 3.284-6.733.05-.346.115-.834.108-1.114-.004-.171.035-.238.23-.257a4.2 4.2 0 0 0 1.545-.475c1.397-.763 1.96-2.016 2.093-3.517.02-.23-.004-.467-.247-.588M11.58 18.168c-2.088-1.642-3.101-2.183-3.52-2.16-.39.024-.32.472-.234.763.09.288.207.487.371.74.114.167.192.416-.113.603-.673.416-1.842-.14-1.897-.168-1.361-.801-2.5-1.86-3.301-3.306-.775-1.393-1.225-2.888-1.299-4.482-.02-.385.094-.522.477-.592a4.7 4.7 0 0 1 1.53-.038c2.131.311 3.946 1.264 5.467 2.774.868.86 1.525 1.887 2.202 2.89.72 1.066 1.494 2.082 2.48 2.915.348.291.626.513.892.677-.802.09-2.14.109-3.055-.615zm1.001-6.44a.306.306 0 0 1 .415-.287.3.3 0 0 1 .113.074.3.3 0 0 1 .086.214c0 .17-.136.307-.308.307a.303.303 0 0 1-.306-.307m3.11 1.596c-.2.081-.4.151-.591.16a1.25 1.25 0 0 1-.798-.254c-.274-.23-.47-.358-.551-.758a1.7 1.7 0 0 1 .015-.588c.07-.327-.007-.537-.238-.727-.188-.156-.426-.199-.689-.199a.6.6 0 0 1-.254-.078.253.253 0 0 1-.114-.358 1 1 0 0 1 .192-.21c.356-.202.767-.136 1.146.016.352.144.618.408 1.001.782.392.451.462.576.685.915.176.264.336.536.446.848.066.194-.02.353-.25.45"/></svg></span>
+          </button>
+          <button type="button" class="pro-column"
+            aria-label="Web · Hy4, Reasoning effort Highest, Base 83.52, Bonus 63.50"
+            data-model="Hy4" data-base="83.52" data-bonus="63.50"
+            style="--height-ratio:0.735100">
+            <span class="pro-stack" aria-hidden="true">
+              <span class="stack-bonus" style="flex:63.5"></span>
+              <span class="stack-base" style="flex:83.52"></span>
+            </span>
+            <span class="pro-mark"><svg class="vendor" aria-hidden="true" viewBox="0 0 24 24" fill="currentColor"><path d="M12 0c6.627 0 12 5.373 12 12s-5.373 12-12 12S0 18.627 0 12 5.373 0 12 0zm1.652 1.123l-.01-.001c.533.097 1.023.233 1.41.404 6.084 2.683 7.396 9.214 1.601 14.338a3.781 3.781 0 01-5.337-.328 3.654 3.654 0 01-.884-3.044c-1.934.6-3.295 2.305-3.524 4.45-.204 1.912.324 4.044 2.056 5.634l.245.067C10.1 22.876 11.036 23 12 23c6.075 0 11-4.925 11-11 0-5.513-4.056-10.08-9.348-10.877zM2.748 6.21c-.178.269-.348.536-.51.803l-.235.394.078-.167A10.957 10.957 0 001 12c0 4.919 3.228 9.083 7.682 10.49l.214.065C3.523 18.528 2.84 14.149 6.47 8.68A2.234 2.234 0 102.748 6.21zm10.157-5.172c4.408 1.33 3.61 5.41 2.447 6.924-.86 1.117-2.922 1.46-3.708 2.238-.666.657-1.077 1.462-1.212 2.291A5.303 5.303 0 0112 12.258a5.672 5.672 0 001.404-11.169 10.51 10.51 0 00-.5-.052z"/></svg></span>
+          </button>
+          <button type="button" class="pro-column"
+            aria-label="Web · Claude Opus 5.5, Reasoning effort Highest, Base 80.56, Bonus 56.48"
+            data-model="Claude Opus 5.5" data-base="80.56" data-bonus="56.48"
+            style="--height-ratio:0.685200">
+            <span class="pro-stack" aria-hidden="true">
+              <span class="stack-bonus" style="flex:56.48"></span>
+              <span class="stack-base" style="flex:80.56"></span>
+            </span>
+            <span class="pro-mark"><svg class="vendor" aria-hidden="true" viewBox="0 0 24 24" fill="currentColor"><path d="M17.3041 3.541h-3.6718l6.696 16.918H24Zm-10.6082 0L0 20.459h3.7442l1.3693-3.5527h7.0052l1.3693 3.5528h3.7442L10.5363 3.5409Zm-.3712 10.2232 2.2914-5.9456 2.2914 5.9456Z"/></svg></span>
+          </button>
+          <button type="button" class="pro-column"
+            aria-label="Web · GLM-5.4, Reasoning effort Highest, Base 75.03, Bonus 41.50"
+            data-model="GLM-5.4" data-base="75.03" data-bonus="41.50"
+            style="--height-ratio:0.582650">
+            <span class="pro-stack" aria-hidden="true">
+              <span class="stack-bonus" style="flex:41.5"></span>
+              <span class="stack-base" style="flex:75.03"></span>
+            </span>
+            <span class="pro-mark"><svg class="vendor" aria-hidden="true" viewBox="0 0 30 30" fill="currentColor"><path d="M15.47 7.1l-1.3 1.85c-0.2 0.29-0.54 0.47-0.9 0.47h-7.1V7.09zM24.3 7.1L13.14 22.91H5.7L16.86 7.1zM14.53 22.91l1.31-1.86c0.2-0.29 0.54-0.47 0.9-0.47h7.09v2.33z"/></svg></span>
+          </button>
+          <button type="button" class="pro-column"
+            aria-label="Web · Hy4-Flash, Reasoning effort Highest, Base 73.21, Bonus 35.04"
+            data-model="Hy4-Flash" data-base="73.21" data-bonus="35.04"
+            style="--height-ratio:0.541250">
+            <span class="pro-stack" aria-hidden="true">
+              <span class="stack-bonus" style="flex:35.04"></span>
+              <span class="stack-base" style="flex:73.21"></span>
+            </span>
+            <span class="pro-mark"><svg class="vendor" aria-hidden="true" viewBox="0 0 24 24" fill="currentColor"><path d="M12 0c6.627 0 12 5.373 12 12s-5.373 12-12 12S0 18.627 0 12 5.373 0 12 0zm1.652 1.123l-.01-.001c.533.097 1.023.233 1.41.404 6.084 2.683 7.396 9.214 1.601 14.338a3.781 3.781 0 01-5.337-.328 3.654 3.654 0 01-.884-3.044c-1.934.6-3.295 2.305-3.524 4.45-.204 1.912.324 4.044 2.056 5.634l.245.067C10.1 22.876 11.036 23 12 23c6.075 0 11-4.925 11-11 0-5.513-4.056-10.08-9.348-10.877zM2.748 6.21c-.178.269-.348.536-.51.803l-.235.394.078-.167A10.957 10.957 0 001 12c0 4.919 3.228 9.083 7.682 10.49l.214.065C3.523 18.528 2.84 14.149 6.47 8.68A2.234 2.234 0 102.748 6.21zm10.157-5.172c4.408 1.33 3.61 5.41 2.447 6.924-.86 1.117-2.922 1.46-3.708 2.238-.666.657-1.077 1.462-1.212 2.291A5.303 5.303 0 0112 12.258a5.672 5.672 0 001.404-11.169 10.51 10.51 0 00-.5-.052z"/></svg></span>
+          </button>
+        </div>
+      </figure>
+      <figure class="pro-figure">
+        <figcaption>Office</figcaption>
+        <div class="pro-plot">
+          <button type="button" class="pro-column"
+            aria-label="Office · Claude Opus 5.5, Reasoning effort Highest, Base 95.31, Bonus 80.65"
+            data-model="Claude Opus 5.5" data-base="95.31" data-bonus="80.65"
+            style="--height-ratio:0.879800">
+            <span class="pro-stack" aria-hidden="true">
+              <span class="stack-bonus" style="flex:80.65"></span>
+              <span class="stack-base" style="flex:95.31"></span>
+            </span>
+            <span class="pro-mark"><svg class="vendor" aria-hidden="true" viewBox="0 0 24 24" fill="currentColor"><path d="M17.3041 3.541h-3.6718l6.696 16.918H24Zm-10.6082 0L0 20.459h3.7442l1.3693-3.5527h7.0052l1.3693 3.5528h3.7442L10.5363 3.5409Zm-.3712 10.2232 2.2914-5.9456 2.2914 5.9456Z"/></svg></span>
+          </button>
+          <button type="button" class="pro-column"
+            aria-label="Office · GPT-6-Astra, Reasoning effort Highest, Base 89.28, Bonus 71.04"
+            data-model="GPT-6-Astra" data-base="89.28" data-bonus="71.04"
+            style="--height-ratio:0.801600">
+            <span class="pro-stack" aria-hidden="true">
+              <span class="stack-bonus" style="flex:71.04"></span>
+              <span class="stack-base" style="flex:89.28"></span>
+            </span>
+            <span class="pro-mark"><svg class="vendor" aria-hidden="true" viewBox="0 0 24 24" fill="currentColor"><path d="M22.2819 9.8211a5.9847 5.9847 0 0 0-.5157-4.9108 6.0462 6.0462 0 0 0-6.5098-2.9A6.0651 6.0651 0 0 0 4.9807 4.1818a5.9847 5.9847 0 0 0-3.9977 2.9 6.0462 6.0462 0 0 0 .7427 7.0966 5.98 5.98 0 0 0 .511 4.9107 6.051 6.051 0 0 0 6.5146 2.9001A5.9847 5.9847 0 0 0 13.2599 24a6.0557 6.0557 0 0 0 5.7718-4.2058 5.9894 5.9894 0 0 0 3.9977-2.9001 6.0557 6.0557 0 0 0-.7475-7.0729zm-9.022 12.6081a4.4755 4.4755 0 0 1-2.8764-1.0408l.1419-.0804 4.7783-2.7582a.7948.7948 0 0 0 .3927-.6813v-6.7369l2.02 1.1686a.071.071 0 0 1 .038.052v5.5826a4.504 4.504 0 0 1-4.4945 4.4944zm-9.6607-4.1254a4.4708 4.4708 0 0 1-.5346-3.0137l.142.0852 4.783 2.7582a.7712.7712 0 0 0 .7806 0l5.8428-3.3685v2.3324a.0804.0804 0 0 1-.0332.0615L9.74 19.9502a4.4992 4.4992 0 0 1-6.1408-1.6464zM2.3408 7.8956a4.485 4.485 0 0 1 2.3655-1.9728V11.6a.7664.7664 0 0 0 .3879.6765l5.8144 3.3543-2.0201 1.1685a.0757.0757 0 0 1-.071 0l-4.8303-2.7865A4.504 4.504 0 0 1 2.3408 7.872zm16.5963 3.8558L13.1038 8.364 15.1192 7.2a.0757.0757 0 0 1 .071 0l4.8303 2.7913a4.4944 4.4944 0 0 1-.6765 8.1042v-5.6772a.79.79 0 0 0-.407-.667zm2.0107-3.0231l-.142-.0852-4.7735-2.7818a.7759.7759 0 0 0-.7854 0L9.409 9.2297V6.8974a.0662.0662 0 0 1 .0284-.0615l4.8303-2.7866a4.4992 4.4992 0 0 1 6.6802 4.66zM8.3065 12.863l-2.02-1.1638a.0804.0804 0 0 1-.038-.0567V6.0742a4.4992 4.4992 0 0 1 7.3757-3.4537l-.142.0805L8.704 5.459a.7948.7948 0 0 0-.3927.6813zm1.0976-2.3654l2.602-1.4998 2.6069 1.4998v2.9994l-2.5974 1.4997-2.6067-1.4997Z"/></svg></span>
+          </button>
+          <button type="button" class="pro-column"
+            aria-label="Office · Hy4, Reasoning effort Highest, Base 90.22, Bonus 59.50"
+            data-model="Hy4" data-base="90.22" data-bonus="59.50"
+            style="--height-ratio:0.748600">
+            <span class="pro-stack" aria-hidden="true">
+              <span class="stack-bonus" style="flex:59.5"></span>
+              <span class="stack-base" style="flex:90.22"></span>
+            </span>
+            <span class="pro-mark"><svg class="vendor" aria-hidden="true" viewBox="0 0 24 24" fill="currentColor"><path d="M12 0c6.627 0 12 5.373 12 12s-5.373 12-12 12S0 18.627 0 12 5.373 0 12 0zm1.652 1.123l-.01-.001c.533.097 1.023.233 1.41.404 6.084 2.683 7.396 9.214 1.601 14.338a3.781 3.781 0 01-5.337-.328 3.654 3.654 0 01-.884-3.044c-1.934.6-3.295 2.305-3.524 4.45-.204 1.912.324 4.044 2.056 5.634l.245.067C10.1 22.876 11.036 23 12 23c6.075 0 11-4.925 11-11 0-5.513-4.056-10.08-9.348-10.877zM2.748 6.21c-.178.269-.348.536-.51.803l-.235.394.078-.167A10.957 10.957 0 001 12c0 4.919 3.228 9.083 7.682 10.49l.214.065C3.523 18.528 2.84 14.149 6.47 8.68A2.234 2.234 0 102.748 6.21zm10.157-5.172c4.408 1.33 3.61 5.41 2.447 6.924-.86 1.117-2.922 1.46-3.708 2.238-.666.657-1.077 1.462-1.212 2.291A5.303 5.303 0 0112 12.258a5.672 5.672 0 001.404-11.169 10.51 10.51 0 00-.5-.052z"/></svg></span>
+          </button>
+          <button type="button" class="pro-column"
+            aria-label="Office · GLM-5.4, Reasoning effort Highest, Base 82.78, Bonus 56.36"
+            data-model="GLM-5.4" data-base="82.78" data-bonus="56.36"
+            style="--height-ratio:0.695700">
+            <span class="pro-stack" aria-hidden="true">
+              <span class="stack-bonus" style="flex:56.36"></span>
+              <span class="stack-base" style="flex:82.78"></span>
+            </span>
+            <span class="pro-mark"><svg class="vendor" aria-hidden="true" viewBox="0 0 30 30" fill="currentColor"><path d="M15.47 7.1l-1.3 1.85c-0.2 0.29-0.54 0.47-0.9 0.47h-7.1V7.09zM24.3 7.1L13.14 22.91H5.7L16.86 7.1zM14.53 22.91l1.31-1.86c0.2-0.29 0.54-0.47 0.9-0.47h7.09v2.33z"/></svg></span>
+          </button>
+          <button type="button" class="pro-column"
+            aria-label="Office · DeepSeek-V4.1-Flash-1214, Reasoning effort Highest, Base 76.66, Bonus 48.82"
+            data-model="DeepSeek-V4.1-Flash-1214" data-base="76.66" data-bonus="48.82"
+            style="--height-ratio:0.627400">
+            <span class="pro-stack" aria-hidden="true">
+              <span class="stack-bonus" style="flex:48.82"></span>
+              <span class="stack-base" style="flex:76.66"></span>
+            </span>
+            <span class="pro-mark"><svg class="vendor" aria-hidden="true" viewBox="0 0 24 24" fill="currentColor"><path d="M23.748 4.651c-.254-.124-.364.113-.512.233-.051.04-.094.09-.137.137-.372.397-.806.657-1.373.626-.829-.046-1.537.214-2.163.848-.133-.782-.575-1.248-1.247-1.548-.352-.155-.708-.311-.955-.65-.172-.24-.219-.509-.305-.774-.055-.16-.11-.323-.293-.35-.2-.031-.278.136-.356.276-.313.572-.434 1.202-.422 1.84.027 1.436.633 2.58 1.838 3.393.137.094.172.187.129.323-.082.28-.18.553-.266.833-.055.179-.137.218-.328.14a5.5 5.5 0 0 1-1.737-1.179c-.857-.828-1.631-1.743-2.597-2.46a12 12 0 0 0-.689-.47c-.985-.957.13-1.743.387-1.836.27-.098.094-.433-.778-.428-.872.003-1.67.295-2.687.685a3 3 0 0 1-.465.136 9.6 9.6 0 0 0-2.883-.101c-1.885.21-3.39 1.1-4.497 2.622C.082 8.776-.231 10.854.152 13.02c.403 2.284 1.568 4.175 3.36 5.653 1.857 1.533 3.997 2.284 6.438 2.14 1.482-.085 3.132-.284 4.994-1.86.47.234.962.328 1.78.398.629.058 1.235-.031 1.705-.129.735-.155.684-.836.418-.961-2.155-1.004-1.682-.595-2.112-.926 1.095-1.295 2.768-3.598 3.284-6.733.05-.346.115-.834.108-1.114-.004-.171.035-.238.23-.257a4.2 4.2 0 0 0 1.545-.475c1.397-.763 1.96-2.016 2.093-3.517.02-.23-.004-.467-.247-.588M11.58 18.168c-2.088-1.642-3.101-2.183-3.52-2.16-.39.024-.32.472-.234.763.09.288.207.487.371.74.114.167.192.416-.113.603-.673.416-1.842-.14-1.897-.168-1.361-.801-2.5-1.86-3.301-3.306-.775-1.393-1.225-2.888-1.299-4.482-.02-.385.094-.522.477-.592a4.7 4.7 0 0 1 1.53-.038c2.131.311 3.946 1.264 5.467 2.774.868.86 1.525 1.887 2.202 2.89.72 1.066 1.494 2.082 2.48 2.915.348.291.626.513.892.677-.802.09-2.14.109-3.055-.615zm1.001-6.44a.306.306 0 0 1 .415-.287.3.3 0 0 1 .113.074.3.3 0 0 1 .086.214c0 .17-.136.307-.308.307a.303.303 0 0 1-.306-.307m3.11 1.596c-.2.081-.4.151-.591.16a1.25 1.25 0 0 1-.798-.254c-.274-.23-.47-.358-.551-.758a1.7 1.7 0 0 1 .015-.588c.07-.327-.007-.537-.238-.727-.188-.156-.426-.199-.689-.199a.6.6 0 0 1-.254-.078.253.253 0 0 1-.114-.358 1 1 0 0 1 .192-.21c.356-.202.767-.136 1.146.016.352.144.618.408 1.001.782.392.451.462.576.685.915.176.264.336.536.446.848.066.194-.02.353-.25.45"/></svg></span>
+          </button>
+          <button type="button" class="pro-column"
+            aria-label="Office · Hy4-Flash, Reasoning effort Highest, Base 74.15, Bonus 38.41"
+            data-model="Hy4-Flash" data-base="74.15" data-bonus="38.41"
+            style="--height-ratio:0.562800">
+            <span class="pro-stack" aria-hidden="true">
+              <span class="stack-bonus" style="flex:38.41"></span>
+              <span class="stack-base" style="flex:74.15"></span>
+            </span>
+            <span class="pro-mark"><svg class="vendor" aria-hidden="true" viewBox="0 0 24 24" fill="currentColor"><path d="M12 0c6.627 0 12 5.373 12 12s-5.373 12-12 12S0 18.627 0 12 5.373 0 12 0zm1.652 1.123l-.01-.001c.533.097 1.023.233 1.41.404 6.084 2.683 7.396 9.214 1.601 14.338a3.781 3.781 0 01-5.337-.328 3.654 3.654 0 01-.884-3.044c-1.934.6-3.295 2.305-3.524 4.45-.204 1.912.324 4.044 2.056 5.634l.245.067C10.1 22.876 11.036 23 12 23c6.075 0 11-4.925 11-11 0-5.513-4.056-10.08-9.348-10.877zM2.748 6.21c-.178.269-.348.536-.51.803l-.235.394.078-.167A10.957 10.957 0 001 12c0 4.919 3.228 9.083 7.682 10.49l.214.065C3.523 18.528 2.84 14.149 6.47 8.68A2.234 2.234 0 102.748 6.21zm10.157-5.172c4.408 1.33 3.61 5.41 2.447 6.924-.86 1.117-2.922 1.46-3.708 2.238-.666.657-1.077 1.462-1.212 2.291A5.303 5.303 0 0112 12.258a5.672 5.672 0 001.404-11.169 10.51 10.51 0 00-.5-.052z"/></svg></span>
+          </button>
+        </div>
+      </figure>
+    </div>
+    <div class="pro-tip" hidden role="tooltip" data-nosnippet>
+      <strong></strong>
+      <div>Reasoning effort<span>Highest</span></div>
+      <div class="stack-base">Base<b></b></div>
+      <div class="stack-bonus">Bonus<b></b></div>
+    </div>
+    <a class="bench-feature" href="/en-US/research/workbuddy-bench-pro/">
+      <div class="feature-art"><img src="/static/img/bench/pro-construction.svg" width="1280" height="480" alt=""></div>
+      <div class="feature-copy"><p>Research · Coming soon</p><h2>WorkBuddy Bench Pro design and evaluation</h2></div>
+      <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M2 12H22M15 5L22 12L15 19"/></svg>
+    </a>
   </main>
-
-  <footer class="site-footer">
-    <div class="site-footer__inner">
-      <p class="site-footer__byline">Tencent Youtu Lab · Keen &amp; Yunding Security Lab · WorkBuddy</p>
-    </div>
-  </footer>
-
-  <script src="/site.js?v=5"></script>
-  <script src="/lang.js?v=6"></script>
-  <script src="/roster.js?v=23"></script>
-  <script src="/data.js?v=41"></script>
-  <script src="/app_v2.js?v=34"></script>
-  <script>
-  (function(){
-    var leftPane = document.querySelector(".pane-left");
-    var leftThumb = leftPane && leftPane.querySelector(".pane-scroll-thumb");
-    if (!leftPane || !leftThumb) return;
-    var scrollTimer = null;
-    leftPane.addEventListener("scroll", function(){
-      var ch = leftPane.clientHeight, sh = leftPane.scrollHeight;
-      if (sh <= ch + 1){ leftPane.classList.remove("is-scrolling"); return; }
-      var trackH = Math.max(0, ch - 12);
-      var thumbH = Math.max(32, Math.round((ch / sh) * trackH));
-      var y = 6 + (leftPane.scrollTop / (sh - ch)) * Math.max(0, trackH - thumbH);
-      leftThumb.style.height = thumbH + "px";
-      leftThumb.style.transform = "translateY(" + y.toFixed(1) + "px)";
-      leftPane.classList.add("is-scrolling");
-      clearTimeout(scrollTimer);
-      scrollTimer = setTimeout(function(){ leftPane.classList.remove("is-scrolling"); }, 650);
-    }, { passive: true });
-  })();
-  </script>
-  <script>
-  /* ============================================================
-     Token efficiency — four-subset scatter (Code / Web / Office /
-     Security), right of the leaderboard.
-     Data: window.TOKEN_STATS.subsets (data.js). Plots OUTPUT tokens
-     only — input-token counting differs across harness configs and
-     must not be compared across harnesses.
-     Axis ranges are recomputed per subset; label sides are chosen by
-     a small collision-avoidance pass (per-subset overrides possible
-     via POS_FIX). Theme-aware (same pattern as the detail-page charts).
-     ============================================================ */
-  (function(){
-    var el = document.getElementById("ch-token-eff");
-    var TS = window.TOKEN_STATS;
-    if (!el || !TS || !TS.subsets) return;
-
-    // Display is roster-driven: only plot models on the public roster
-    // (matched by roster key or label — TOKEN_STATS uses label-style names).
-    // Retired models keep their TOKEN_STATS entries but never render.
-    var ROSTER_NAMES = {};
-    (window.WB_ROSTER || []).forEach(function(m){ ROSTER_NAMES[m.key] = 1; ROSTER_NAMES[m.label] = 1; });
-    function onRoster(r){ return ROSTER_NAMES[r.model] === 1; }
-
-    var SUBSET = "Code";
-    function data(){
-      var d = TS.subsets[SUBSET];
-      return { metric: d.metric, cbc: d.cbc.filter(onRoster), cc: d.cc.filter(onRoster) };
-    }
-
-    function css(n, f){
-      var v = getComputedStyle(document.documentElement).getPropertyValue(n).trim();
-      return v || f;
-    }
-    function esc(s){
-      return String(s).replace(/[&<>"']/g, function(c){
-        return { "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;" }[c];
-      });
-    }
-    function tokens(){
-      var dark = document.documentElement.getAttribute("data-theme") === "dark";
-      return {
-        text:    css("--wb-text-heading", "#000"),
-        sub:     css("--wb-text-secondary", "#808080"),
-        faint:   css("--wb-text-tertiary", "#B1B1B1"),
-        border:  css("--wb-border-subtle", "rgba(0,0,0,.08)"),
-        borderS: css("--wb-border-strong", "rgba(0,0,0,.12)"),
-        surface: dark ? "#14161d" : "#FFFFFF",
-        cbc: dark ? "#1FA37F" : "#28B894",
-        cc: "#D97706"
-      };
-    }
-
-    /* ---- per-subset axis ranges (nice bounds around the data) ---- */
-    function niceStep(span, target){
-      var raw = span / target;
-      var mag = Math.pow(10, Math.floor(Math.log(raw) / Math.LN10));
-      var cands = [1, 2, 2.5, 5, 10];
-      for (var i = 0; i < cands.length; i++){
-        if (cands[i] * mag >= raw) return cands[i] * mag;
-      }
-      return 10 * mag;
-    }
-    function range(vals, padFrac){
-      var lo = Math.min.apply(null, vals), hi = Math.max.apply(null, vals);
-      var span = Math.max(hi - lo, 1e-6);
-      var step = niceStep(span * (1 + 2 * padFrac), 6);
-      var min = Math.floor((lo - span * padFrac) / step) * step;
-      var max = Math.ceil((hi + span * padFrac) / step) * step;
-      if (min < 0) min = 0;
-      return { min: min, max: max, step: step };
-    }
-    function axes(){
-      var d = data(), all = d.cbc.concat(d.cc);
-      return {
-        x: range(all.map(function(r){ return r.avgOutputK; }), 0.06),
-        y: range(all.map(function(r){ return r.score; }), 0.08)
-      };
-    }
-    function ticks(ax){
-      var out = [];
-      for (var v = ax.min; v <= ax.max + 1e-9; v += ax.step) out.push(Math.round(v * 100) / 100);
-      return out;
-    }
-
-    /* ---- label sides: greedy collision-avoidance in plot space ----
-       Per-subset manual touch-ups (checked visually) go in POS_FIX. */
-    var POS_FIX = {
-      "Code": {}, "Web": {}, "Office": {}, "Security": {}
-    };
-    function labelPlan(){
-      var ax = axes(), d = data();
-      // plot-area size measured from the live element (grid margins + tick
-      // labels eat ~100 x 90 px) so collision estimates track the real layout
-      var W = Math.max(280, (el.clientWidth || 640) - 100);
-      var H = Math.max(220, (el.clientHeight || 430) - 90);
-      var GAP = 8, PH = 12;
-      var pts = [];
-      ["cbc", "cc"].forEach(function(key){
-        d[key].forEach(function(r){
-          pts.push({
-            key: key + ":" + r.model, model: r.model,
-            X: (r.avgOutputK - ax.x.min) / (ax.x.max - ax.x.min) * W,
-            Y: H - (r.score - ax.y.min) / (ax.y.max - ax.y.min) * H,
-            w: r.model.length * 5.8 + 4
-          });
-        });
-      });
-      function rectFor(p, pos){
-        if (pos === "right") return { x0: p.X + GAP, x1: p.X + GAP + p.w, y0: p.Y - PH / 2, y1: p.Y + PH / 2 };
-        if (pos === "left")  return { x0: p.X - GAP - p.w, x1: p.X - GAP, y0: p.Y - PH / 2, y1: p.Y + PH / 2 };
-        if (pos === "top")   return { x0: p.X - p.w / 2, x1: p.X + p.w / 2, y0: p.Y - GAP - PH, y1: p.Y - GAP };
-        return { x0: p.X - p.w / 2, x1: p.X + p.w / 2, y0: p.Y + GAP, y1: p.Y + GAP + PH };
-      }
-      function overlapArea(a, b){
-        var w = Math.min(a.x1, b.x1) - Math.max(a.x0, b.x0);
-        var h = Math.min(a.y1, b.y1) - Math.max(a.y0, b.y0);
-        return (w > 0 && h > 0) ? w * h : 0;
-      }
-      var placed = [];
-      var plan = {};
-      pts.slice().sort(function(a, b){ return a.X - b.X || a.Y - b.Y; }).forEach(function(p){
-        var best = "right", bestCost = Infinity;
-        var bias = { right: 0, left: 20, top: 45, bottom: 45 };
-        ["right", "left", "top", "bottom"].forEach(function(pos){
-          var r = rectFor(p, pos), c = bias[pos];
-          // keep on-canvas
-          c += Math.max(0, -r.x0) * 24 + Math.max(0, r.x1 - W) * 24;
-          c += Math.max(0, -r.y0) * 24 + Math.max(0, r.y1 - H) * 24;
-          // avoid other markers
-          pts.forEach(function(o){
-            if (o === p) return;
-            c += overlapArea(r, { x0: o.X - 7, x1: o.X + 7, y0: o.Y - 7, y1: o.Y + 7 }) * 2;
-          });
-          // avoid labels already placed
-          placed.forEach(function(o){ c += overlapArea(r, o) * 3; });
-          if (c < bestCost){ bestCost = c; best = pos; }
-        });
-        plan[p.key] = best;
-        placed.push(rectFor(p, best));
-      });
-      Object.keys(POS_FIX[SUBSET] || {}).forEach(function(k){ plan[k] = POS_FIX[SUBSET][k]; });
-      return plan;
-    }
-
-    function yAxisName(zh){
-      return zh ? SUBSET + " 分数" : SUBSET + " score";
-    }
-    function updateAria(){
-      el.setAttribute("aria-label",
-        "Scatter chart: " + SUBSET + " score versus average output tokens per run, by harness");
-    }
-
-    function renderSvgFallback(){
-      var zh = document.body.classList.contains("lang-zh");
-      var t = tokens();
-      var ax = axes(), plan = labelPlan(), d = data();
-      var w = 680, h = 430, m = { l: 58, r: 22, t: 34, b: 56 };
-      function sx(x){ return m.l + (x - ax.x.min) / (ax.x.max - ax.x.min) * (w - m.l - m.r); }
-      function sy(y){ return h - m.b - (y - ax.y.min) / (ax.y.max - ax.y.min) * (h - m.t - m.b); }
-      function gridX(v){
-        var x = sx(v);
-        return '<line x1="' + x + '" y1="' + m.t + '" x2="' + x + '" y2="' + (h - m.b) + '" stroke="' + t.border + '" stroke-dasharray="4 4"/>' +
-          '<text x="' + x + '" y="' + (h - 30) + '" text-anchor="middle" fill="' + t.faint + '" font-size="10">' + v + 'k</text>';
-      }
-      function gridY(v){
-        var y = sy(v);
-        return '<line x1="' + m.l + '" y1="' + y + '" x2="' + (w - m.r) + '" y2="' + y + '" stroke="' + t.border + '" stroke-dasharray="4 4"/>' +
-          '<text x="' + (m.l - 12) + '" y="' + (y + 4) + '" text-anchor="end" fill="' + t.faint + '" font-size="10">' + v + '</text>';
-      }
-      function point(key, label, color, hollow){
-        return d[key].map(function(r){
-          var pos = plan[key + ":" + r.model] || "right";
-          var dx = pos === "left" ? -8 : (pos === "right" ? 8 : 0);
-          var dy = pos === "bottom" ? 17 : (pos === "top" ? -9 : 4);
-          var anchor = pos === "left" ? "end" : (pos === "right" ? "start" : "middle");
-          var x = sx(r.avgOutputK), y = sy(r.score);
-          var shape = hollow
-            ? '<circle cx="' + x + '" cy="' + y + '" r="5" fill="' + t.surface + '" stroke="' + color + '" stroke-width="2"/>'
-            : '<circle cx="' + x + '" cy="' + y + '" r="5" fill="' + color + '" stroke="' + t.surface + '" stroke-width="1.5"/>';
-          return '<g><title>' + esc(r.model + ' · ' + label + ' · score ' + r.score.toFixed(2) + ' · output ' + r.avgOutputK.toFixed(1) + 'k · turns ' + r.avgTurns.toFixed(1)) + '</title>' +
-            shape + '<text x="' + (x + dx) + '" y="' + (y + dy) + '" text-anchor="' + anchor + '" fill="' + t.sub + '" font-size="10">' + esc(r.model) + '</text></g>';
-        }).join("");
-      }
-      el.innerHTML =
-        '<svg viewBox="0 0 ' + w + ' ' + h + '" width="100%" height="100%" role="img" aria-label="Token efficiency scatter chart — ' + esc(SUBSET) + '">' +
-          '<rect width="' + w + '" height="' + h + '" fill="transparent"/>' +
-          ticks(ax.x).map(gridX).join("") +
-          ticks(ax.y).map(gridY).join("") +
-          '<line x1="' + m.l + '" y1="' + (h - m.b) + '" x2="' + (w - m.r) + '" y2="' + (h - m.b) + '" stroke="' + t.borderS + '"/>' +
-          '<line x1="' + m.l + '" y1="' + m.t + '" x2="' + m.l + '" y2="' + (h - m.b) + '" stroke="' + t.borderS + '"/>' +
-          '<text x="' + (w / 2) + '" y="' + (h - 8) + '" text-anchor="middle" fill="' + t.sub + '" font-size="11">' + esc(zh ? "每次运行平均输出 token(k)" : "Avg output tokens per run (k)") + '</text>' +
-          '<text x="16" y="' + (h / 2) + '" transform="rotate(-90 16 ' + (h / 2) + ')" text-anchor="middle" fill="' + t.sub + '" font-size="11">' + esc(yAxisName(zh)) + '</text>' +
-          '<g transform="translate(418 12)"><circle cx="0" cy="6" r="5" fill="' + t.cbc + '"/><text x="12" y="10" fill="' + t.sub + '" font-size="11">CodeBuddy Code</text>' +
-          '<circle cx="132" cy="6" r="5" fill="' + t.surface + '" stroke="' + t.cc + '" stroke-width="2"/><text x="144" y="10" fill="' + t.sub + '" font-size="11">Claude Code</text></g>' +
-          point("cbc", "CodeBuddy Code", t.cbc, false) +
-          point("cc", "Claude Code", t.cc, true) +
-        '</svg>';
-    }
-
-    function opt(){
-      var zh = document.body.classList.contains("lang-zh");
-      var t = tokens();
-      var ax = axes(), plan = labelPlan(), d = data();
-      function series(key, name, color, hollow){
-        return {
-          name: name, type: "scatter", symbolSize: 11,
-          itemStyle: hollow
-            ? { color: t.surface, borderColor: color, borderWidth: 2 }
-            : { color: color, borderColor: t.surface, borderWidth: 1 },
-          emphasis: { scale: 1.3 },
-          labelLayout: { hideOverlap: true },
-          data: d[key].map(function(r){
-            return {
-              value: [r.avgOutputK, r.score], name: r.model, avgTurns: r.avgTurns,
-              label: { show: true, position: plan[key + ":" + r.model] || "right",
-                       distance: 5, color: t.sub, fontSize: 10, formatter: r.model }
-            };
-          })
-        };
-      }
-      return {
-        backgroundColor: "transparent",
-        legend: { top: 0, right: 4, itemWidth: 12, itemHeight: 8,
-                  textStyle: { color: t.sub, fontSize: 11 } },
-        tooltip: {
-          backgroundColor: t.surface, borderColor: t.borderS,
-          textStyle: { color: t.text, fontSize: 12 },
-          extraCssText: "box-shadow:0 8px 24px rgba(0,0,0,.12);border-radius:8px",
-          formatter: function(p){
-            return "<b>" + p.name + "</b> &middot; " + p.seriesName + "<br/>" + p.marker +
-              (zh ? "分数 " : "score ") + p.value[1].toFixed(2) + " &middot; " +
-              (zh ? "输出 " : "output ") + p.value[0].toFixed(1) + "k tok/run &middot; " +
-              (zh ? "轮数 " : "turns ") + p.data.avgTurns.toFixed(1);
-          }
-        },
-        /* containLabel only reserves space for tick labels, not axis names —
-           pad left/bottom so the names stay on-canvas */
-        grid: { top: 30, left: 34, right: 26, bottom: 34, containLabel: true },
-        xAxis: {
-          type: "value", min: ax.x.min, max: ax.x.max, interval: ax.x.step,
-          name: zh ? "每次运行平均输出 token(k)" : "Avg output tokens per run (k)",
-          nameLocation: "middle", nameGap: 28,
-          nameTextStyle: { color: t.sub, fontSize: 11.5 },
-          axisLabel: { color: t.faint, fontSize: 10.5, formatter: "{value}k" },
-          axisLine: { lineStyle: { color: t.border } }, axisTick: { show: false },
-          splitLine: { lineStyle: { type: "dashed", color: t.border } }
-        },
-        yAxis: {
-          type: "value", min: ax.y.min, max: ax.y.max, interval: ax.y.step,
-          name: yAxisName(zh),
-          nameLocation: "middle", nameGap: 34,
-          nameTextStyle: { color: t.sub, fontSize: 11.5 },
-          axisLabel: { color: t.faint, fontSize: 10.5 },
-          axisLine: { lineStyle: { color: t.border } }, axisTick: { show: false },
-          splitLine: { lineStyle: { type: "dashed", color: t.border } }
-        },
-        series: [
-          series("cbc", "CodeBuddy Code", t.cbc, false),
-          series("cc",  "Claude Code",    t.cc,  true)
-        ]
-      };
-    }
-
-    /* ---- render plumbing (echarts if available, static SVG otherwise) ---- */
-    var chart = null;
-    if (typeof echarts !== "undefined") chart = echarts.init(el);
-    function rerender(){
-      updateAria();
-      if (chart) chart.setOption(opt(), true);
-      else renderSvgFallback();
-    }
-    rerender();
-    if (chart) window.addEventListener("resize", function(){ chart.resize(); });
-    var tgl = document.getElementById("themeToggle");
-    if (tgl) tgl.addEventListener("click", function(){ setTimeout(rerender, 60); });
-    document.querySelectorAll("[data-lang-btn]").forEach(function(b){
-      b.addEventListener("click", function(){ setTimeout(rerender, 30); });
-    });
-    // lang.js applies the saved language on DOMContentLoaded, possibly after this IIFE — sync once more.
-    window.addEventListener("load", rerender);
-
-    /* ---- subset switcher (tablist; Left/Right arrows move focus+select) ---- */
-    var tabWrap = document.querySelector(".te-tabs");
-    var tabBtns = tabWrap ? Array.prototype.slice.call(tabWrap.querySelectorAll("button[data-te-subset]")) : [];
-    var secNote = document.getElementById("te-note-security");
-    function setSubset(s){
-      if (!TS.subsets[s]) return;
-      SUBSET = s;
-      tabBtns.forEach(function(b){
-        var on = b.dataset.teSubset === s;
-        b.classList.toggle("active", on);
-        b.setAttribute("aria-selected", on ? "true" : "false");
-      });
-      if (secNote) secNote.hidden = s !== "Security";
-      rerender();
-    }
-    tabBtns.forEach(function(b){
-      b.addEventListener("click", function(){ setSubset(b.dataset.teSubset); });
-      b.addEventListener("keydown", function(ev){
-        if (ev.key !== "ArrowLeft" && ev.key !== "ArrowRight") return;
-        ev.preventDefault();
-        var i = tabBtns.indexOf(b);
-        var next = ev.key === "ArrowRight" ? (i + 1) % tabBtns.length : (i - 1 + tabBtns.length) % tabBtns.length;
-        tabBtns[next].focus();
-        setSubset(tabBtns[next].dataset.teSubset);
-      });
-    });
-  })();
-  </script>
+  </div>
+  <script src="/site.js?v=ce279e8b"></script>
+  <script src="/pro-charts.js?v=73be2e8f"></script>
 </body>
 </html>

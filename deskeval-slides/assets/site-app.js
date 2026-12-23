@@ -10,141 +10,6 @@
   };
   const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-  /* ---------------- theme & language controls ---------------- */
-  (() => {
-    const root = document.documentElement;
-    const toggle = $('#themeToggle');
-    const applyTheme = (theme) => {
-      const next = theme === 'dark' ? 'dark' : 'light';
-      root.setAttribute('data-theme', next);
-      root.style.colorScheme = next;
-      if (toggle) toggle.setAttribute('aria-pressed', String(next === 'dark'));
-    };
-    const saved = (() => {
-      try {
-        return localStorage.getItem('cbTheme');
-      } catch (_) {
-        return null;
-      }
-    })();
-    if (saved === 'dark' || saved === 'light') applyTheme(saved);
-    else applyTheme(root.getAttribute('data-theme') || 'light');
-
-    if (toggle) {
-      toggle.addEventListener('click', () => {
-        const cur = root.getAttribute('data-theme') === 'dark' ? 'dark' : 'light';
-        const next = cur === 'dark' ? 'light' : 'dark';
-        applyTheme(next);
-        try {
-          localStorage.setItem('cbTheme', next);
-        } catch (_) {
-          // ignore storage errors
-        }
-      });
-    }
-
-    document.querySelectorAll('.lang-toggle a').forEach((link) => {
-      link.addEventListener('click', () => {
-        try {
-          localStorage.setItem('cbLang', link.dataset.lang || (isZh ? 'en' : 'zh'));
-        } catch (_) {
-          // ignore storage errors
-        }
-        const { hash } = window.location;
-        if (hash && !link.href.includes('#')) {
-          link.href = `${link.getAttribute('href').split('#')[0]}${hash}`;
-        }
-      });
-    });
-
-    /* topbar nav centering + edge fade mask (exact WorkBuddy site.js behavior) */
-    const nav = document.querySelector('.topbar__nav');
-    if (nav) {
-      const centerCurrent = () => {
-        if (nav.scrollWidth <= nav.clientWidth) return;
-        const cur = Array.from(nav.querySelectorAll('a.is-current')).find(a => a.offsetWidth > 0);
-        if (!cur) return;
-        const nr = nav.getBoundingClientRect();
-        const cr = cur.getBoundingClientRect();
-        nav.scrollLeft = Math.max(0, Math.round(nav.scrollLeft + (cr.left - nr.left) - (nr.width - cr.width) / 2));
-      };
-      const edges = () => {
-        const max = nav.scrollWidth - nav.clientWidth;
-        let l = max > 1 && nav.scrollLeft > 1 ? 28 : 0;
-        let r = max > 1 && nav.scrollLeft < max - 1 ? 28 : 0;
-        const cur = nav.querySelector('a.is-current');
-        if (cur && cur.offsetWidth) {
-          const nr = nav.getBoundingClientRect();
-          const cr = cur.getBoundingClientRect();
-          if (cr.left >= nr.left && cr.right <= nr.right) {
-            l = Math.min(l, Math.floor(cr.left - nr.left));
-            r = Math.min(r, Math.floor(nr.right - cr.right));
-          }
-        }
-        nav.style.setProperty('--fade-l', `${l}px`);
-        nav.style.setProperty('--fade-r', `${r}px`);
-        nav.classList.toggle('is-fade', l > 0 || r > 0);
-      };
-      centerCurrent();
-      edges();
-      nav.addEventListener('scroll', edges, { passive: true });
-      window.addEventListener('resize', () => {
-        centerCurrent();
-        edges();
-      });
-    }
-
-    const ovBar = document.querySelector('.ov-bar');
-    const ovCur = ovBar?.querySelector('a.is-current');
-    if (ovBar && ovCur) {
-      const syncOvScroll = () => {
-        if (ovBar.scrollWidth > ovBar.clientWidth) {
-          ovBar.scrollLeft = Math.max(0, ovCur.offsetLeft + ovCur.offsetWidth - ovBar.clientWidth + 16);
-        }
-      };
-      syncOvScroll();
-      window.addEventListener('resize', syncOvScroll);
-    }
-  })();
-
-  /* ---------------- left TOC scrollspy ---------------- */
-  (() => {
-    const tocLinks = Array.from(document.querySelectorAll('.toc-nav a[href^="#"]'));
-    if (!tocLinks.length) return;
-    const items = tocLinks
-      .map(a => ({ link: a, id: a.getAttribute('href').slice(1), target: document.getElementById(a.getAttribute('href').slice(1)) }))
-      .filter(it => it.target);
-    if (!items.length) return;
-
-    let activeId = '';
-    const setActive = (id) => {
-      if (!id || id === activeId) return;
-      activeId = id;
-      items.forEach(it => it.link.classList.toggle('is-active', it.id === id));
-    };
-
-    const updateFromScroll = () => {
-      const offset = 156;
-      let chosen = items[0].id;
-      for (const it of items) {
-        if (it.target.getBoundingClientRect().top <= offset) {
-          chosen = it.id;
-        }
-      }
-      if (window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 24) {
-        chosen = items[items.length - 1].id;
-      }
-      setActive(chosen);
-    };
-
-    window.addEventListener('scroll', updateFromScroll, { passive: true });
-    window.addEventListener('hashchange', updateFromScroll);
-    tocLinks.forEach((a) => {
-      a.addEventListener('click', () => setActive(a.getAttribute('href').slice(1)));
-    });
-    updateFromScroll();
-  })();
-
   /* ---------------- floating tooltip ---------------- */
   const tip = $('#tip');
   function showTip(e, build) {
@@ -408,25 +273,6 @@
     },
 
   ];
-
-  const MODEL_ICONS = {
-    claude: '<svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path d="M4.709 15.955l4.72-2.647.08-.23-.08-.128H9.2l-.79-.048-2.698-.073-2.339-.097-2.266-.122-.571-.121L0 11.784l.055-.352.48-.321.686.06 1.52.103 2.278.158 1.652.097 2.449.255h.389l.055-.157-.134-.098-.103-.097-2.358-1.596-2.552-1.688-1.336-.972-.724-.491-.364-.462-.158-1.008.656-.722.881.06.225.061.893.686 1.908 1.476 2.491 1.833.365.304.145-.103.019-.073-.164-.274-1.355-2.446-1.446-2.49-.644-1.032-.17-.619a2.97 2.97 0 01-.104-.729L6.283.134 6.696 0l.996.134.42.364.62 1.414 1.002 2.229 1.555 3.03.456.898.243.832.091.255h.158V9.01l.128-1.706.237-2.095.23-2.695.08-.76.376-.91.747-.492.584.28.48.685-.067.444-.286 1.851-.559 2.903-.364 1.942h.212l.243-.242.985-1.306 1.652-2.064.73-.82.85-.904.547-.431h1.033l.76 1.129-.34 1.166-1.064 1.347-.881 1.142-1.264 1.7-.79 1.36.073.11.188-.02 2.856-.606 1.543-.28 1.841-.315.833.388.091.395-.328.807-1.969.486-2.309.462-3.439.813-.042.03.049.061 1.549.146.662.036h1.622l3.02.225.79.522.474.638-.079.485-1.215.62-1.64-.389-3.829-.91-1.312-.329h-.182v.11l1.093 1.068 2.006 1.81 2.509 2.33.127.578-.322.455-.34-.049-2.205-1.657-.851-.747-1.926-1.62h-.128v.17l.444.649 2.345 3.521.122 1.08-.17.353-.608.213-.668-.122-1.374-1.925-1.415-2.167-1.143-1.943-.14.08-.674 7.254-.316.37-.729.28-.607-.461-.322-.747.322-1.476.389-1.924.315-1.53.286-1.9.17-.632-.012-.042-.14.018-1.434 1.967-2.18 2.945-1.726 1.845-.414.164-.717-.37.067-.662.401-.589 2.388-3.036 1.44-1.882.93-1.086-.006-.158h-.055L4.132 18.56l-1.13.146-.487-.456.061-.746.231-.243 1.908-1.312-.006.006z" fill="#D97757"/></svg>',
-    openai: '<svg viewBox="0 0 24 24" fill="currentColor" fill-rule="evenodd" xmlns="http://www.w3.org/2000/svg"><path d="M9.205 8.658v-2.26c0-.19.072-.333.238-.428l4.543-2.616c.619-.357 1.356-.523 2.117-.523 2.854 0 4.662 2.212 4.662 4.566 0 .167 0 .357-.024.547l-4.71-2.759a.797.797 0 00-.856 0l-5.97 3.473zm10.609 8.8V12.06c0-.333-.143-.57-.429-.737l-5.97-3.473 1.95-1.118a.433.433 0 01.476 0l4.543 2.617c1.309.76 2.189 2.378 2.189 3.948 0 1.808-1.07 3.473-2.76 4.163zM7.802 12.703l-1.95-1.142c-.167-.095-.239-.238-.239-.428V5.899c0-2.545 1.95-4.472 4.591-4.472 1 0 1.927.333 2.712.928L8.23 5.067c-.285.166-.428.404-.428.737v6.898zM12 15.128l-2.795-1.57v-3.33L12 8.658l2.795 1.57v3.33L12 15.128zm1.796 7.23c-1 0-1.927-.332-2.712-.927l4.686-2.712c.285-.166.428-.404.428-.737v-6.898l1.974 1.142c.167.095.238.238.238.428v5.233c0 2.545-1.974 4.472-4.614 4.472zm-5.637-5.303l-4.544-2.617c-1.308-.761-2.188-2.378-2.188-3.948A4.482 4.482 0 014.21 6.327v5.423c0 .333.143.571.428.738l5.947 3.449-1.95 1.118a.432.432 0 01-.476 0zm-.262 3.9c-2.688 0-4.662-2.021-4.662-4.519 0-.19.024-.38.047-.57l4.686 2.71c.286.167.571.167.856 0l5.97-3.448v2.26c0 .19-.07.333-.237.428l-4.543 2.616c-.619.357-1.356.523-2.117.523zm5.899 2.83a5.947 5.947 0 005.827-4.756C22.287 18.339 24 15.84 24 13.296c0-1.665-.713-3.282-1.998-4.448.119-.5.19-.999.19-1.498 0-3.401-2.759-5.947-5.946-5.947-.642 0-1.26.095-1.88.31A5.962 5.962 0 0010.205 0a5.947 5.947 0 00-5.827 4.757C1.713 5.447 0 7.945 0 10.49c0 1.666.713 3.283 1.998 4.448-.119.5-.19 1-.19 1.499 0 3.401 2.759 5.946 5.946 5.946.642 0 1.26-.095 1.88-.309a5.96 5.96 0 004.162 1.713z"/></svg>',
-    kimi: '<svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path d="M21.846 0a1.923 1.923 0 110 3.846H20.15a.226.226 0 01-.227-.226V1.923C19.923.861 20.784 0 21.846 0z" fill="#1783FF"/><path d="M11.065 11.199l7.257-7.2c.137-.136.06-.41-.116-.41H14.3a.164.164 0 00-.117.051l-7.82 7.756c-.122.12-.302.013-.302-.179V3.82c0-.127-.083-.23-.185-.23H3.186c-.103 0-.186.103-.186.23V19.77c0 .128.083.23.186.23h2.69c.103 0 .186-.102.186-.23v-3.25c0-.069.025-.135.069-.178l2.424-2.406a.158.158 0 01.205-.023l6.484 4.772a7.677 7.677 0 003.453 1.283c.108.012.2-.095.2-.23v-3.06c0-.117-.07-.212-.164-.227a5.028 5.028 0 01-2.027-.807l-5.613-4.064c-.117-.078-.132-.279-.028-.381z" fill="currentColor"/></svg>',
-    glm: '<svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path d="M9.671 5.365a1.697 1.697 0 011.099 2.132l-.071.172-.016.04-.018.054c-.07.16-.104.32-.104.498-.035.71.47 1.279 1.186 1.314h.366c1.309.053 2.338 1.173 2.286 2.523-.052 1.332-1.152 2.38-2.478 2.327h-.174c-.715.018-1.274.64-1.239 1.368 0 .124.018.23.053.337.209.373.54.658.96.8.75.23 1.517-.125 1.9-.782l.018-.035c.402-.64 1.17-.96 1.92-.711.854.284 1.378 1.226 1.099 2.167a1.661 1.661 0 01-2.077 1.102 1.711 1.711 0 01-.907-.711l-.017-.035c-.2-.323-.463-.58-.851-.711l-.056-.018a1.646 1.646 0 00-1.954.746 1.66 1.66 0 01-1.065.764 1.677 1.677 0 01-1.989-1.279c-.209-.906.332-1.83 1.257-2.043a1.51 1.51 0 01.296-.035h.018c.68-.071 1.151-.622 1.116-1.333a1.307 1.307 0 00-.227-.693 2.515 2.515 0 01-.366-1.403 2.39 2.39 0 01.366-1.208c.14-.195.21-.444.227-.693.018-.71-.506-1.261-1.186-1.332l-.07-.018a1.43 1.43 0 01-.299-.07l-.05-.019a1.7 1.7 0 01-1.047-2.114 1.68 1.68 0 012.094-1.101zm-5.575 10.11c.26-.264.639-.367.994-.27.355.096.633.379.728.74.095.362-.007.748-.267 1.013-.402.41-1.053.41-1.455 0a1.062 1.062 0 010-1.482zm14.845-.294c.359-.09.738.024.992.297.254.274.344.665.237 1.025-.107.36-.396.634-.756.718-.551.128-1.1-.22-1.23-.781a1.05 1.05 0 01.757-1.26zm-.064-4.39c.314.32.49.753.49 1.206 0 .452-.176.886-.49 1.206-.315.32-.74.5-1.185.5-.444 0-.87-.18-1.184-.5a1.727 1.727 0 010-2.412 1.654 1.654 0 012.369 0zm-11.243.163c.364.484.447 1.128.218 1.691a1.665 1.665 0 01-2.188.923c-.855-.36-1.26-1.358-.907-2.228a1.68 1.68 0 011.33-1.038c.593-.08 1.183.169 1.547.652zm11.545-4.221c.368 0 .708.2.892.524.184.324.184.724 0 1.048a1.026 1.026 0 01-.892.524c-.568 0-1.03-.47-1.03-1.048 0-.579.462-1.048 1.03-1.048zm-14.358 0c.368 0 .707.2.891.524.184.324.184.724 0 1.048a1.026 1.026 0 01-.891.524c-.569 0-1.03-.47-1.03-1.048 0-.579.461-1.048 1.03-1.048zm10.031-1.475c.925 0 1.675.764 1.675 1.706s-.75 1.705-1.675 1.705-1.674-.763-1.674-1.705c0-.942.75-1.706 1.674-1.706z" fill="#3859FF"/></svg>',
-    qwen: '<svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path d="M19.713 2.825h-5.907c0-.251-.066-.503-.196-.728L12.819.728A1.46 1.46 0 0 0 11.559 0h-1.58c-.52 0-1 .275-1.26.728l-2.42 4.19a1.45 1.45 0 0 0 0 1.453l.791 1.37c.26.448.74.727 1.26.727h11.36c.52 0 1-.275 1.26-.728l.79-1.37a1.45 1.45 0 0 0 0-1.451l-.79-1.37a1.46 1.46 0 0 0-1.26-.728zM.195 9.905l2.951 5.115a1.46 1.46 0 0 0-.531.531l-.791 1.37a1.45 1.45 0 0 0 0 1.452l.79 1.37c.26.448.74.727 1.26.727h4.84c.52 0 1-.275 1.26-.728l.79-1.37a1.45 1.45 0 0 0 0-1.451L5.086 7.083a1.46 1.46 0 0 0-1.26-.728h-1.58c-.52 0-1 .276-1.26.728l-.79 1.37a1.45 1.45 0 0 0 0 1.452m15.888 13.367 2.951-5.115c.217.125.469.196.728.196h1.582c.52 0 1-.275 1.26-.728l.79-1.37a1.45 1.45 0 0 0 0-1.451l-2.42-4.191a1.46 1.46 0 0 0-1.259-.728h-1.582c-.52 0-1 .276-1.259.728l-5.678 9.838a1.45 1.45 0 0 0 0 1.452l.79 1.37c.26.448.74.727 1.26.727h1.582c.52 0 1-.275 1.26-.728z" fill="#615CED"/></svg>',
-    deepseek: '<svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path d="M23.748 4.482c-.254-.124-.364.113-.512.234-.051.039-.094.09-.137.136-.372.397-.806.657-1.373.626-.829-.046-1.537.214-2.163.848-.133-.782-.575-1.248-1.247-1.548-.352-.156-.708-.311-.955-.65-.172-.241-.219-.51-.305-.774-.055-.16-.11-.323-.293-.35-.2-.031-.278.136-.356.276-.313.572-.434 1.202-.422 1.84.027 1.436.633 2.58 1.838 3.393.137.093.172.187.129.323-.082.28-.18.552-.266.833-.055.179-.137.217-.329.14a5.526 5.526 0 01-1.736-1.18c-.857-.828-1.631-1.742-2.597-2.458a11.365 11.365 0 00-.689-.471c-.985-.957.13-1.743.388-1.836.27-.098.093-.432-.779-.428-.872.004-1.67.295-2.687.684a3.055 3.055 0 01-.465.137 9.597 9.597 0 00-2.883-.102c-1.885.21-3.39 1.102-4.497 2.623C.082 8.606-.231 10.684.152 12.85c.403 2.284 1.569 4.175 3.36 5.653 1.858 1.533 3.997 2.284 6.438 2.14 1.482-.085 3.133-.284 4.994-1.86.47.234.962.327 1.78.397.63.059 1.236-.03 1.705-.128.735-.156.684-.837.419-.961-2.155-1.004-1.682-.595-2.113-.926 1.096-1.296 2.746-2.642 3.392-7.003.05-.347.007-.565 0-.845-.004-.17.035-.237.23-.256a4.173 4.173 0 001.545-.475c1.396-.763 1.96-2.015 2.093-3.517.02-.23-.004-.467-.247-.588zM11.581 18c-2.089-1.642-3.102-2.183-3.52-2.16-.392.024-.321.471-.235.763.09.288.207.486.371.739.114.167.192.416-.113.603-.673.416-1.842-.14-1.897-.167-1.361-.802-2.5-1.86-3.301-3.307-.774-1.393-1.224-2.887-1.298-4.482-.02-.386.093-.522.477-.592a4.696 4.696 0 011.529-.039c2.132.312 3.946 1.265 5.468 2.774.868.86 1.525 1.887 2.202 2.891.72 1.066 1.494 2.082 2.48 2.914.348.292.625.514.891.677-.802.09-2.14.11-3.054-.614z" fill="#4D6BFE"/></svg>',
-    hy: '<svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M12.0003 24C18.6277 24 24.0003 18.6274 24.0003 12C24.0003 5.37258 18.6277 0 12.0003 0C5.37289 0 0.000303522 5.37258 0.000303522 12C0.000303522 18.6274 5.37289 24 12.0003 24Z" fill="#A7DDF4"/><path d="M12.3076 0.00878906C15.4774 0.169765 18.0003 2.7922 18.0003 6.00001C18.0003 9.20781 15.3135 12 12.0003 12C8.68713 12 6.0003 14.6868 6.0003 18C6.0003 21.3132 8.68713 24 12.0003 24C12.1027 24 12.2081 24 12.3076 23.9912C18.7905 23.8273 24.0003 18.5239 24.0003 12C24.0003 5.47611 18.7935 0.172692 12.3076 0.00878906Z" fill="#0052D9"/><path d="M12.1146 0.00597683C14.6376 0.0674402 16.6659 2.12793 16.6659 4.66549C16.6659 6.80793 15.22 8.66646 13.1068 9.20207C13.1068 9.20207 13.1273 9.19915 13.1537 9.19329C11.3449 9.57963 9.98684 11.1865 9.98684 13.1123C9.98684 15.325 11.781 17.1191 13.9937 17.1191C14.5673 17.1191 15.3517 16.9845 15.8434 16.7679C19.0366 15.4772 21.0503 12.363 21.0503 8.70744C21.0503 3.89866 17.1546 0.000123173 12.3459 0.000123173C12.2698 0.000123173 12.1937 0.00305 12.1146 0.00597683ZM13.3849 9.15524C13.3849 9.15524 13.3937 9.15524 13.3966 9.15524C13.3937 9.15524 13.3878 9.15524 13.3849 9.15524Z" fill="#00BAFF"/><path d="M3.12004 15.1199C3.12004 12.6935 4.09175 10.4984 5.66931 8.89452V8.88866C6.07906 8.44086 6.33077 7.84671 6.33077 7.1911C6.33077 5.80379 5.20687 4.67696 3.81662 4.67696C2.85077 4.67696 2.01077 5.22427 1.59223 6.0233C0.582477 7.78525 3.81181e-05 9.82525 3.81181e-05 11.9999C3.81181e-05 18.474 5.12784 23.7482 11.5435 23.9882C6.85174 23.7511 3.12004 19.8701 3.12004 15.1199Z" fill="#0052D9"/><path d="M11.5435 23.9885C11.6957 23.9973 11.8479 24.0002 12.0001 24.0002C11.8479 24.0002 11.6957 23.9943 11.5435 23.9885Z" fill="#0052D9"/><path d="M12.1147 0.00598255C14.6376 0.067446 16.6659 2.12793 16.6659 4.66549C16.6659 6.80793 15.1967 8.66647 13.1069 9.20208C11.5147 9.57086 10.3411 10.8265 10.063 12.3192C10.063 12.3192 10.9235 12.0001 11.9859 12.0001C11.9859 12.0001 11.9801 12.0001 11.9772 12.0001C11.983 12.0001 11.9918 12.0001 11.9976 12.0001C15.3108 12.0001 17.9976 9.3133 17.9976 6.00013C17.9976 2.68696 15.3752 0.067446 12.1147 0.00598255Z" fill="#FFFFFF"/></svg>',
-  };
-  const modelIcon = (m) => {
-    if (m.startsWith('Claude')) return MODEL_ICONS.claude;
-    if (m.startsWith('GPT')) return MODEL_ICONS.openai;
-    if (m.startsWith('Kimi')) return MODEL_ICONS.kimi;
-    if (m.startsWith('GLM')) return MODEL_ICONS.glm;
-    if (m.startsWith('Qwen')) return MODEL_ICONS.qwen;
-    if (m.startsWith('DeepSeek')) return MODEL_ICONS.deepseek;
-    return MODEL_ICONS.hy;
-  };
 
   /* ---------------- dataset donut chart ---------------- */
   const PIE_PALETTE = ['#7EDDC7', '#5CC8BC', '#75C9E8', '#8FB6E8', '#B7D977', '#E3CB74', '#E9B56A', '#C3CDD1'];
@@ -882,18 +728,12 @@
       { k: 'cost', label: 'Cost' },
     ];
 
-    function harnessBadgeClass(h) {
-      if (h === 'Codex') return 'is-codex';
-      if (h === 'Claude Code') return 'is-claude';
-      return 'is-opencode';
-    }
-
     function modelTip(r) {
       return (t) => {
-        t.append(el('b', '', `${r.m} · ${r.h}`));
+        t.append(el('b', '', `${window.WBModel.label(r.m)} · ${r.h}`));
         [
           [isZh ? '总分' : 'Overall', r.all.toFixed(2)],
-          ['L0', `${r.l0.toFixed(2)}% (${r.valid}/192)`],
+          ['L0', `${r.l0.toFixed(2)} (${r.valid}/192)`],
           ['L1', r.l1.toFixed(2)],
           ['L2', r.l2.toFixed(2)],
           ['L3', r.l3.toFixed(2)],
@@ -938,24 +778,15 @@
         const rank = el('div', 'wb-lb-rank', String(idx + 1));
 
         const modelBox = el('div', 'wb-lb-model');
-        const ico = el('span', 'model-ico');
-        ico.setAttribute('aria-hidden', 'true');
-        ico.innerHTML = modelIcon(r.m);
-        const info = el('div', 'wb-lb-model-info');
-        const topLine = el('div', 'wb-lb-model-top');
-        topLine.append(el('b', '', r.m));
-        topLine.append(el('span', `wb-lb-tg ${harnessBadgeClass(r.h)}`, r.h));
-        info.append(topLine);
-        modelBox.append(ico, info);
+        modelBox.innerHTML = window.WBModel.render(r.m);
+        const harnessName = el('span', 'wb-lb-harness', r.h);
 
         const barWrap = el('div', 'wb-lb-bar-wrap');
         const bar = el('div', 'wb-lb-bar');
         bar.tabIndex = 0;
         bar.setAttribute('role', 'img');
-        const displayVal = chartMetric === 'l0'
-          ? `${r.l0.toFixed(2)}%`
-          : fmt(chartMetric, r[chartMetric]);
-        bar.setAttribute('aria-label', `${r.m}: ${displayVal}`);
+        const displayVal = fmt(chartMetric, r[chartMetric]);
+        bar.setAttribute('aria-label', `${window.WBModel.label(r.m)}: ${displayVal}`);
         const pct = Math.max(0, Math.min(100, (r[chartMetric] / meta.max) * 100));
         const fill = el('i');
         fill.style.width = '0%';
@@ -970,7 +801,7 @@
         bar.addEventListener('focus', onTip);
         bar.addEventListener('blur', hideTip);
 
-        row.append(rank, modelBox, barWrap);
+        row.append(rank, modelBox, harnessName, barWrap);
         rowsRoot.append(row);
         requestAnimationFrame(() => requestAnimationFrame(() => {
           fill.style.width = `${pct}%`;
@@ -996,8 +827,8 @@
         .sort((a, b) => dir * (a[sortKey] - b[sortKey]));
       tbody.innerHTML = rows.map((r, i) => {
         const modelCell = '<td class="model"><div class="model-wrap">'
-          + `<span class="model-ico" aria-hidden="true">${modelIcon(r.m)}</span>`
-          + `<div>${r.m}<small>${r.h}${r.e ? ` · ${r.e}` : ''}</small></div>`
+          + window.WBModel.render(r.m)
+          + `<div><small>${r.h}${r.e ? ` · ${r.e}` : ''}</small></div>`
           + '</div></td>';
         return `<tr><td class="rank num">${i + 1}</td>${modelCell}`
           + `${KEYS.map(k => cell(k, r[k])).join('')}</tr>`;
@@ -1123,7 +954,7 @@
         const isPareto = paretoSet.has(r.m);
         const cx = xPos(r.cost);
         const cy = yPos(r.all);
-        const g = mk('g', { class: 'cs-dot', tabindex: '0', role: 'img', 'aria-label': `${r.m}: $${r.cost.toFixed(2)}, ${r.all.toFixed(2)}` });
+        const g = mk('g', { class: 'cs-dot', tabindex: '0', role: 'img', 'aria-label': `${window.WBModel.label(r.m)}: $${r.cost.toFixed(2)}, ${r.all.toFixed(2)}` });
 
         if (isPareto) {
           g.append(mk('circle', { cx, cy, r: 12, fill: 'rgba(40,184,148,.18)' }));
@@ -1138,7 +969,7 @@
           x: cx + off.dx,
           y: cy + off.dy,
           'text-anchor': off.anchor,
-        }, r.m));
+        }, window.WBModel.label(r.m)));
 
         const tipFn = modelTip(r);
         const onTip = e => showTip(e, tipFn);

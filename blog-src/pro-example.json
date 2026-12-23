@@ -1,0 +1,26 @@
+[
+  {
+    "model": "GPT-6-Astra", "brand": "OpenAI", "scores": [94.46, 79.20],
+    "charts": {"Code": [96.85, 83.45], "Web": [93.10, 75.20], "Office": [89.28, 71.04]}
+  },
+  {
+    "model": "Claude Opus 5.5", "brand": "Anthropic", "scores": [90.54, 60.54],
+    "charts": {"Code": [93.42, 69.03], "Web": [80.56, 56.48], "Office": [95.31, 80.65]}
+  },
+  {
+    "model": "DeepSeek-V4.1-Flash-1214", "brand": "DeepSeek", "scores": [90.69, 58.33],
+    "charts": {"Code": [91.24, 62.50], "Web": [94.69, 65.83], "Office": [76.66, 48.82]}
+  },
+  {
+    "model": "Hy4", "brand": "Hunyuan", "scores": [85.43, 54.38],
+    "charts": {"Code": [80.13, 40.22], "Web": [83.52, 63.50], "Office": [90.22, 59.50]}
+  },
+  {
+    "model": "GLM-5.4", "brand": "Zhipu", "scores": [80.54, 53.51],
+    "charts": {"Code": [84.61, 52.17], "Web": [75.03, 41.50], "Office": [82.78, 56.36]}
+  },
+  {
+    "model": "Hy4-Flash", "brand": "Hunyuan", "scores": [73.70, 39.46],
+    "charts": {"Code": [66.53, 29.98], "Web": [73.21, 35.04], "Office": [74.15, 38.41]}
+  }
+]

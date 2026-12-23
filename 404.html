@@ -44,7 +44,7 @@
       }
 
       // '/en/', '/en/overview.html', '/cn/code.html', '/zh-CN/' -> '/en-US/...', '/...'
-      var mc = /^\/([^/]+)(\/(?:(?:index|overview|code|web|office|security)\.html)?)?$/i.exec(pathname);
+      var mc = /^\/([^/]+)(\/(?:(?:index|pro-overview|base|resources|overview|code|web|office|security|special-tracks|deskeval-slides)\.html)?)?$/i.exec(pathname);
       if (mc) {
         var cKey = mc[1].toLowerCase();
         if (Object.prototype.hasOwnProperty.call(ALIAS_TO_PREFIX, cKey)) {
@@ -74,16 +74,10 @@
       document.documentElement.lang = (initLang === 'en') ? 'en' : 'zh-Hans';
       if (qLang) { try { localStorage.setItem('cbLang', initLang); } catch (e) {} }
 
-      // Theme init (prevent flash of wrong theme on real 404)
-      try {
-        var t = localStorage.getItem('cbTheme');
-        var d = (t === 'dark' || (t == null && window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches));
-        document.documentElement.setAttribute('data-theme', d ? 'dark' : 'light');
-      } catch (e) {}
     })();
   </script>
-  <link rel="stylesheet" href="/wbds-detail.css?v=d1958561">
-  <link rel="stylesheet" href="/wbds-chrome.css?v=d63965ce">
+  <link rel="stylesheet" href="/wbds-detail.css?v=dc3a37b2">
+  <link rel="stylesheet" href="/wbds-chrome.css?v=e27c6332">
   <style>
     html.is-redirecting body{opacity:0;pointer-events:none}
     .nf-wrap{max-width:640px;margin:0 auto;padding:96px 28px 120px;text-align:center}
@@ -100,42 +94,16 @@
 <body class="lang-en">
   <script>document.body.className = 'lang-' + (document.documentElement.getAttribute('data-lang') || 'en');</script>
 
-  <nav class="topbar">
-    <div class="bar-inner">
-      <a class="topbar__brand en" href="/en-US/" aria-label="Tencent WorkBuddy Bench home">
-        <img class="theme-logo--light" src="/static/img/wb-bench.png?v=2" alt="Tencent WorkBuddy Bench">
-        <img class="theme-logo--dark" src="/static/img/wb-bench-light.png?v=2" alt="Tencent WorkBuddy Bench">
-      </a>
-      <a class="topbar__brand zh" href="/" aria-label="Tencent WorkBuddy Bench 首页">
-        <img class="theme-logo--light" src="/static/img/wb-bench.png?v=2" alt="Tencent WorkBuddy Bench">
-        <img class="theme-logo--dark" src="/static/img/wb-bench-light.png?v=2" alt="Tencent WorkBuddy Bench">
-      </a>
-      <div class="topbar__nav">
-        <a class="en" href="/en-US/#leaderboard">Leaderboard</a>
-        <a class="zh" href="/#leaderboard">排行榜</a>
-        <a class="en" href="/en-US/overview.html">Overview</a>
-        <a class="zh" href="/overview.html">概览</a>
-        <a class="en" href="/en-US/research/">Research</a>
-        <a class="zh" href="/research/">研究</a>
-        <a href="/report/main.pdf"><span class="en">Paper</span><span class="zh">论文</span></a>
-        <a href="https://github.com/Tencent/workbuddy-bench"><span class="en">Code</span><span class="zh">代码</span></a>
-        <a href="https://huggingface.co/datasets/tencent/workbuddy-bench"><span class="en">Dataset</span><span class="zh">数据集</span></a>
-        <a href="https://github.com/Tencent/workbuddy-bench/tree/main/.agents/skills"><span class="en">Skill Bundle</span><span class="zh">技能包</span></a>
-      </div>
-      <div class="topbar__controls">
-        <div class="seg lang-toggle">
-          <button data-lang-btn="zh">中文</button>
-          <button data-lang-btn="en">EN</button>
-        </div>
-        <script>(function(){var l=document.documentElement.getAttribute('data-lang')||'zh';document.querySelectorAll('[data-lang-btn]').forEach(function(b){b.classList.toggle('active',b.getAttribute('data-lang-btn')===l);});})();</script>
-        <button class="theme-toggle" id="themeToggle" aria-label="Toggle theme" title="Light / Dark">
-          <svg class="ic-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
-          <svg class="ic-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>
-        </button>
-      </div>
+  <div class="bench-spacer"></div>
+  <header class="bench-mast">
+    <div class="bench-width bench-bar">
+      <a class="bench-brand zh" href="/"><img class="brand" src="/static/img/bench/compact.svg" alt="Tencent WorkBuddy Bench Pro"></a>
+      <a class="bench-brand en" href="/en-US/"><img class="brand" src="/static/img/bench/compact.svg" alt="Tencent WorkBuddy Bench Pro"></a>
+      <nav class="bench-langs">
+        <button data-lang-btn="zh">中文</button><span>/</span><button data-lang-btn="en">EN</button>
+      </nav>
     </div>
-  </nav>
-
+  </header>
   <main class="nf-wrap">
     <div class="nf-code">404 · NOT FOUND</div>
     <h1>
@@ -149,20 +117,13 @@
     <div class="nf-actions">
       <a class="nf-btn nf-btn--primary zh" href="/">返回首页</a>
       <a class="nf-btn nf-btn--primary en" href="/en-US/">Back to Home</a>
-      <a class="nf-btn zh" href="/overview.html">基准概览</a>
-      <a class="nf-btn en" href="/en-US/overview.html">Overview</a>
+      <a class="nf-btn zh" href="/pro-overview.html">Pro 概览</a>
+      <a class="nf-btn en" href="/en-US/pro-overview.html">Pro overview</a>
       <a class="nf-btn zh" href="/research/">研究</a>
       <a class="nf-btn en" href="/en-US/research/">Research</a>
     </div>
   </main>
 
-  <footer class="site-footer">
-    <div class="site-footer__inner">
-      <p class="site-footer__byline">Tencent Youtu Lab · Keen &amp; Yunding Security Lab · WorkBuddy</p>
-    </div>
-  </footer>
-
-  <script src="/site.js?v=2baedc0f"></script>
   <script src="/lang.js?v=4d42c5bd"></script>
   <script>
     (function () {

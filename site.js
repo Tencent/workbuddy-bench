@@ -1,107 +1,120 @@
-/* ============================================================
-   site.js — shared bottom-of-body script for all pages
-   (theme-init stays inline in <head> on every page — it must
-   run before first paint to avoid a flash of the wrong theme)
-   ============================================================ */
+/* Navigation works with ordinary links. JS adds the drawer, scroll state and language preference. */
+(() => {
+  const root = document.documentElement;
+  const body = document.body;
+  if (body.classList.contains('bench-home')) {
+    // Bookmarks into the former home page still refer to the measured base results.
+    if (/^#(leaderboard|takeaways|token-efficiency)$/.test(location.hash)) {
+      location.replace('base.html' + location.hash);
+      return;
+    }
+    const spacer = document.querySelector('.bench-spacer');
+    let travel = 0;
+    function resize() {
+      const small = parseFloat(getComputedStyle(root).getPropertyValue('--topbar-h'));
+      travel = Math.max(0, spacer.offsetHeight - small);
+      compact();
+    }
+    function compact() {
+      const amount = travel ? Math.min(1, Math.max(0, window.scrollY / travel)) : 1;
+      body.style.setProperty('--collapse', amount);
+    }
+    window.addEventListener('scroll', compact, { passive: true });
+    window.addEventListener('resize', resize);
+    window.addEventListener('pageshow', resize);
+    matchMedia('(prefers-reduced-motion: reduce)').addEventListener('change', resize);
+    resize();
+  }
 
-/* theme toggle */
-(function(){
-  var b = document.getElementById('themeToggle');
-  if (!b) return;
-  b.addEventListener('click', function(){
-    var c = document.documentElement.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
-    document.documentElement.setAttribute('data-theme', c);
-    try { localStorage.setItem('cbTheme', c); } catch(e) {}
-  });
-})();
-
-/* topbar nav: keep active item visible when overflowing on narrow viewports */
-(function(){
-  var nav = document.querySelector('.topbar__nav');
-  if (!nav) return;
-  function centerCurrent(){
-    if (nav.scrollWidth <= nav.clientWidth) return;
-    var cur = Array.prototype.slice.call(nav.querySelectorAll('a.is-current')).find(function(a){
-      return a.offsetWidth > 0;
+  const button = document.querySelector('.bench-menu');
+  const side = document.querySelector('.bench-side');
+  if (button && side) {
+    const main = document.querySelector('.bench-content');
+    const open = () => button.getAttribute('aria-expanded') === 'true';
+    function toggle(show) {
+      button.setAttribute('aria-expanded', String(show));
+      root.classList.toggle('menu-open', show);
+      main.inert = show;
+      if (show) side.scrollTop = 0;
+    }
+    button.addEventListener('click', () => toggle(!open()));
+    document.addEventListener('click', e => {
+      if (open() && !button.contains(e.target) && (!side.contains(e.target) || e.target.closest('a'))) toggle(false);
     });
-    if (!cur) return;
-    var nr = nav.getBoundingClientRect();
-    var cr = cur.getBoundingClientRect();
-    nav.scrollLeft = Math.max(0, Math.round(nav.scrollLeft + (cr.left - nr.left) - (nr.width - cr.width) / 2));
-  }
-  function edges(){
-    var max = nav.scrollWidth - nav.clientWidth;
-    var l = max > 1 && nav.scrollLeft > 1 ? 28 : 0;
-    var r = max > 1 && nav.scrollLeft < max - 1 ? 28 : 0;
-    var cur = nav.querySelector('a.is-current');
-    if (cur && cur.offsetWidth) {
-      var nr = nav.getBoundingClientRect(), cr = cur.getBoundingClientRect();
-      if (cr.left >= nr.left && cr.right <= nr.right) {
-        l = Math.min(l, Math.floor(cr.left - nr.left));
-        r = Math.min(r, Math.floor(nr.right - cr.right));
+    document.addEventListener('keydown', e => {
+      if (open() && e.key === 'Escape') {
+        toggle(false);
+        button.focus();
       }
-    }
-    nav.style.setProperty('--fade-l', l + 'px');
-    nav.style.setProperty('--fade-r', r + 'px');
-    nav.classList.toggle('is-fade', l > 0 || r > 0);
+    });
+    matchMedia('(max-width: 775px)').addEventListener('change', () => toggle(false));
+    window.addEventListener('pagehide', () => toggle(false));
   }
-  centerCurrent();
-  edges();
-  nav.addEventListener('scroll', edges, { passive: true });
-  window.addEventListener('resize', function(){ centerCurrent(); edges(); });
-  document.querySelectorAll('[data-lang-btn]').forEach(function(b){
-    b.addEventListener('click', function(){ window.requestAnimationFrame(function(){ centerCurrent(); edges(); }); });
+
+  document.querySelectorAll('[data-language]').forEach(link => {
+    link.addEventListener('click', () => {
+      try { localStorage.setItem('cbLang', link.dataset.language); } catch (_) {}
+      const url = new URL(link.href);
+      const params = new URLSearchParams(location.search);
+      params.delete('lang');
+      url.search = params;
+      url.hash = location.hash;
+      link.href = url;
+    });
   });
-})();
 
-/* ============================================================
-   TOC scrollspy — highlight the section currently in view
-   No-ops gracefully on pages without .toc-nav (code/web/office/security have it).
-   ============================================================ */
-(function(){
-  var links = Array.prototype.slice.call(document.querySelectorAll('.toc-nav a'));
-  if (!links.length) return;
-  var map = {};                 // id -> link
-  var targets = [];             // observed section elements
-  links.forEach(function(a){
-    var id = a.getAttribute('href').slice(1);
-    var el = document.getElementById(id);
-    if (el){ map[id] = a; targets.push(el); }
-  });
-  if (!targets.length) return;
-
-  function setActive(id){
-    links.forEach(function(a){ a.classList.remove('is-active'); });
-    if (map[id]) map[id].classList.add('is-active');
+  const toc = document.querySelector('.toc-nav');
+  if (!toc) return;
+  const items = Array.from(toc.querySelectorAll('a[href^="#"]'), link => ({
+    link, section: document.getElementById(link.hash.slice(1))
+  })).filter(item => item.section);
+  if (!items.length) return;
+  const meta = document.createElement('div');
+  const percent = document.createElement('span');
+  meta.className = 'toc-meta';
+  percent.setAttribute('data-read-pct', '');
+  meta.append(root.lang.startsWith('en') ? 'Read ' : '已读 ', percent);
+  const heading = side.querySelector('.toc-head');
+  function placeProgress() {
+    // Keep the percentage in view if the list exceeds the available sidebar height.
+    toc.after(meta);
+    if (side.clientHeight && side.scrollHeight > side.clientHeight) heading.append(meta);
   }
 
-  // pick the last section whose top has passed the sticky-header line
-  var lineOffset = 0;
-  (function(){
-    var css = getComputedStyle(document.documentElement).getPropertyValue('--topbar-h');
-    lineOffset = (parseInt(css, 10) || 60) + 24;
-  })();
-
-  function onScroll(){
-    var line = lineOffset + 1, current = targets[0].id;
-    for (var i = 0; i < targets.length; i++){
-      if (targets[i].getBoundingClientRect().top <= line) current = targets[i].id;
-      else break;
+  let active, pending;
+  function highlight() {
+    pending = false;
+    const top = parseFloat(getComputedStyle(root).getPropertyValue('--topbar-h')) + 26;
+    let current = items[0];
+    for (const item of items) {
+      if (item.section.getBoundingClientRect().top <= top) current = item;
     }
-    // near page bottom → force-activate the last item
-    if (window.innerHeight + window.scrollY >= document.body.scrollHeight - 2){
-      current = targets[targets.length - 1].id;
+    const distance = root.scrollHeight - innerHeight;
+    const progress = distance > 2 ? Math.min(1, Math.max(0, window.scrollY / distance)) : 1;
+    toc.style.setProperty('--read-progress', progress * 100 + '%');
+    const label = Math.round(progress * 100) + '%';
+    if (percent.textContent !== label) percent.textContent = label;
+    if (distance <= 2) {
+      current = items.find(item => item.link.hash === location.hash) || items[0];
+    } else if (window.scrollY >= distance - 2) {
+      current = items[items.length - 1];
     }
-    setActive(current);
+    if (current === active) return;
+    if (active) active.link.classList.remove('is-active');
+    active = current;
+    current.link.classList.add('is-active');
   }
-
-  var ticking = false;
-  window.addEventListener('scroll', function(){
-    if (ticking) return;
-    ticking = true;
-    window.requestAnimationFrame(function(){ onScroll(); ticking = false; });
-  }, { passive:true });
-  window.addEventListener('resize', onScroll);
-  window.addEventListener('load', onScroll);
-  onScroll();
+  window.addEventListener('scroll', () => {
+    if (!pending) requestAnimationFrame(highlight);
+    pending = true;
+  }, { passive: true });
+  window.addEventListener('hashchange', highlight);
+  button?.addEventListener('click', placeProgress);
+  window.addEventListener('resize', placeProgress);
+  window.addEventListener('resize', highlight);
+  window.addEventListener('load', highlight);
+  new ResizeObserver(highlight).observe(document.querySelector('.bench-content'));
+  highlight();
+  placeProgress();
+  document.fonts.ready.then(placeProgress);
 })();

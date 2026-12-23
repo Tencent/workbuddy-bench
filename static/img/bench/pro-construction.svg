@@ -1,0 +1,125 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink"
+     viewBox="0 0 1280 480" width="1280" height="480" fill="none">
+  <defs>
+    <pattern id="paper" width="32" height="32" patternUnits="userSpaceOnUse">
+      <path d="M32 0H0V32" stroke="#c9e5d9" stroke-width="1"/>
+      <circle r="1.35" fill="#a9d4c3"/>
+    </pattern>
+    <pattern id="hatch" width="5" height="5" patternUnits="userSpaceOnUse" patternTransform="rotate(43)">
+      <path d="M0 0V5" stroke="#23a681" stroke-width=".9"/>
+    </pattern>
+    <radialGradient id="wash">
+      <stop stop-color="#f9fffc"/><stop offset="1" stop-color="#e2f4ec"/>
+    </radialGradient>
+    <path id="cross" d="M-7 0H7M0-7V7"/>
+    <path id="tick" d="M-4 4L4-4"/>
+    <!-- Draw in the coordinate system of the visor. The tile is rotated 30° relative to it. -->
+    <rect id="tile" transform="rotate(30)" x="-136" y="-157" width="216" height="216" rx="50"/>
+    <clipPath id="crop"><use xlink:href="#tile"/></clipPath>
+    <path id="head" d="M-86 45Q-102 32-99-1Q-100-38-93-54
+      Q-94-86-84-113Q-81-121-73-117Q-53-107-33-88Q0-94 33-88
+      Q53-107 73-117Q81-121 84-113Q94-86 93-54Q100-38 99-1
+      Q102 32 86 45Q63 72 0 72Q-63 72-86 45Z"/>
+    <rect id="visor" x="-83" y="-60" width="166" height="112" rx="44"/>
+    <g id="eyes">
+      <rect x="-42" y="-21" width="22" height="42" rx="11"/>
+      <rect x="20" y="-21" width="22" height="42" rx="11"/>
+    </g>
+    <g id="pivot">
+      <circle r="2.15" fill="#f6fcf9" stroke="#2b60c2" stroke-width=".85"/>
+    </g>
+    <g id="node">
+      <rect x="-1.65" y="-1.65" width="3.3" height="3.3" fill="#f8fffd" stroke="#206e5b" stroke-width=".8"/>
+    </g>
+  </defs>
+  <rect width="1280" height="480" fill="url(#wash)"/>
+  <rect width="1280" height="480" fill="url(#paper)"/>
+
+  <!-- Reference planes and the angle of the eye line. -->
+  <g stroke="#6eaa96">
+    <g opacity=".75" stroke-dasharray="8 6">
+      <path d="M0 333H1280M640 0V480M0 235H1280"/>
+      <circle cx="640" cy="235" r="305"/>
+      <path d="M270 48V432M1056 48V432"/>
+    </g>
+    <g opacity=".55">
+      <path d="M0 97H1280M0 412H1280M112 0V480M1178 0V480"/>
+      <circle cx="640" cy="235" r="331"/>
+      <circle cx="640" cy="235" r="197"/>
+    </g>
+    <path d="M44 537L1310 125.6M-10 97L1290 373.3" opacity=".8"/>
+    <path d="M112 150H427M112 142V158M427 142V158"/>
+    <use xlink:href="#tick" x="112" y="150"/><use xlink:href="#tick" x="427" y="150"/>
+    <path d="M957 97H1178M957 85V109"/>
+    <use xlink:href="#tick" x="957" y="97"/><use xlink:href="#tick" x="1178" y="97"/>
+  </g>
+  <g stroke="#27745f" stroke-width="1.4">
+    <use xlink:href="#cross" x="112" y="333"/><use xlink:href="#cross" x="270" y="235"/>
+    <use xlink:href="#cross" x="1056" y="97"/><use xlink:href="#cross" x="1178" y="333"/>
+    <use xlink:href="#cross" x="270" y="412"/><use xlink:href="#cross" x="1056" y="412"/>
+  </g>
+  <g stroke="#4875c9" stroke-width="1.55">
+    <path d="M1037 333A365 365 0 0 0 1019.14 220.21"/>
+    <path d="M1028 333H1046M1010.6 223L1027.7 217.4"/>
+    <path d="M1024 333A352 352 0 0 0 1006.77 224.23" stroke-dasharray="1.4 6"/>
+    <path d="M325 133A331 331 0 0 0 319.7 318"/>
+  </g>
+  <g fill="#4875c9">
+    <circle cx="325" cy="133" r="3.6"/><circle cx="319.7" cy="318" r="3.6"/>
+  </g>
+
+  <g transform="translate(672 333) rotate(-18) scale(1.82)" stroke-linejoin="round">
+    <!-- Project the tangent lines well beyond the boundaries of the mark. -->
+    <g stroke="#66aa92" stroke-width=".58" opacity=".85">
+      <path d="M-390-119H335M-390-60H335M-390 52H335M-83-185V151M83-185V151"/>
+      <path d="M-400-16H400M-39-186V173M39-186V173" stroke-dasharray="4 4"/>
+      <path d="M-187-184L-19-77M187-184L19-77M-110 82L-86-146M110 82L86-146" opacity=".72"/>
+      <g transform="rotate(30)">
+        <path d="M-136-211V130M80-211V130M-290-157H258M-290 59H258"/>
+        <path d="M-86-211V98M30-211V98M-270-107H285M-270 9H285" stroke-dasharray="2 3.5"/>
+        <circle cx="-86" cy="-107" r="50"/><circle cx="30" cy="-107" r="50"/>
+        <circle cx="-86" cy="9" r="50"/><circle cx="30" cy="9" r="50"/>
+      </g>
+    </g>
+
+    <use xlink:href="#tile" fill="#c7efe0" fill-opacity=".74" stroke="#148368" stroke-width="1.65"/>
+    <g stroke="#478f77" stroke-dasharray="3.5 3.5" stroke-width=".85">
+      <use xlink:href="#head"/><use xlink:href="#visor"/>
+    </g>
+    <g clip-path="url(#crop)">
+      <path d="M-190-170H-74V90H-190Z" fill="url(#hatch)" opacity=".66"/>
+      <use xlink:href="#head" fill="#f7fefa" stroke="#0c7a5b" stroke-width="2.25"/>
+      <use xlink:href="#visor" fill="#e3f7ee" stroke="#057755" stroke-width="2.5"/>
+      <path d="M-40-60H40C64-60 83-40 83-16V8C83 33 63 52 39 52H-39C-63 52-83 33-83 8V-16C-83-40-64-60-40-60Z"
+            fill="url(#hatch)" opacity=".27"/>
+      <use xlink:href="#eyes" fill="#119e79" stroke="#08775c" stroke-width="1.1"/>
+    </g>
+    <!-- Construction circles, centres and the two drawing handles. -->
+    <g stroke="#379376" stroke-width=".65" opacity=".7">
+      <circle cx="-39" cy="-16" r="44"/><circle cx="39" cy="-16" r="44"/>
+      <path d="M0-180V90M-130 0H136M-31-92V94M31-92V94" stroke-dasharray="4 3"/>
+      <path d="M-162-16H156M-39-86V85M39-86V85" opacity=".68"/>
+      <circle cx="-31" cy="-10" r="11"/><circle cx="31" cy="-10" r="11"/>
+      <circle cx="-31" cy="10" r="11"/><circle cx="31" cy="10" r="11"/>
+      <use xlink:href="#cross" x="-39" y="-16"/><use xlink:href="#cross" x="39" y="-16"/>
+      <use xlink:href="#cross" x="0" y="-91"/>
+    </g>
+    <g stroke="#3573ce" stroke-width=".84">
+      <path d="M-83-40.3V8.3M-63.3-60H-14.7M39-60H63.3M83-40.3V-16"/>
+      <path d="M-147-119V-60M-155-119H-116M-155-60H-116"/>
+      <use xlink:href="#tick" x="-147" y="-119"/><use xlink:href="#tick" x="-147" y="-60"/>
+      <path d="M-33-88L0-94L33-88"/>
+    </g>
+    <use xlink:href="#pivot" x="-83" y="-40.3"/><use xlink:href="#pivot" x="-83" y="8.3"/>
+    <use xlink:href="#pivot" x="-63.3" y="-60"/><use xlink:href="#pivot" x="-14.7" y="-60"/>
+    <use xlink:href="#pivot" x="63.3" y="-60"/><use xlink:href="#pivot" x="83" y="-40.3"/>
+    <use xlink:href="#pivot" x="0" y="-94"/>
+    <use xlink:href="#node" x="-33" y="-88"/><use xlink:href="#node" x="33" y="-88"/>
+    <use xlink:href="#node" x="-39" y="-60"/><use xlink:href="#node" x="39" y="-60"/>
+    <use xlink:href="#node" x="-83" y="-16"/><use xlink:href="#node" x="83" y="-16"/>
+    <use xlink:href="#node" transform="rotate(30) translate(-136 -107)"/>
+    <use xlink:href="#node" transform="rotate(30) translate(80 -107)"/>
+    <use xlink:href="#node" transform="rotate(30) translate(-136 9)"/>
+    <use xlink:href="#node" transform="rotate(30) translate(80 9)"/>
+  </g>
+</svg>

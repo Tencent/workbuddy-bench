@@ -10,13 +10,13 @@
     --teal-deep:#147C63;
     --teal-tint:#E6F7F1;
     --teal-line:#BFE9DA;
-    --ink:#1A1A1A;
-    --ink-soft:#5B5B58;
-    --ink-mute:#8A8A86;
-    --line:#E2E0DA;
-    --line-soft:#EEECE7;
+    --ink:#162D28;
+    --ink-soft:#435851;
+    --ink-mute:#61726D;
+    --line:#CDDED6;
+    --line-soft:#DFE9E4;
     --surface:#FCFCFB;
-    --zone-bg:#FBFBFA;
+    --zone-bg:#F7FAF8;
 
     --web:#2A78D6;
     --web-deep:#184F95;
@@ -62,39 +62,6 @@
   [data-bare] .canvas{width:1260px;height:514px;padding:8px 0 16px;}
   html[data-bare], [data-bare] body, [data-bare] .canvas{background:transparent;}
 
-  /* ---------- dark theme (site embed; parent page syncs data-theme onto <html>) ---------- */
-  [data-theme="dark"]{
-    --teal-tint:#0E2B23; --teal-line:#1F5C4A; --teal-deep:#3ECFA4;
-    --ink:#ECECEA; --ink-soft:#B7B6B2; --ink-mute:#8B8B88;
-    --line:#3A3D44; --line-soft:#2A2D33;
-    --surface:#191B20; --zone-bg:#16181D;
-    --web-tint:#13233A; --web-deep:#7FB1F5;
-    --office-tint:#2A2012; --office-deep:#E5A84C;
-    --sec-tint:#1C2126; --sec-line:#434B53; --sec-deep:#B7C4CC;
-  }
-  html[data-theme="dark"], [data-theme="dark"] body, [data-theme="dark"] .canvas{background:transparent;}
-  [data-theme="dark"] .zone .eyebrow .num{color:#15171C;}
-  [data-theme="dark"] .src-chip,
-  [data-theme="dark"] .pb-txt,
-  [data-theme="dark"] .fmt-chip,
-  [data-theme="dark"] .rb-box,
-  [data-theme="dark"] .lane.alt{background:#1E2127;}
-  [data-theme="dark"] .zone-b .zcard{background:var(--zone-bg);border-color:var(--line);}
-  [data-theme="dark"] .pb-av{border-color:#1E2127;}
-  [data-theme="dark"] .rb-row .dot{box-shadow:0 0 0 2px #1E2127, 0 0 0 3px var(--sec-line);}
-  [data-theme="dark"] .sub-code .ic,[data-theme="dark"] .sub-code .tag,
-  [data-theme="dark"] .sub-web .ic,[data-theme="dark"] .sub-web .tag,
-  [data-theme="dark"] .sub-office .ic,[data-theme="dark"] .sub-office .tag,
-  [data-theme="dark"] .sub-sec .ic,[data-theme="dark"] .sub-sec .tag{background:#22262C;}
-  [data-theme="dark"] .sub-web{border-color:#25436B;}
-  [data-theme="dark"] .sub-web .ic{border-color:#25436B;}
-  [data-theme="dark"] .sub-office{border-color:#5C4415;}
-  [data-theme="dark"] .sub-office .ic{border-color:#5C4415;}
-  [data-theme="dark"] .lane.primary{background:#ECECEA;border-color:#ECECEA;}
-  [data-theme="dark"] .lane.primary .t1{color:#6B6B68;}
-  [data-theme="dark"] .lane.primary .t2{color:#15171C;}
-  [data-theme="dark"] .sec-divider svg,[data-theme="dark"] .flow3 .farrow{color:#5A5D63;}
-  [data-theme="dark"] .lb-bar-track{background:#2A2D33;}
   /* ---------- header ---------- */
   .hdr{
     display:flex;align-items:center;
@@ -195,7 +162,7 @@
 
   /* ============ ZONE B : THE BENCHMARK (hero) ============ */
   .zone-b{width:452px;}
-  .zone-b .zcard{background:#fff;border-color:#E7E5E0;}
+  .zone-b .zcard{background:#fff;border-color:#CDDED6;}
   .bench-cap{font-size:11.5px;font-weight:700;color:var(--ink);text-align:center;margin-bottom:9px;flex:0 0 auto;}
   .bench-cap span{color:var(--ink-mute);font-weight:500;}
 
@@ -297,47 +264,36 @@
   .flow3 .farrow{flex:1;display:flex;align-items:center;justify-content:center;color:#C9C6BF;margin-top:-18px;}
   .flow3 .farrow svg{width:18px;height:10px;}
 
-  .c-spacer{flex:1;}
-  .score-cap{
-    flex:0 0 auto;display:grid;grid-template-columns:1fr 1fr;gap:6px 10px;
-    background:var(--zone-bg);border:1px solid var(--line-soft);border-radius:8px;
-    padding:9px 11px;
+  .score-cap{display:grid;flex:1;gap:10px;margin-top:8px;}
+  .score-cap .sc{
+    display:grid;grid-template-columns:76px 1fr;align-items:center;
+    padding:9px 12px;border:1px solid var(--line);border-left:3px solid var(--kc);
+    border-radius:6px;background:white;color:var(--ink-soft);font-size:12px;
   }
-  .score-cap .sc{display:flex;align-items:baseline;gap:5px;font-size:9.1px;line-height:1.25;color:var(--ink-soft);}
-  .score-cap .sc .k{font-weight:800;color:var(--ink);flex:0 0 auto;}
-  .score-cap .sc .k::before{content:"";display:inline-block;width:6px;height:6px;border-radius:2px;background:var(--kc);margin-right:5px;vertical-align:middle;}
-  .score-cap .sc.k-code{--kc:var(--teal-deep);}
-  .score-cap .sc.k-web{--kc:var(--web);}
-  .score-cap .sc.k-office{--kc:var(--office);}
-  .score-cap .sc.k-sec{--kc:var(--sec-deep);}
-  .lb-wrap{flex:0 0 auto;padding-right:10px;box-sizing:border-box;}
-  .lb-title{
-    font-size:8.8px;font-weight:800;color:var(--ink-mute);text-transform:uppercase;letter-spacing:0.03em;
-    padding-bottom:7px;border-bottom:1px solid var(--line);margin-bottom:8px;
-  }
-  .lb-leaders{display:grid;grid-template-columns:1fr 1fr;gap:7px 8px;}
-  .ldr{
-    display:flex;align-items:center;justify-content:space-between;gap:6px;min-width:0;
-    padding:6px 8px;border-radius:6px;background:var(--zone-bg);border:1px solid var(--line-soft);
-    border-left:3px solid var(--kc);
-  }
-  .ldr-code{--kc:var(--teal-deep);}
-  .ldr-web{--kc:var(--web);}
-  .ldr-office{--kc:var(--office);}
-  .ldr-sec{--kc:var(--sec-deep);}
-  .ldr-txt{display:flex;flex-direction:column;gap:1px;min-width:0;}
-  .ldr-k{font-size:7.8px;font-weight:800;text-transform:uppercase;letter-spacing:0.03em;color:var(--ink-mute);}
-  .ldr-m{font-size:9.4px;font-weight:700;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
-  .ldr-s{font-size:13px;font-weight:800;color:var(--ink);font-variant-numeric:tabular-nums;flex:0 0 auto;}
-  .lb-bar-row{display:flex;align-items:center;justify-content:flex-end;gap:6px;}
-  .lb-bar-track{width:26px;height:5px;background:#EDEBE6;border-radius:3px;overflow:hidden;flex:0 0 auto;}
-  .lb-bar-fill{height:100%;background:var(--teal);border-radius:3px;}
-  .lb-foot{
-    margin-top:10px;font-size:9.3px;color:var(--ink-mute);line-height:1.4;
-    padding-top:9px;border-top:1px dashed var(--line);
-  }
-  .lb-foot b{color:var(--ink-soft);font-weight:700;}
+  .score-cap .k{font-size:13px;font-weight:700;color:var(--kc);}
+  .k-code{--kc:var(--teal-deep);}
+  .k-web{--kc:var(--web-deep);}
+  .k-office{--kc:var(--office-deep);}
+  .k-sec{--kc:var(--sec-deep);}
 
+  /* The standalone enlargement stacks the three original panels on small screens. */
+  @media(max-width:1339px){
+    /* The embedded figure is fixed at 1260px and already scaled by its parent. */
+    html:not([data-bare]) :is(body,.canvas){width:100%;height:auto}
+    html:not([data-bare]) .canvas{padding:20px 12px 36px;max-width:520px;margin:auto}
+    html:not([data-bare]) .zonerow{flex-direction:column}
+    html:not([data-bare]) .zonerow .zone{width:100%}
+    html:not([data-bare]) .zarrow svg{transform:rotate(90deg)}
+    .hdr .tag{display:none}
+    .score-cap .sc{min-height:46px}
+  }
+  @media(max-width:470px){
+    .zone .zcard{padding:12px}
+    .fmt-motif,.fmt-motif .chiprow{flex-wrap:wrap;justify-content:center}
+    .bench-grid{display:grid;grid-template-columns:1fr 1fr}
+    .zone .eyebrow{flex-wrap:wrap}
+    .src-chips{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+  }
 </style>
 </head>
 <body>
@@ -514,40 +470,12 @@
         </div>
         </div>
 
-        <div class="c-spacer" style="flex:1;"></div>
-
-        <div class="score-cap">
-          <span class="sc k-code"><span class="k">Code</span>hidden&#8209;test reward</span>
-          <span class="sc k-web"><span class="k">Web</span>weighted rule / VLM / judge</span>
-          <span class="sc k-office"><span class="k">Office</span>rule + LLM&#8209;judge blend</span>
-          <span class="sc k-sec"><span class="k">Security</span>programmatic scoring</span>
-        </div>
-
-        <div class="c-spacer" style="flex:1;"></div>
-
         <div class="sec-divider"><div class="ln"></div><svg class="ic" viewBox="0 0 24 24"><polyline points="19 12 12 19 5 12"/><line x1="12" y1="19" x2="12" y2="5"/></svg><div class="ln"></div></div>
-
-        <div class="lb-wrap">
-        <div class="lb-title">Current leader &middot; per track</div>
-        <div class="lb-leaders">
-          <div class="ldr ldr-code">
-            <div class="ldr-txt"><span class="ldr-k">Code</span><span class="ldr-m">Claude Opus 4.8</span></div>
-            <span class="ldr-s">74.4</span>
-          </div>
-          <div class="ldr ldr-web">
-            <div class="ldr-txt"><span class="ldr-k">Web</span><span class="ldr-m">Claude Opus 4.8</span></div>
-            <span class="ldr-s">68.1</span>
-          </div>
-          <div class="ldr ldr-office">
-            <div class="ldr-txt"><span class="ldr-k">Office</span><span class="ldr-m">Claude Opus 4.8</span></div>
-            <span class="ldr-s">82.4</span>
-          </div>
-          <div class="ldr ldr-sec">
-            <div class="ldr-txt"><span class="ldr-k">Security</span><span class="ldr-m">GLM&#8209;5.2</span></div>
-            <span class="ldr-s">76.3</span>
-          </div>
-        </div>
-        <div class="lb-foot">Top score per track, CodeBuddy Code harness. Tracks use different metrics — scores are <b>not comparable across tracks</b>.</div>
+        <div class="score-cap">
+          <div class="sc k-code"><span class="k">Code</span>Hidden test pass rate</div>
+          <div class="sc k-web"><span class="k">Web</span>Rules, model and agent judges</div>
+          <div class="sc k-office"><span class="k">Office</span>Rule checks and LLM judge</div>
+          <div class="sc k-sec"><span class="k">Security</span>Programmatic verification</div>
         </div>
 
       </div>

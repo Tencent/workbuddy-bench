@@ -5,7 +5,6 @@
 <meta name="robots" content="noindex">
 <meta name="viewport" content="width=device-width, initial-scale=1" />
 <title>WB Bench — 场景覆盖图</title>
-<script>(function(){var t="";try{if(parent!==window)t=parent.document.documentElement.getAttribute("data-theme")||"";}catch(e){}try{if(!t){var s=localStorage.getItem("cbTheme");t=s||(matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light");}}catch(e){t=t||"light";}document.documentElement.setAttribute("data-theme",t);})();</script>
 <style>
   :root{
     --brand:#28B894; --brand-2:#32E6B9; --ink:#000; --body:#242424;
@@ -216,41 +215,7 @@ body{background:transparent!important;min-height:0!important;display:block!impor
 @media(max-width:700px){.stage{grid-template-columns:1fr;gap:12px;align-items:start}.chart,.drawer{width:100%;height:auto}.scene-link{display:none}.distribution-columns,.distribution-row{grid-template-columns:minmax(168px,.78fr) minmax(190px,1.5fr) 48px}}
 @media(max-width:520px){.distribution-summary{align-items:flex-start}.distribution-columns,.distribution-row{grid-template-columns:minmax(118px,.72fr) minmax(120px,1.5fr) 42px;gap:6px}.distribution-row .scene-name{font-size:8.8px}}
 </style>
-<style id="office-dark-theme">
-:root{color-scheme:light}
-[data-theme="dark"]{color-scheme:dark;--brand:#45D9B5;--brand-2:#6EE7C8;--ink:#F5F7F7;--body:#D9DEE5;--secondary:#B8C0CA;--tertiary:#8F98A5;--page:#0B0D12;--surface:#12151B;--surface-2:#191D24;--surface-3:#292F39;--border:rgba(255,255,255,.09);--border-strong:rgba(255,255,255,.16);--blue:#7FB1F5;--amber:#EFB66C;--purple:#B9A7FF;--red:#FF9A90}
-[data-theme="dark"] body{background:var(--page)}
-[data-theme="dark"] .figure{background:linear-gradient(180deg,#12151B,#0F1217);box-shadow:0 14px 34px rgba(0,0,0,.28)}
-[data-theme="dark"] .topline{background:rgba(18,21,27,.9)!important}
-[data-theme="dark"] .panel{background:rgba(18,21,27,.94);box-shadow:0 12px 28px rgba(0,0,0,.2)}
-[data-theme="dark"] .distribution-summary{background:rgba(69,217,181,.07);border-color:rgba(69,217,181,.2);color:var(--secondary)}
-[data-theme="dark"] .distribution-block{background:rgba(25,29,36,.76);border-left-color:#7D8794}
-[data-theme="dark"] .distribution-block.office{border-left-color:var(--brand);background:linear-gradient(90deg,rgba(69,217,181,.08),rgba(25,29,36,.86) 38%)}
-[data-theme="dark"] .distribution-unit{background:var(--surface-3);color:var(--secondary)}
-[data-theme="dark"] .distribution-row:hover{background:var(--surface-3)}
-[data-theme="dark"] .distribution-row.active{background:rgba(69,217,181,.09);box-shadow:inset 0 0 0 1px rgba(69,217,181,.34),0 4px 12px rgba(0,0,0,.14)}
-[data-theme="dark"] .distribution-row .bar-value{color:var(--secondary)}
-[data-theme="dark"] .track{background:var(--surface-3)}
-[data-theme="dark"] .fill.demand{background:linear-gradient(90deg,#707986,#9AA3AF)}
-[data-theme="dark"] .distribution-row.active .fill.coverage:after{background:linear-gradient(90deg,transparent,rgba(255,255,255,.28),transparent)}
-[data-theme="dark"] .scene-link{background:var(--surface-2);border-color:rgba(69,217,181,.5);box-shadow:0 4px 14px rgba(0,0,0,.24)}
-[data-theme="dark"] .drawer{background:rgba(18,21,27,.94);border-color:rgba(69,217,181,.28);box-shadow:0 12px 30px rgba(0,0,0,.22)}
-[data-theme="dark"] .drawer-head{background:linear-gradient(180deg,var(--surface-2),var(--surface))}
-[data-theme="dark"] .chip,[data-theme="dark"] .case-tab{background:var(--surface-2)}
-[data-theme="dark"] .case-tab:hover{background:var(--surface-3)}
-[data-theme="dark"] .case-tab.active{background:rgba(69,217,181,.12);border-color:rgba(69,217,181,.34)}
-[data-theme="dark"] .workflow-stage{background:linear-gradient(180deg,var(--surface),#0F1217)}
-[data-theme="dark"] .artifact-zone,[data-theme="dark"] .output-zone{background:var(--surface-2)}
-[data-theme="dark"] .file-chip{background:var(--surface);color:var(--body)}
-[data-theme="dark"] .logic-node{background:linear-gradient(180deg,rgba(69,217,181,.14),var(--surface))}
-[data-theme="dark"] .logic-node:after{background:linear-gradient(90deg,transparent,rgba(255,255,255,.2),transparent)}
-[data-theme="dark"] .badge{background:var(--surface-2)}
-[data-theme="dark"] .motif-doc .logic-node{background:linear-gradient(180deg,rgba(185,167,255,.14),var(--surface))}
-[data-theme="dark"] .motif-ops .logic-node{background:linear-gradient(180deg,rgba(239,182,108,.14),var(--surface))}
-[data-theme="dark"] .motif-eng .logic-node{background:linear-gradient(180deg,rgba(127,177,245,.14),var(--surface))}
-[data-theme="dark"] .motif-evidence .logic-node{background:linear-gradient(180deg,rgba(255,154,144,.13),var(--surface))}
-[data-theme="dark"] .workflow-note{background:var(--surface-2)}
-</style>
+
 </head>
 <body>
   <main class="wrap">

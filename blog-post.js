@@ -49,7 +49,6 @@
   var inline = inlineDetails ? inlineDetails.querySelector('ol') : null;
   var railLinks = rail ? build(rail) : [];
   if (inline) build(inline, function () { inlineDetails.removeAttribute('open'); });
-  var bar = document.querySelector('.post-toc__progress');
   var pctEl = document.querySelector('[data-read-pct]');
 
   function onScroll() {
@@ -62,7 +61,7 @@
     var r = post.getBoundingClientRect();
     var total = r.height - window.innerHeight;
     var pct = atBottom ? 1 : (total > 0 ? Math.min(1, Math.max(0, -r.top / total)) : 1);
-    if (bar && rail) bar.style.height = (pct * rail.clientHeight) + 'px';
+    if (rail) rail.style.setProperty('--read-progress', pct * 100 + '%');
     if (pctEl) pctEl.textContent = Math.round(pct * 100) + '%';
   }
   if (heads.length) {
@@ -233,13 +232,6 @@
     }
 
     charts.forEach(roughify);
-    var timer = null;
-    if (window.MutationObserver) {
-      new MutationObserver(function () {
-        clearTimeout(timer);
-        timer = setTimeout(function () { charts.forEach(roughify); }, 80);
-      }).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
-    }
   })();
 
   Array.prototype.slice.call(post.querySelectorAll('.bar[data-v]')).forEach(function (b) {

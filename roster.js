@@ -1,5 +1,4 @@
-// Shared model roster + track definitions — SINGLE SOURCE for the homepage
-// leaderboard (app_v2.js) and every per-subset leaderboard (subset-lb.js).
+// Shared model roster and tracks for the Base leaderboard and per-track comparisons.
 // Scores live in data.js; this file only defines who's on the board and the tracks.
 //   real=true  -> has scores in data.js
 //   real=false -> roster member, evaluation pending

@@ -144,7 +144,18 @@
     window.addEventListener('scroll', onMove, { passive: true });
     window.addEventListener('resize', function () { layoutStage(); layoutReveal(); onMove(); });
     if (stage && window.ResizeObserver) {
-      var observer = new ResizeObserver(function () { layoutStage(); onMove(); });
+      // Changing the frame order can resize the stage. Defer writes out of the
+      // ResizeObserver notification cycle, and coalesce a burst of frame resizes.
+      var layoutPending = false;
+      var observer = new ResizeObserver(function () {
+        if (layoutPending) return;
+        layoutPending = true;
+        window.requestAnimationFrame(function () {
+          layoutPending = false;
+          layoutStage();
+          onMove();
+        });
+      });
       observer.observe(stage);
       if (paired) frames.forEach(function (frame) { observer.observe(frame); });
     }

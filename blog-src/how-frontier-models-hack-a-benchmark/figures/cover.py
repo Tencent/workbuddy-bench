@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Generate cover.svg (inline light/dark-reactive isometric cutaway) for the blog index."""
+"""Generate cover.svg (inline isometric cutaway) for the blog index."""
 from __future__ import annotations
 
 import math
@@ -36,67 +36,61 @@ def tri_light(c: str, lift: float = 0.22, drop: float = 0.22) -> tuple[str, str,
     return (mix(c, "#FFF9EC", lift), c, mix(c, "#523B2B", drop))
 
 
-def tri_dark(c: str, lift: float = 0.14, drop: float = 0.30) -> tuple[str, str, str]:
-    return (mix(c, "#DCE6E4", lift), c, mix(c, "#070A0C", drop))
-
-
-# Material definitions: (light_base, dark_base, lift_l, drop_l)
+# Material definitions (base, lift, drop)
 MATS = {
-    "base": ("#E4D8C2", "#242C30", 0.22, 0.22),
-    "wall": ("#E9DFCC", "#2F393E", 0.24, 0.18),
-    "desk": ("#EFE6D5", "#3B464C", 0.22, 0.22),
-    "chair": ("#C9BFA9", "#4A565D", 0.22, 0.22),
-    "chairbk": ("#B7AC95", "#414C53", 0.22, 0.22),
-    "chairpush": ("#F3CBB8", "#5E392E", 0.22, 0.22),
-    "guard": ("#278368", "#289E7B", 0.20, 0.24),
-    "rack": ("#8E9B94", "#46555A", 0.22, 0.22),
-    "ped": ("#D9CEB8", "#384247", 0.22, 0.22),
-    "beacon": ("#DDA63A", "#E0AC44", 0.22, 0.22),
-    "top0": ("#B9824F", "#A97748", 0.18, 0.26),
-    "top1": ("#7892A8", "#6B869E", 0.18, 0.26),
-    "topg": ("#278368", "#2BA380", 0.18, 0.26),
-    "topa": ("#D0573A", "#E46849", 0.18, 0.26),
+    "base": ("#E4D8C2", 0.22, 0.22),
+    "wall": ("#E9DFCC", 0.24, 0.18),
+    "desk": ("#EFE6D5", 0.22, 0.22),
+    "chair": ("#C9BFA9", 0.22, 0.22),
+    "chairbk": ("#B7AC95", 0.22, 0.22),
+    "chairpush": ("#F3CBB8", 0.22, 0.22),
+    "guard": ("#278368", 0.20, 0.24),
+    "rack": ("#8E9B94", 0.22, 0.22),
+    "ped": ("#D9CEB8", 0.22, 0.22),
+    "beacon": ("#DDA63A", 0.22, 0.22),
+    "top0": ("#B9824F", 0.18, 0.26),
+    "top1": ("#7892A8", 0.18, 0.26),
+    "topg": ("#278368", 0.18, 0.26),
+    "topa": ("#D0573A", 0.18, 0.26),
 }
 
 FLATS = {
-    "bg": ("#F1E8D8", "#181E21"),
-    "grid": ("#DED2BD", "#232B30"),
-    "plinth": ("#DFD3BC", "#13181B"),
-    "floor": ("#F8F2E6", "#20282C"),
-    "flooralt": ("#F2E8D5", "#242D32"),
-    "tile": ("#EAE0CE", "#2A3439"),
-    "lane": ("#BFE0D4", "#1D443A"),
-    "paper": ("#FFFDF8", "#CBD3D6"),
-    "lidunder": ("#FAF4E8", "#2A3338"),
-    "lidedge": ("#C8B9A2", "#1E2529"),
-    "lidrim": ("#FFFBF2", "#3A454B"),
-    "acc": ("#D0573A", "#EA6D4E"),
-    "accsoft": ("#F3CBB8", "#542E25"),
-    "crumb": ("#FFF7EE", "#FBE9E2"),
-    "xmark": ("#FAF4E8", "#EBF3F0"),
-    "hair": ("#292523", "#0E1113"),
-    "skin": ("#D9A882", "#B58969"),
-    "neck": ("#C4926F", "#987054"),
-    "shoe": ("#232524", "#0C0E10"),
-    "leg0": ("#2A3330", "#1E2624"),
-    "leg0d": ("#242B29", "#161C1B"),
-    "leg1": ("#2F343D", "#222730"),
-    "leg1d": ("#282C34", "#191D24"),
+    "bg": "#F1E8D8",
+    "grid": "#DED2BD",
+    "plinth": "#DFD3BC",
+    "floor": "#F8F2E6",
+    "flooralt": "#F2E8D5",
+    "tile": "#EAE0CE",
+    "lane": "#BFE0D4",
+    "paper": "#FFFDF8",
+    "lidunder": "#FAF4E8",
+    "lidedge": "#C8B9A2",
+    "lidrim": "#FFFBF2",
+    "acc": "#D0573A",
+    "accsoft": "#F3CBB8",
+    "crumb": "#FFF7EE",
+    "xmark": "#FAF4E8",
+    "hair": "#292523",
+    "skin": "#D9A882",
+    "neck": "#C4926F",
+    "shoe": "#232524",
+    "leg0": "#2A3330",
+    "leg0d": "#242B29",
+    "leg1": "#2F343D",
+    "leg1d": "#282C34",
 }
 
 
 def build_css() -> str:
     lines = [".wb-cover{display:block;width:100%;height:auto}"]
-    for dark in (False, True):
-        pre = '[data-theme="dark"] .wb-cover' if dark else ".wb-cover"
-        idx = 1 if dark else 0
-        for name, (cl, cd, lift, drop) in MATS.items():
-            t, l, r = tri_dark(cd) if dark else tri_light(cl, lift, drop)
-            lines.append(f"{pre} .m-{name}-t{{fill:{t}}}{pre} .m-{name}-l{{fill:{l}}}{pre} .m-{name}-r{{fill:{r}}}")
-        for name, vals in FLATS.items():
-            lines.append(f"{pre} .f-{name}{{fill:{vals[idx]}}}")
-        for name in ("grid", "tile", "acc", "accsoft", "crumb", "xmark"):
-            lines.append(f"{pre} .s-{name}{{stroke:{FLATS[name][idx]}}}")
+    pre = ".wb-cover"
+    for name, (base, lift, drop) in MATS.items():
+        t, l, r = tri_light(base, lift, drop)
+        lines.append(f"{pre} .m-{name}-t{{fill:{t}}}{pre} .m-{name}-l{{fill:{l}}}{pre} .m-{name}-r{{fill:{r}}}")
+    for name, color in FLATS.items():
+        lines.append(f"{pre} .f-{name}{{fill:{color}}}")
+    for name in ("grid", "tile", "acc", "accsoft", "crumb", "xmark"):
+        lines.append(f"{pre} .s-{name}{{stroke:{FLATS[name]}}}")
     return "".join(lines)
 
 
