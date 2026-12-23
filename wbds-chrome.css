@@ -38,7 +38,7 @@
   --wb-border-strong: var(--rule);
   --wb-shadow-card: none;
   --wb-shadow-hover: none;
-  --wb-font-family: Inter, "Noto Sans SC", "PingFang SC", "Microsoft Yahei", sans-serif;
+  --wb-font-family: Inter, var(--wb-cjk, "Noto Sans SC"), "PingFang SC", "Microsoft Yahei", sans-serif;
   --topbar-h: 72px;
   --mast: var(--topbar-h);
   --gap: clamp(27px, 3vw, 46px);

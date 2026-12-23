@@ -41,6 +41,14 @@ Code、Web、Office、Security 子集各自对比 CodeBuddy Code 与 Claude Code
 
 `wbds-chrome.css` 管理共用布局与字体，`blog.css` 管理三个主入口，`blog-post.css` 管理文章排版，`wbds-detail.css` 管理子集详情和双框架对比。全站页头共用 `brand.svg`，首页滚动收起后与内页使用相同的紧凑状态。`static/img/bench/` 存放独立导出的紧凑标志、分享图、Pro 标志解构图和三张资源图。字体子集和开源许可在 `static/fonts/`，新字形可回退到系统字体。
 
+中文首页、Pro 概览、研究目录和资源页共用较小的 `notosanssc-ui.woff2`，其余页面继续使用原字库。更新这四页文案后，如需刷新字体子集，可在构建完成后使用安装了 FontTools 和 Brotli 的 Python 运行以下命令。未收录的字形会回退到系统字体。
+
+```sh
+cat index.html pro-overview.html research/index.html resources.html | \
+  python3 -m fontTools.subset static/fonts/notosanssc.woff2 --text-file=/dev/stdin \
+  --flavor=woff2 --output-file=static/fonts/notosanssc-ui.woff2
+```
+
 在仓库根目录运行以下命令，生成页面并检查结果：
 
 ```sh

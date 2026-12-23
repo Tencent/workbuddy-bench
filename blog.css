@@ -1,4 +1,11 @@
 /* Pro, Research and Resources */
+@font-face {
+  font-family: "Bench UI SC";
+  src: url("/static/fonts/notosanssc-ui.woff2") format("woff2");
+  font-weight: 100 900;
+  font-display: swap;
+}
+:root { --wb-cjk: "Bench UI SC" }
 .bench-content { color: var(--ink); font-size: 16px; line-height: 1.5 }
 .bench-content :is(h2, p) { margin: 0 }
 .bench-content a { color: inherit; text-decoration: none }

@@ -95,10 +95,12 @@ def assets(css: list[str], js: list[str]) -> tuple[str, str]:
     return links, scripts
 
 
-def font_preloads(lang: str) -> str:
+def font_preloads(lang: str, *, compact: bool = False) -> str:
+    # On the Chinese landing pages prioritize the small UI font. Let CSS request
+    # Inter once it has arrived so both downloads don't compete with the first paint.
     fonts = ["inter-latin"]
     if lang == "zh":
-        fonts.append("notosanssc")
+        fonts = ["notosanssc-ui"] if compact else ["inter-latin", "notosanssc"]
     return "\n  ".join(
         f'<link rel="preload" as="font" type="font/woff2" href="/static/fonts/{font}.woff2" crossorigin>'
         for font in fonts
@@ -518,7 +520,7 @@ def render_index(lang: str, posts: list[dict], listed: list[dict]) -> str:
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   {language_redirect(lang, "/research/")}
-  {font_preloads(lang)}
+  {font_preloads(lang, compact=True)}
   <title>{t['index_title']} — Tencent WorkBuddy Bench</title>
   <meta name="description" content="{esc(t['index_sub'])}">
   <meta property="og:type" content="website">
@@ -738,7 +740,7 @@ def render_core_meta(fname: str, lang: str, src_html: str) -> str:
     og_alt = "en_US" if lang == "zh" else "zh_CN"
     lines = [
         language_redirect(lang, zh_path),
-        font_preloads(lang),
+        font_preloads(lang, compact=fname in LANDING_PAGES),
         f"<title>{esc(title)}</title>",
         f'<meta name="description" content="{esc(desc)}">',
         f'<link rel="canonical" href="{canonical}">',
@@ -1009,7 +1011,7 @@ def check_site(posts: list[dict], listed: list[dict]) -> list[str]:
     for asset in [*INDEX_CSS, *INDEX_JS, *CSS, *JS, "pro-charts.js", "static/img/bench/share.png", "static/img/bench/compact.svg",
                   layout.PRO_POST["cover"].lstrip("/"), "static/img/bench/app.png", "static/img/wb-icon.png",
                   "static/img/wb-bench.png", "app_v2.js", "model-display.js", "static/img/bench/models.svg",
-                  "static/fonts/inter-latin.woff2", "static/fonts/notosanssc.woff2"]:
+                  "static/fonts/inter-latin.woff2", "static/fonts/notosanssc.woff2", "static/fonts/notosanssc-ui.woff2"]:
         if not (SITE / asset).is_file():
             errors.append(f"missing site asset: {asset}")
     for slug, _, _, _, url in layout.RESOURCES:
