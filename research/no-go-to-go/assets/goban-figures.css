@@ -10,13 +10,16 @@
   --gf-gemini: #B7791F;
   --gf-kimi: #8B5CF6;
   --gf-deepseek: #E11D48;
+  --gf-flash: #EA580C;
   --gf-good: var(--post-guard, #1E9E7B);
   --gf-warn: var(--post-amber, #B7791F);
   --gf-bad: var(--post-leak, #D2562B);
   --gf-bg: var(--wb-surface-1, #FFFFFF);
   --gf-bg2: var(--wb-surface-2, #F4F6F8);
+  --gf-halo: var(--wb-bg-page, #FAFAFA);
   --gf-bd: var(--wb-border-subtle, rgba(0, 0, 0, .09));
   --gf-bd2: var(--wb-border-strong, rgba(0, 0, 0, .18));
+  --gf-grid: var(--wb-border-strong, rgba(0, 0, 0, .14));
   --gf-ink: var(--wb-text-heading, #111827);
   --gf-body: var(--wb-text-body, #374151);
   --gf-muted: var(--wb-text-secondary, #6B7280);
@@ -38,6 +41,9 @@
   --gf-gemini: #E5B35C;
   --gf-kimi: #A78BFA;
   --gf-deepseek: #FB7185;
+  --gf-flash: #FB923C;
+  --gf-halo: var(--wb-bg-page, #050609);
+  --gf-grid: var(--wb-border-strong, rgba(255, 255, 255, .14));
 }
 
 .gfig-head {
@@ -144,7 +150,7 @@
 
 .gfig-label-halo {
   paint-order: stroke fill;
-  stroke: var(--gf-bg);
+  stroke: var(--gf-halo);
   stroke-width: 3.6px;
   stroke-linejoin: round;
 }
@@ -231,31 +237,6 @@
   border-color: var(--post-accent, #28B894);
   color: #FFFFFF;
   font-weight: 600;
-}
-
-/* --- Sidenote prose flow (prevents CSS Grid BFC from stretching <p> height) --- */
-.post > .sn-flow {
-  grid-column: text;
-  min-width: 0;
-}
-
-.post > .sn-flow::after {
-  content: "";
-  display: table;
-  clear: both;
-}
-
-.post > .sn-flow > p:last-child {
-  margin-bottom: 20px;
-}
-
-@media (min-width: 1360px) {
-  .post .sn {
-    width: 204px;
-    margin: 2px calc(-204px - 40px) 10px 0;
-    font-size: 12px;
-    line-height: 1.55;
-  }
 }
 
 .tbl-note {
@@ -1215,7 +1196,7 @@ html[lang^="en"] .post .go-primer:not([open]) .go-primer__toggle::after {
   font-weight: 700;
   letter-spacing: 0.04em;
   text-transform: uppercase;
-  color: var(--wb-text-muted, #6B7280);
+  color: var(--wb-text-secondary, #6B7280);
   font-family: var(--wb-font-mono, ui-monospace, monospace);
 }
 

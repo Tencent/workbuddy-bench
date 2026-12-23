@@ -305,7 +305,7 @@
 {
   "type": "divergence",
   "title": "Scaling thinking budget drives frontier models in opposite directions",
-  "caption": "Horizontal axis: mean output tokens per move (log scale). Vertical axis: mean point loss vs. GNU Go 3.8 L5 (higher / closer to 0 is stronger). Completed games only; DeepSeek-V4.1-Flash (1214) high-thinking point is shown on the right.",
+  "caption": "Horizontal axis: mean output tokens per move (log scale, total output tokens / valid moves over completed games). Vertical axis: mean point loss vs. GNU Go 3.8 L5 (higher / closer to 0 is stronger). Note: Astra and Opus points come from a separate 4-game thinking-sweep batch (distinct from Table 1's 6-game base batch); Gemini 3.5 Flash shares the Table 1 batch. DeepSeek-V4.1-Flash (1214) high-thinking point is shown on the right.",
   "xLabel": "Mean output tokens per move (log scale)",
   "yLabel": "Mean point loss (↓ higher on chart = stronger)",
   "xDomain": [
@@ -350,13 +350,13 @@
       "tone": "astra",
       "points": [
         {
-          "x": 489,
+          "x": 498,
           "y": 4.18,
-          "label": "low",
-          "detail": "4 games 1–3, mean loss 4.18, ~$0.75/game"
+          "label": "low (sweep)",
+          "detail": "Separate sweep batch, 4 games 1–3, mean loss 4.18, ~$0.75/game"
         },
         {
-          "x": 4672,
+          "x": 4776,
           "y": 1.59,
           "label": "high",
           "detail": "4/4 completed, beat GNU Go 3–1 (both White wins by 12.5 pts), blunder rate 9.2%, ~$7.90/game"
@@ -369,21 +369,21 @@
       "tone": "opus",
       "points": [
         {
-          "x": 1685,
+          "x": 1818,
           "y": 3.75,
           "label": "off",
           "pos": "top",
           "detail": "4/6 completed, incl. a 18.5-pt White win, ~$1.13/game"
         },
         {
-          "x": 3207,
+          "x": 3292,
           "y": 6.3,
-          "label": "low",
+          "label": "low (sweep)",
           "pos": "right",
-          "detail": "3/4 completed 0–4, blunder rate 34.1%"
+          "detail": "Separate sweep batch, 3/4 completed 0–4, blunder rate 34.1%"
         },
         {
-          "x": 3482,
+          "x": 3496,
           "y": 5.23,
           "label": "high",
           "pos": "right",
@@ -397,21 +397,21 @@
       "tone": "gemini",
       "points": [
         {
-          "x": 961,
+          "x": 988,
           "y": 3.48,
           "label": "low",
           "pos": "top",
           "detail": "4/6 completed 0 wins, ~$0.37/game"
         },
         {
-          "x": 5750,
+          "x": 5917,
           "y": 8.39,
           "label": "medium",
           "pos": "bottom",
           "detail": "3/4 completed 0 wins, sharp mid-budget spike"
         },
         {
-          "x": 10988,
+          "x": 11462,
           "y": 2.1,
           "label": "high",
           "pos": "top",
@@ -677,8 +677,7 @@
         "E2"
       ]
     ],
-    "historySnippet": "1. B E5  2. W D4  3. B E4  4. W D3  5. B D5  6. W E3  7. B C4  8. W G7  9. B C3  10. W D7  11. B F3  12. W F2  13. B D2  14. W G2  15. B E2",
-    "asciiSnippet": "  A B C D E F G H J\n9 . . . . . . . . .\n8 . . . . . . . . .\n7 . . . O . . O . .\n6 . . . . . . . . .\n5 . . . X X . . . .\n4 . . X O X . . . .\n3 . . X O O X . . .\n2 . . . X X O O . .\n1 . . . . . . . . ."
+    "historySnippet": "1. B E5  2. W D4  3. B E4  4. W D3  5. B D5  6. W E3  7. B C4  8. W G7  9. B C3  10. W D7  11. B F3  12. W F2  13. B D2  14. W G2  15. B E2"
   }
 }
         </script>
@@ -1342,7 +1341,7 @@
           -1.41
         ],
         [
-          "B",
+          "W",
           "A5",
           0.0
         ],
@@ -1971,7 +1970,7 @@
     },
     {
       "name": "Kimi K3.1-Pro",
-      "model": "566 LOC",
+      "model": "566 LOC C++",
       "elo": 996,
       "crash": 82,
       "vsGnugo": "0–4",
@@ -2483,7 +2482,7 @@
       <p><strong>Evaluation lesson</strong>: Tool and engineering benchmarks must never average only over clean completions; timeouts, illegal moves, and crash rates (like 82% crashes or bitboard deadlocks) belong in the headline metric.</p>
     </aside>
 
-    <h2 id="chapter-5">5. Back to the Start: Why the Same Models Form Four Conflicting Leaderboards</h2>
+    <h2 id="chapter-5">5. Back to the Start: Why the Same Models Form Five Conflicting Leaderboards</h2>
 
     <p>Putting all five evaluation settings onto one rank-trajectory chart clarifies what each seemingly contradictory ranking was actually measuring:</p>
 
@@ -2623,7 +2622,7 @@
     {
       "id": "flash",
       "label": "Gemini 3.5 Flash",
-      "tone": "good",
+      "tone": "flash",
       "ranks": [
         1,
         2,
@@ -2720,7 +2719,7 @@
       </ol>
     </section>
 
-    <script defer src="/research/no-go-to-go/assets/goban-figures.js"></script>
+    <script defer src="/research/no-go-to-go/assets/goban-figures.js?v=20261223a"></script>
 
     <footer class="post-end">
       <span>By Eason Shi · WorkBuddy Bench Team</span>

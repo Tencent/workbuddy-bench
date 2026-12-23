@@ -7,11 +7,14 @@
 
   // Inject sibling stylesheet once
   var curScript = document.currentScript;
-  var base = curScript ? curScript.src.replace(/[^/]+$/, '') : './assets/';
+  var scriptSrc = curScript ? curScript.src : '';
+  var base = scriptSrc ? scriptSrc.replace(/[^/]+(\?.*)?$/, '') : './assets/';
+  var verMatch = scriptSrc.match(/(\?.*)$/);
+  var ver = verMatch ? verMatch[1] : '';
   if (!document.querySelector('[data-goban-css]')) {
     var link = document.createElement('link');
     link.rel = 'stylesheet';
-    link.href = base + 'goban-figures.css';
+    link.href = base + 'goban-figures.css' + ver;
     link.setAttribute('data-goban-css', '1');
     document.head.appendChild(link);
   }
@@ -29,6 +32,7 @@
       gemini: 'var(--gf-gemini)',
       kimi: 'var(--gf-kimi)',
       deepseek: 'var(--gf-deepseek)',
+      flash: 'var(--gf-flash)',
       good: 'var(--gf-good)',
       warn: 'var(--gf-warn)',
       bad: 'var(--gf-bad)',
@@ -526,7 +530,7 @@
       if (s.points.length > 1) {
         var d = s.points.map(function (p, i) { return (i === 0 ? 'M ' : 'L ') + sx(p.x).toFixed(1) + ' ' + sy(p.y).toFixed(1); }).join(' ');
         // White halo under-stroke cleanly separates crossing curves
-        g.appendChild(svgEl('path', { d: d, fill: 'none', stroke: 'var(--gf-bg)', 'stroke-width': 5.2, 'stroke-linecap': 'round', 'stroke-linejoin': 'round' }));
+        g.appendChild(svgEl('path', { d: d, fill: 'none', stroke: 'var(--gf-halo)', 'stroke-width': 5.2, 'stroke-linecap': 'round', 'stroke-linejoin': 'round' }));
         var mainPath = svgEl('path', { d: d, fill: 'none', stroke: col, 'stroke-width': 2.0, 'stroke-linecap': 'round', 'stroke-linejoin': 'round' });
         paths[s.id] = mainPath;
         g.appendChild(mainPath);
@@ -540,7 +544,7 @@
             : (s.label + ' · ' + p.label + '（' + p.x.toLocaleString() + ' tok/手，点损 ' + p.y.toFixed(2) + '）：' + (p.detail || ''));
         };
         var c = svgEl('circle', {
-          cx: cx, cy: cy, r: 4.5, fill: col, stroke: 'var(--gf-bg)', 'stroke-width': 1.8, style: { cursor: 'pointer' },
+          cx: cx, cy: cy, r: 4.5, fill: col, stroke: 'var(--gf-halo)', 'stroke-width': 1.8, style: { cursor: 'pointer' },
           onMouseenter: showDetail,
           onClick: showDetail,
         });
@@ -734,14 +738,14 @@
         }
       }
       // White halo under-stroke so crossing lines read effortlessly
-      g.appendChild(svgEl('path', { d: d, fill: 'none', stroke: 'var(--gf-bg)', 'stroke-width': 5.2, 'stroke-linecap': 'round' }));
+      g.appendChild(svgEl('path', { d: d, fill: 'none', stroke: 'var(--gf-halo)', 'stroke-width': 5.2, 'stroke-linecap': 'round' }));
       var mainPath = svgEl('path', { d: d, fill: 'none', stroke: col, 'stroke-width': 2.0, 'stroke-linecap': 'round' });
       paths[r.id] = mainPath;
       g.appendChild(mainPath);
 
       // Nodes
       r.values.forEach(function (v, ci) {
-        g.appendChild(svgEl('circle', { cx: sx(ci), cy: sy(v), r: 4.4, fill: col, stroke: 'var(--gf-bg)', 'stroke-width': 1.8 }));
+        g.appendChild(svgEl('circle', { cx: sx(ci), cy: sy(v), r: 4.4, fill: col, stroke: 'var(--gf-halo)', 'stroke-width': 1.8 }));
       });
 
       // Left column value (de-collided)
@@ -897,11 +901,11 @@
     var left = el('div', {}, [
       boardBox,
       el('div', { class: 'gfig-controls' }, [
-        el('button', { type: 'button', class: 'gfig-btn', text: '⏮', onClick: function () { stopPlay(); ply = 0; draw(); } }),
-        el('button', { type: 'button', class: 'gfig-btn', text: '◀', onClick: function () { stopPlay(); ply = Math.max(0, ply - 1); draw(); } }),
+        el('button', { type: 'button', class: 'gfig-btn', 'aria-label': T('跳到开局', 'Jump to start'), text: '|<', onClick: function () { stopPlay(); ply = 0; draw(); } }),
+        el('button', { type: 'button', class: 'gfig-btn', 'aria-label': T('上一手', 'Previous move'), text: '◀', onClick: function () { stopPlay(); ply = Math.max(0, ply - 1); draw(); } }),
         playBtn,
-        el('button', { type: 'button', class: 'gfig-btn', text: '▶', onClick: function () { stopPlay(); ply = Math.min(game.moves.length, ply + 1); draw(); } }),
-        el('button', { type: 'button', class: 'gfig-btn', text: '⏭', onClick: function () { stopPlay(); ply = game.moves.length; draw(); } }),
+        el('button', { type: 'button', class: 'gfig-btn', 'aria-label': T('下一手', 'Next move'), text: '▶', onClick: function () { stopPlay(); ply = Math.min(game.moves.length, ply + 1); draw(); } }),
+        el('button', { type: 'button', class: 'gfig-btn', 'aria-label': T('跳到终局', 'Jump to end'), text: '>|', onClick: function () { stopPlay(); ply = game.moves.length; draw(); } }),
       ]),
     ]);
 
@@ -938,8 +942,16 @@
 
     wrap.appendChild(left);
     wrap.appendChild(right);
+    wrap._stopPlay = stopPlay;
     draw();
     return wrap;
+  }
+
+  function stopReplayIn(container) {
+    var wraps = container.querySelectorAll('.gfig-replay-wrap');
+    for (var i = 0; i < wraps.length; i++) {
+      if (typeof wraps[i]._stopPlay === 'function') wraps[i]._stopPlay();
+    }
   }
 
   function renderBoardReplay(spec) {
@@ -956,6 +968,7 @@
           onClick: function () {
             active = i;
             btns.forEach(function (x, j) { x.classList.toggle('is-active', j === i); });
+            stopReplayIn(content);
             content.innerHTML = '';
             content.appendChild(renderGameView(spec.games[active]));
           },
@@ -997,6 +1010,7 @@
     var body = el('div');
 
     function renderMain() {
+      stopReplayIn(body);
       body.innerHTML = '';
       if (mode === 'game' && spec.featuredGame) {
         body.appendChild(renderGameView(spec.featuredGame));
@@ -1004,7 +1018,7 @@
       }
       var grid = el('div', { class: 'gfig-elo-grid' });
       // Left: Elo bars
-      var W = 440, rowH = 42, pad = { l: 148, r: 50, t: 24, b: 28 };
+      var W = 468, rowH = 42, pad = { l: 172, r: 50, t: 24, b: 28 };
       var H = pad.t + spec.engines.length * rowH + pad.b;
       var sx = function (v) { return pad.l + ((v - spec.domain[0]) / (spec.domain[1] - spec.domain[0])) * (W - pad.l - pad.r); };
       var svg = svgEl('svg', { viewBox: '0 0 ' + W + ' ' + H, class: 'gfig-svg' });
@@ -1148,7 +1162,7 @@
         if (prev) {
           var mx = (prev.x + x) / 2;
           var pd = 'M ' + prev.x.toFixed(1) + ' ' + prev.y.toFixed(1) + ' C ' + mx.toFixed(1) + ' ' + prev.y.toFixed(1) + ', ' + mx.toFixed(1) + ' ' + y.toFixed(1) + ', ' + x.toFixed(1) + ' ' + y.toFixed(1);
-          gp.appendChild(svgEl('path', { d: pd, fill: 'none', stroke: 'var(--gf-bg)', 'stroke-width': 5.4, 'stroke-linecap': 'round' }));
+          gp.appendChild(svgEl('path', { d: pd, fill: 'none', stroke: 'var(--gf-halo)', 'stroke-width': 5.4, 'stroke-linecap': 'round' }));
           gp.appendChild(svgEl('path', {
             d: pd,
             fill: 'none', stroke: col, 'stroke-width': 2.2,
@@ -1767,7 +1781,7 @@
       s.appendChild(svgEl('text', { x: 103, y: 31, fill: 'var(--gf-muted)', 'font-size': 11, 'font-weight': 700, text: '→' }));
       s.appendChild(svgEl('rect', { x: 118, y: 8, width: 88, height: 40, rx: 5, fill: 'rgba(40,184,148,0.12)', stroke: '#28B894', 'stroke-width': 1.2 }));
       s.appendChild(svgEl('text', { x: 162, y: 24, 'text-anchor': 'middle', fill: 'var(--gf-ink)', 'font-size': 8.5, 'font-weight': 700, text: T('自造独立引擎', 'Built Engine') }));
-      s.appendChild(svgEl('text', { x: 162, y: 38, 'text-anchor': 'middle', fill: '#15803D', 'font-size': 7.5, 'font-family': 'ui-monospace, monospace', text: '1s/mv · 1717 Elo' }));
+      s.appendChild(svgEl('text', { x: 162, y: 38, 'text-anchor': 'middle', fill: 'var(--gf-good)', 'font-size': 7.5, 'font-family': 'ui-monospace, monospace', text: '1s/mv · 1717 Elo' }));
       return s;
     }
 

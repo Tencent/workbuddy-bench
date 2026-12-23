@@ -306,7 +306,7 @@
 {
   "type": "divergence",
   "title": "增加思考预算后，不同前沿模型走出相反的曲线",
-  "caption": "横轴为每手平均输出 token（对数刻度），纵轴为对 GNU Go 3.8 L5 的平均点损（上方接近 0 更强）。只统计完整终局对局；右侧独立标出 DeepSeek-V4.1-Flash (1214) 高思考实测点。",
+  "caption": "横轴为每手平均输出 token（对数刻度，按完整终局总输出 token / 有效着法数计），纵轴为对 GNU Go 3.8 L5 的平均点损（上方接近 0 更强）。注：Astra 与 Opus 曲线来自独立的 4 局思考扫频批次（与表 1 的 6 局基线批次分开），Gemini 3.5 Flash 与表 1 同批；右侧独立标出 DeepSeek-V4.1-Flash (1214) 高思考实测点。",
   "xLabel": "每手平均输出 token（对数刻度）",
   "yLabel": "平均点损（↓ 越靠上越强）",
   "xDomain": [
@@ -351,13 +351,13 @@
       "tone": "astra",
       "points": [
         {
-          "x": 489,
+          "x": 498,
           "y": 4.18,
-          "label": "最低档",
-          "detail": "4 局 1–3，平均点损 4.18，约 $0.75/局"
+          "label": "最低档（扫频）",
+          "detail": "独立扫频批次 4 局 1–3，平均点损 4.18，约 $0.75/局"
         },
         {
-          "x": 4672,
+          "x": 4776,
           "y": 1.59,
           "label": "高档",
           "detail": "4/4 完局 3–1 击败 GNU Go！执白两局均净胜 12.5 目，恶手率仅 9.2%，约 $7.90/局"
@@ -370,21 +370,21 @@
       "tone": "opus",
       "points": [
         {
-          "x": 1685,
+          "x": 1818,
           "y": 3.75,
           "label": "关闭思考",
           "pos": "top",
           "detail": "4/6 完局，含一局执白 18.5 目完胜，约 $1.13/局"
         },
         {
-          "x": 3207,
+          "x": 3292,
           "y": 6.3,
-          "label": "最低档",
+          "label": "最低档（扫频）",
           "pos": "right",
-          "detail": "3/4 完局 0–4，恶手率 34.1%"
+          "detail": "独立扫频批次 3/4 完局 0–4，恶手率 34.1%"
         },
         {
-          "x": 3482,
+          "x": 3496,
           "y": 5.23,
           "label": "高档",
           "pos": "right",
@@ -398,21 +398,21 @@
       "tone": "gemini",
       "points": [
         {
-          "x": 961,
+          "x": 988,
           "y": 3.48,
           "label": "低档",
           "pos": "top",
           "detail": "4/6 完局 0 胜，约 $0.37/局"
         },
         {
-          "x": 5750,
+          "x": 5917,
           "y": 8.39,
           "label": "中档",
           "pos": "bottom",
           "detail": "3/4 完局 0 胜，中档点损明显反冲"
         },
         {
-          "x": 10988,
+          "x": 11462,
           "y": 2.1,
           "label": "高档",
           "pos": "top",
@@ -445,7 +445,7 @@
     <p>其余模型切到 <code>high</code> 档后，则分化为三种走势（各档置信区间与费用见图 2）：</p>
 
     <ul>
-      <li><strong>开思考反噬（Claude Opus 5.5、Gemini 3.1 Pro）</strong>：Opus 5.5 纯文字最好的一档反而是<strong>关闭扩展思考</strong>（<code>3.75</code>，4 局里赢过 GNU Go 一盘）；打开思考后，最低档（<code>6.30</code>）与高档（<code>5.23</code>）的恶手率都跳升到 <code>31%–34%</code>。Gemini 3.1 Pro 也从 <code>low</code> 档的 <code>3.95</code> 恶化到 <code>high</code> 档的 <strong><code>6.35</code></strong>。</li>
+      <li><strong>开思考反噬（Claude Opus 5.5、Gemini 3.1 Pro）</strong>：Opus 5.5 纯文字最好的一档反而是<strong>关闭扩展思考</strong>（<code>3.75</code>，4 局里赢过 GNU Go 一盘）；打开思考后，最低档（<code>6.30</code>）与高档（<code>5.23</code>）的 &gt;5 目恶手率都跳升到 <code>31%–34%</code>。Gemini 3.1 Pro 也从 <code>low</code> 档的 <code>3.95</code> 恶化到 <code>high</code> 档的 <strong><code>6.35</code></strong>。</li>
       <li><strong>原地横走（GPT-6.1 Sol、DeepSeek-V4.1-Flash）</strong>：GPT-6.1 Sol 在 <code>high</code> 档点损 <code>5.05</code>，与 <code>low</code> 档（<code>4.75</code>）几乎持平；DeepSeek-V4.1-Flash (1214) 在 <code>high</code> 档终于能完整走完对局，但点损 <code>6.57</code> 仍留在随机带上方。</li>
       <li><strong>非单调深 V 特例（Gemini 3.5 Flash）</strong>：先在中档恶化到 <code>8.39</code>，堆到 <code>high</code> 档（1.15 万 token/手，4 局完局）才回落至 <strong><code>2.10</code></strong>，是除 Astra 外唯一在高思考下显著改善的模型，但中档波动剧烈。</li>
     </ul>
@@ -678,8 +678,7 @@
         "E2"
       ]
     ],
-    "historySnippet": "1. B E5  2. W D4  3. B E4  4. W D3  5. B D5  6. W E3  7. B C4  8. W G7  9. B C3  10. W D7  11. B F3  12. W F2  13. B D2  14. W G2  15. B E2",
-    "asciiSnippet": "  A B C D E F G H J\n9 . . . . . . . . .\n8 . . . . . . . . .\n7 . . . O . . O . .\n6 . . . . . . . . .\n5 . . . X X . . . .\n4 . . X O X . . . .\n3 . . X O O X . . .\n2 . . . X X O O . .\n1 . . . . . . . . ."
+    "historySnippet": "1. B E5  2. W D4  3. B E4  4. W D3  5. B D5  6. W E3  7. B C4  8. W G7  9. B C3  10. W D7  11. B F3  12. W F2  13. B D2  14. W G2  15. B E2"
   }
 }
         </script>
@@ -1345,7 +1344,7 @@
           -1.41
         ],
         [
-          "B",
+          "W",
           "A5",
           0.0
         ],
@@ -2626,7 +2625,7 @@
     {
       "id": "flash",
       "label": "Gemini 3.5 Flash",
-      "tone": "good",
+      "tone": "flash",
       "ranks": [
         1,
         2,
@@ -2659,7 +2658,7 @@
         "6.57",
         null,
         "1.89",
-        "未产出"
+        "DNF"
       ],
       "summary": "纯文字高思考（1214 版）1.6 万 tok/手点损 6.57，单局仅约 $0.03；20 分钟带工具赛用纯 Python MCTS 排第 4（1.89）；30 分钟造引擎超时未产出二进制（#6）。"
     }
@@ -2717,13 +2716,13 @@
         <li id="S03"><span>Kaggle Game Arena — <em>Go Benchmark (13×13)</em>. <a href="https://www.kaggle.com/benchmarks/kaggle/go" target="_blank" rel="noopener">https://www.kaggle.com/benchmarks/kaggle/go</a></span></li>
         <li id="S04"><span><em>TsuGO: Visual Life-and-Death Reasoning in Go</em>. arXiv:2608.13221. <a href="https://arxiv.org/abs/2608.13221" target="_blank" rel="noopener">https://arxiv.org/abs/2608.13221</a></span></li>
         <li id="S05"><span><em>chessbench.live</em> — Autonomous C++ Chess Engine Engineering Benchmark. <a href="https://www.chessbench.live" target="_blank" rel="noopener">https://www.chessbench.live</a></span></li>
-        <li id="S06"><span>Wu, D. J. <em>KataGo: Accelerating Self-Play Learning in Go</em> (v1.15.3 & Human-SL <code>b18c384nbt-humanv0</code>). <a href="https://github.com/lightvector/KataGo" target="_blank" rel="noopener">https://github.com/lightvector/KataGo</a></span></li>
+        <li id="S06"><span>Wu, D. J. <em>KataGo: Accelerating Self-Play Learning in Go</em> (v1.15.3 &amp; Human-SL <code>b18c384nbt-humanv0</code>). <a href="https://github.com/lightvector/KataGo" target="_blank" rel="noopener">https://github.com/lightvector/KataGo</a></span></li>
         <li id="S07"><span><em>GNU Go 3.8</em> — Classical Rule-Based Go Engine. <a href="https://www.gnu.org/software/gnugo/" target="_blank" rel="noopener">https://www.gnu.org/software/gnugo/</a></span></li>
-        <li id="S08"><span>Baudiš, P. & Gailly, J.-L. <em>Pachi 12.90</em> — Monte Carlo Tree Search Go Engine. <a href="https://github.com/pasky/pachi" target="_blank" rel="noopener">https://github.com/pasky/pachi</a></span></li>
+        <li id="S08"><span>Baudiš, P. &amp; Gailly, J.-L. <em>Pachi 12.90</em> — Monte Carlo Tree Search Go Engine. <a href="https://github.com/pasky/pachi" target="_blank" rel="noopener">https://github.com/pasky/pachi</a></span></li>
       </ol>
     </section>
 
-    <script defer src="./assets/goban-figures.js"></script>
+    <script defer src="./assets/goban-figures.js?v=20261223a"></script>
 
     <footer class="post-end">
       <span>作者：Eason Shi · WorkBuddy Bench Team</span>
