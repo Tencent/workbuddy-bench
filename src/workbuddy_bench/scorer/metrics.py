@@ -170,6 +170,17 @@ def _load_trials(run_dir: Path) -> dict[str, list[dict]]:
             continue
         _record(score_path.parent.parent, score_path)
 
+    # The sharded runner links reused trials directly under resumed-trials.
+    # rglob does not descend into directory symlinks. Inspect only those trial
+    # entries, without recursively following links in a task's workspace.
+    resumed = run_dir if run_dir.name == "resumed-trials" else run_dir / "resumed-trials"
+    for trial_dir in resumed.glob("*__*"):
+        if not trial_dir.is_symlink():
+            continue
+        score_path = trial_dir / "verifier" / "score.json"
+        if score_path.is_file() or (trial_dir / "result.json").is_file():
+            _record(trial_dir, score_path)
+
     # Catch trials that have a result.json but no score.json: record them so
     # they count as build errors, not as absent.
     # Skip the run dir's own job-level result.json (its dir == run_dir, and its
