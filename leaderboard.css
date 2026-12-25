@@ -242,6 +242,40 @@
 .te-note { font-size: 13px; color: var(--muted); line-height: 1.75 }
 .te-note p { margin-top: 6px }
 #leaderboard .chart-head { margin-bottom: 18px }
+
+/* Keep the links outside the sticky results column, at the full mast width. */
+.board-more {
+  margin-top: var(--gap); padding-top: var(--gap); scroll-margin-top: var(--topbar-h);
+  background: var(--dash) left top/100% 1px no-repeat;
+}
+.board-more .chart-head { margin-bottom: 18px }
+.more-links {
+  display: grid; grid-auto-flow: column; grid-auto-columns: minmax(272px, 1fr);
+  gap: clamp(12px, 1.2vw, 21px); overflow-x: auto; overscroll-behavior-x: contain;
+  scroll-snap-type: x mandatory; scrollbar-width: thin;
+}
+.more-links .bench-card {
+  display: flex; align-items: center; gap: clamp(6px, .75vw, 12px);
+  padding: 8px clamp(14px, 1.2vw, 20px) 8px 8px;
+  scroll-snap-align: start; overflow: hidden; border: 1px solid var(--line);
+  border-radius: var(--switch-radius); color: var(--ink);
+}
+.more-links .bench-card:focus-visible { outline-offset: -2px }
+.more-links .bench-card:is(:hover,:focus-visible) { border-color: #83bfa6; color: var(--green) }
+.more-links img {
+  width: 46%; height: auto; flex: none;
+  background: radial-gradient(circle, #47695d32 .65px, transparent .9px) center/13px 13px;
+}
+.more-links span {
+  flex: 1; display: flex; align-items: center; justify-content: space-between; gap: 6px;
+  font-size: clamp(17px, 1.33vw, 21px); line-height: 1.35; font-weight: 600; letter-spacing: -.02em;
+}
+.more-links:lang(en) img { width: 43% }
+.more-links:lang(en) span { font-size: clamp(15px, 1.17vw, 18px) }
+.more-links .jump { flex: none; width: 18px; height: 18px; color: var(--green) }
+@media (prefers-reduced-motion: no-preference) {
+  .more-links { scroll-behavior: smooth }
+}
 @media (max-height: 890px) and (min-width: 1101px) {
   .bench-home .bench-layout { --gap: clamp(16px, 8vh - 44px, 26px) }
   .board-intro { gap: 8px }
@@ -293,7 +327,7 @@
   .board-results::before { display: none }
 }
 @media print {
-  .board-rail { display: none }
+  .board-rail, .board-more { display: none }
   .board-body { display: block }
   .board-section { break-inside: avoid }
 }

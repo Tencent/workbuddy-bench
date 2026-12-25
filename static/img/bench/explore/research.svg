@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 320" fill="none">
+  <defs>
+    <clipPath id="lens"><circle cx="136" cy="136" r="69"/></clipPath>
+  </defs>
+  <g stroke="#B6CDC4" stroke-width="1.35">
+    <path d="M10 136H290M136 10V290M32 32 286 286M58 16V252M18 214H272"/>
+    <circle cx="136" cy="136" r="100" stroke-dasharray="4 5"/>
+    <path d="M54 266H300M266 54V300" stroke-dasharray="4 5"/>
+  </g>
+  <path d="M12 217 110 119 141 151 201 91 229 113 273 69H308" stroke="#77A99A" stroke-width="1.9" stroke-dasharray="4 4"/>
+  <g stroke="#487A6B" stroke-width="2.6" stroke-linejoin="round">
+    <g transform="rotate(-45 136 136)">
+      <path d="M130 213H142V232H130Z" fill="#EFF8F4"/>
+      <path d="M124 232H148V309H124Z" fill="white"/>
+      <path d="M124 232H148V243H124Z" fill="#D9EFE6"/>
+    </g>
+    <circle cx="136" cy="136" r="78" fill="#EFF8F4"/>
+    <circle cx="136" cy="136" r="69" fill="white"/>
+  </g>
+  <g clip-path="url(#lens)">
+    <path d="M66 136H206M136 66V206M97 110V206M144 159V206" stroke="#B6CDC4" stroke-width="1.4" stroke-dasharray="4 4"/>
+    <path d="M60 147 97 110 144 159 210 93" stroke="#277661" stroke-width="3"/>
+  </g>
+  <circle cx="97" cy="110" r="5.3" fill="#3459CE"/>
+  <circle cx="144" cy="159" r="5.3" fill="#277661"/>
+  <circle cx="273" cy="69" r="4" fill="#277661"/>
+  <path d="M53 266h10m-5-5v10M261 214h10m-5-5v10M131 36h10m-5-5v10" stroke="#699D8E" stroke-width="1.8"/>
+</svg>

@@ -836,7 +836,8 @@ def home_updates(src: str, data: dict, lang: str) -> str:
         </ol>
       </section>"""
 
-    for key, block, indent in (("snapshot", stats, "        "), ("updates", updates, "      ")):
+    for key, block, indent in (("snapshot", stats, "        "), ("updates", updates, "      "),
+                               ("more", layout.explore(lang), "    ")):
         begin, end = f"<!-- {key}:begin -->", f"<!-- {key}:end -->"
         i, j = src.index(begin) + len(begin), src.index(end)
         src = f"{src[:i]}\n{indent}{block}\n{indent}{src[j:]}"
@@ -1043,6 +1044,13 @@ def check_site(posts: list[dict], listed: list[dict]) -> list[str]:
             errors.append(f"missing resource illustration: {slug}")
         if url.startswith("/") and not (SITE / url.lstrip("/")).is_file():
             errors.append(f"missing resource: {url}")
+    for art, url, _, _ in layout.EXPLORE:
+        if not (SITE / layout.ART.lstrip("/") / "explore" / f"{art}.svg").is_file():
+            errors.append(f"missing homepage illustration: {art}")
+        for lang in ("zh", "en"):
+            target = layout.local(lang, url) + ("index.html" if url.endswith("/") else "")
+            if not (SITE / target.lstrip("/")).is_file():
+                errors.append(f"missing homepage destination: {target}")
 
     # 2. Check core templates and generated site outputs for drift
     data = leaderboard_data(posts, listed)

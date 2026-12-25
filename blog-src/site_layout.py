@@ -12,6 +12,12 @@ NAV = [
     ("/research/", "研究", "Research"),
     ("/resources.html", "资源", "Resources"),
 ]
+EXPLORE = [
+    ("overview", "/overview.html", "评测集概览", "Overview"),
+    ("slides", "/special-tracks.html", "专项评测", "Special tracks"),
+    ("research", "/research/", "研究文章", "Research"),
+    ("resources", "/resources.html", "项目资源", "Resources"),
+]
 RESOURCES = [
     ("github", "项目代码", "Source code", "GitHub", "https://github.com/Tencent/workbuddy-bench"),
     ("hugging-face", "评测数据集", "Dataset", "Hugging Face", "https://huggingface.co/datasets/tencent/workbuddy-bench"),
@@ -138,6 +144,24 @@ CONTENT = """  </aside>
   <main class="bench-content">"""
 END = """  </main>
   </div>"""
+
+
+def explore(lang):
+    zh = lang == "zh"
+    cards = []
+    for art, url, cn, en in EXPLORE:
+        cards.append(f"""        <a class="bench-card" href="{local(lang, url)}">
+          <img src="{ART}/explore/{art}.svg" width="320" height="320" loading="lazy" alt="">
+          <span>{cn if zh else en}{ARROW}</span>
+        </a>""")
+    return f"""<nav class="board-more" id="more" aria-labelledby="more-title">
+      <div class="chart-head">
+        <h2 id="more-title">{"探索更多" if zh else "Explore more"}</h2>
+      </div>
+      <div class="more-links">
+{chr(10).join(cards)}
+      </div>
+    </nav>"""
 
 
 def resources(lang):

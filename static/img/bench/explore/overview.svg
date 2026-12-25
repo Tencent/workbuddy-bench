@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 320" fill="none">
+  <defs>
+    <g id="block" stroke="#487A6B" stroke-width="2.6" stroke-linejoin="round">
+      <path d="M0-24 48 0V54L0 78-48 54V0Z" fill="white"/>
+      <path d="M0 24 48 0V54L0 78Z" fill="#EFF8F4"/>
+      <path d="M-48 0 0 24"/>
+    </g>
+  </defs>
+  <g stroke="#B6CDC4" stroke-width="1.35">
+    <path d="M10 183 292 42M28 42 310 183M12 138 308 286M12 286 308 138"/>
+    <path d="M160 14V302M56 111V251M264 111V251" stroke-dasharray="4 5"/>
+    <path d="M16 194 218 295M102 295 304 194"/>
+  </g>
+  <path d="M112 51V174M208 51V174M160 122V202" stroke="#77A99A" stroke-width="1.6" stroke-dasharray="4 4"/>
+  <use href="#block" x="160" y="78"/>
+  <use href="#block" x="104" y="160"/>
+  <use href="#block" x="216" y="160"/>
+  <use href="#block" x="160" y="188"/>
+  <path d="M112 78 160 54 208 78 160 102Z" fill="#D9EFE6" stroke="#277661" stroke-width="2.6"/>
+  <path d="M51 214h10m-5-5v10M259 214h10m-5-5v10" stroke="#699D8E" stroke-width="1.8"/>
+  <circle cx="160" cy="54" r="4.3" fill="#3459CE"/>
+  <circle cx="160" cy="212" r="4.3" fill="#277661"/>
+</svg>
