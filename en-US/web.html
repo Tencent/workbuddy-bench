@@ -33,7 +33,7 @@
   <meta name="twitter:image" content="https://workbuddybench.com/static/img/bench/share.png">
   <!-- meta:end -->
   <link rel="icon" type="image/png" href="/static/img/wb-icon.png?v=6">
-  <link rel="stylesheet" href="/wbds-detail.css?v=87a68da7">
+  <link rel="stylesheet" href="/wbds-detail.css?v=a917f49a">
   <link rel="preload" as="script" data-echarts fetchpriority="low" href="https://cdn.jsdelivr.net/npm/echarts@5.5.1/dist/echarts.min.js">
   <style>
     .web-highlight-list{margin-top:18px;border:1px solid var(--wb-border-subtle);border-radius:var(--wb-radius-lg);overflow:hidden;background:var(--wb-surface-1);box-shadow:var(--wb-shadow-card)}
@@ -65,8 +65,8 @@
     .cmp::after{content:'';position:absolute;top:1px;right:0;bottom:1px;width:44px;pointer-events:none;background:linear-gradient(to right,transparent,var(--wb-bg-page) 55%,var(--wb-bg-page) 100%);opacity:0;transition:opacity .2s ease}
     .cmp.is-scrollable::after{opacity:1}
     .cmp .cov{display:inline-block;width:13px;height:13px;border-radius:999px;vertical-align:-2px}
-    .cmp .cov.full{background:var(--wb-brand-primary);box-shadow:0 0 0 2px color-mix(in srgb, var(--green) 14%, transparent)}
-    .cmp .cov.partial{border:1.5px solid var(--wb-brand-primary);background:transparent;box-shadow:0 0 0 2px color-mix(in srgb, var(--green) 10%, transparent)}
+    .cmp .cov.full{background:var(--wb-brand-primary);box-shadow:0 0 0 2px color-mix(in srgb, var(--wb-brand-primary) 14%, transparent)}
+    .cmp .cov.partial{border:1.5px solid var(--wb-brand-primary);background:transparent;box-shadow:0 0 0 2px color-mix(in srgb, var(--wb-brand-primary) 10%, transparent)}
     .cmp .cov.none{border:1.5px solid var(--wb-border-strong);background:transparent}
     .cmp-legend{display:flex;flex-wrap:wrap;gap:10px 16px;margin:10px 0 0;font-size:12px;color:var(--wb-text-secondary)}
     .cmp-legend .legend-item{display:inline-flex;align-items:center;gap:6px}
@@ -101,23 +101,23 @@
     .eval-head{display:flex;justify-content:space-between;gap:14px;align-items:flex-start}
     .eval-kicker{font-family:var(--wb-font-mono);font-size:12px;font-weight:580;letter-spacing:.03em;color:var(--wb-text-tertiary)}
     .eval-meter{height:6px;border-radius:999px;background:color-mix(in srgb,var(--wb-border-subtle) 70%,transparent);overflow:hidden}
-    .eval-meter span{display:block;width:0;height:100%;border-radius:inherit;background:var(--green);transition:width .18s ease}
+    .eval-meter span{display:block;width:0;height:100%;border-radius:inherit;background:var(--wb-brand-primary);transition:width .18s ease}
     .eval-checks{display:grid;gap:7px;margin:0;padding:0;list-style:none}
     .eval-check{display:grid;grid-template-columns:22px minmax(0,1fr) auto;gap:10px;align-items:center;min-height:42px;padding:8px 10px;border:1px solid var(--wb-border-subtle);border-radius:var(--wb-radius-sm);background:var(--wb-surface-1);color:var(--wb-text-secondary);transition:background .18s ease,border-color .18s ease,color .18s ease}
     .eval-check-status{position:relative;display:inline-grid;place-items:center;width:18px;height:18px;border:1.5px solid var(--wb-border-strong);border-radius:999px;background:transparent}
     .eval-check-label{font-size:13px;line-height:1.45;font-weight:560}
     .eval-check-tag{padding:3px 6px;border-radius:4px;background:var(--wb-surface-section);font-family:var(--wb-font-mono);font-size:11px;font-weight:700;text-transform:uppercase;color:var(--wb-text-tertiary)}
-    .eval-check.is-passed{border-color:color-mix(in srgb, var(--green) 38%, transparent);background:var(--wash);color:var(--wb-text-heading)}
-    .eval-check.is-passed .eval-check-status{border-color:var(--wb-brand-primary);background:var(--wb-brand-primary);box-shadow:0 0 0 3px color-mix(in srgb, var(--green) 12%, transparent)}
+    .eval-check.is-passed{border-color:color-mix(in srgb, var(--wb-brand-primary) 38%, transparent);background:var(--wash);color:var(--wb-text-heading)}
+    .eval-check.is-passed .eval-check-status{border-color:var(--wb-brand-primary);background:var(--wb-brand-primary);box-shadow:0 0 0 3px color-mix(in srgb, var(--wb-brand-primary) 12%, transparent)}
     .eval-check.is-passed .eval-check-status::after{content:"";width:5px;height:9px;border:solid #fff;border-width:0 2px 2px 0;transform:translateY(-1px) rotate(45deg)}
-    .eval-check.is-passed .eval-check-tag{background:color-mix(in srgb, var(--green) 13%, transparent);color:var(--wb-brand-primary)}
+    .eval-check.is-passed .eval-check-tag{background:color-mix(in srgb, var(--wb-brand-primary) 13%, transparent);color:var(--wb-brand-primary)}
     @media(max-width:860px){.eval-trace{grid-template-columns:1fr}.eval-panel{border-left:0;border-top:1px solid var(--wb-border-subtle)}}
     @media(max-width:640px){.eval-panel{padding:14px}.eval-head{display:block}.eval-check{grid-template-columns:22px minmax(0,1fr)}.eval-check-tag{grid-column:2;justify-self:start}}
     .scoring-list{display:grid;gap:8px;margin:4px 0 14px;padding:0;list-style:none}
     .scoring-list li{padding:10px 12px;border:1px solid var(--wb-border-subtle);border-radius:var(--wb-radius-sm);background:var(--wb-surface-1);font-size:13.5px;line-height:1.65;color:var(--wb-text-body)}
     .scoring-list b{font-family:var(--wb-font-mono);font-size:12px;color:var(--wb-brand-primary)}
   </style>
-  <link rel="stylesheet" href="/wbds-chrome.css?v=d17dcad8">
+  <link rel="stylesheet" href="/wbds-chrome.css?v=5adad303">
 </head>
 <body class="lang-en">
   <!-- generated by blog-src/build.py from web.html; edit web.html, not this file -->
@@ -709,6 +709,6 @@ agent   best_score_persists_across_reload     best score is displayed and restor
     window.addEventListener('resize',function(){charts.forEach(function(o){o.chart.resize();});});
   }
   </script>
-  <script src="/site.js?v=4c76c324"></script>
+  <script src="/site.js?v=004a5b22"></script>
 </body>
 </html>

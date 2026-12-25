@@ -16,7 +16,7 @@
 
 中文首页模板为根目录的 `index.html`。保留 `meta`、`shell`、`snapshot`、`updates`、`lb` 和 `more` 构建标记。构建脚本会更新这些区域，再同步英文页。概览与子集同样使用中文 HTML 模板。Slides 的中英文正文独立维护。资源页和研究列表由脚本生成。
 
-首页底部「探索更多」的顺序、站内链接和中英文标题在 `site_layout.py` 的 `EXPLORE` 中维护。方形插图放在 `static/img/bench/explore/`。卡片始终排成一行，空间不足时可横向滚动。
+首页底部「探索更多」的顺序、站内链接和中英文标题在 `site_layout.py` 的 `EXPLORE` 中维护。方形插图放在 `static/img/bench/explore/`。卡片始终排成一行，空间不足时可横向滚动，滚动条隐藏。
 
 首页预告取研究列表首篇文章。更新记录合并其余公开文章和 `data.js` 中的榜单快照，按日期倒序列出最近四条。榜单更新标题取自 `_meta.generated`，日期格式为 `YYYYMMDD`。可在文章 `meta.json` 的 `zh` 和 `en` 中分别设置 `short_title` 作为更新记录的短标题。预告文章在待发布期间不显示日期。
 
@@ -24,7 +24,7 @@
 
 `leaderboard-chart.js` 与得分表共用 `SUMMARY`。综合得分图始终按 Avg 降序，取 Code、Web 和 Office 的算术平均值。Security 单独展示。切换分项时，分项图和得分表一起排序。纵轴按有效分数调整范围，缺测值不计入。悬停或用方向键选中模型可查看全部得分。
 
-`token-efficiency.js` 使用 `TOKEN_STATS` 中同批运行的分数和输出量，需与榜单分别更新。绿色区域按当前赛道全部实测点的输出量中位数和得分中位数划分。图表只依赖本地脚本。
+`token-efficiency.js` 使用 `TOKEN_STATS` 中同批运行的分数和输出量，需与榜单分别更新。浅灰区域按当前赛道全部实测点的输出量中位数和得分中位数划分。图表只依赖本地脚本。
 
 三张图共用按 `vendor` 映射的机构配色。新增机构时在 `leaderboard-chart.js` 中补充色值，柱状图会自动混入白色。点击机构名、柱子或散点即可聚焦该机构，再次点击或按 Esc 恢复。高亮不影响排序、坐标轴和中位数。
 
@@ -50,7 +50,7 @@ Code、Web、Office 和 Security 页面保留原版的任务介绍与评测方�
 
 首页跳转到内页时，`site.js` 在当前标签页记录页头还需收起的高度。内页在首次绘制时接续收起动作，原生链接、返回和滚动位置保留。开启“减少动态效果”时直接使用紧凑页头。页面按语言预载本地字体，鼠标停留时最多预取三个站内链接，省流模式下跳过预取。
 
-`wbds-chrome.css` 管理共用布局、主色 `#277661`、浅绿底色 `#EAF5F1` 和字体。`leaderboard.css` 管理排行榜、首页动态和图表，`blog.css` 管理研究与资源卡片，`blog-post.css` 管理文章排版，`wbds-detail.css` 管理子集详情。页头使用 `brand.svg`，独立的紧凑标志、分享图和资源图在 `static/img/bench/`。
+`wbds-chrome.css` 管理共用布局、颜色和字体。导航与选中态使用炭黑 `#171717`，浅灰底色为 `#F3F3F3`，品牌绿 `#277661` 用于标志和研究入口。`leaderboard.css` 管理排行榜、首页动态和图表，`blog.css` 管理研究与资源卡片，`blog-post.css` 管理文章排版，`wbds-detail.css` 管理子集详情。页头使用 `brand.svg`，独立的紧凑标志、分享图和资源图在 `static/img/bench/`。
 
 中文首页、研究列表和资源页共用字体子集。更新文案后可在构建完成后用 FontTools 和 Brotli 刷新字体，缺少的字形会回退到系统字体。
 

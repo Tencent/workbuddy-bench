@@ -957,7 +957,7 @@
         const g = mk('g', { class: 'cs-dot', tabindex: '0', role: 'img', 'aria-label': `${window.WBModel.label(r.m)}: $${r.cost.toFixed(2)}, ${r.all.toFixed(2)}` });
 
         if (isPareto) {
-          g.append(mk('circle', { cx, cy, r: 12, fill: 'var(--green)', 'fill-opacity': .18 }));
+          g.append(mk('circle', { cx, cy, r: 12, fill: 'var(--wb-brand-primary)', 'fill-opacity': .18 }));
           g.append(mk('circle', { cx, cy, r: 6.5, class: 'cs-dot-pareto', filter: 'url(#csGlow)' }));
         } else {
           g.append(mk('circle', { cx, cy, r: 5, class: 'cs-dot-muted' }));

@@ -34,12 +34,12 @@
   <meta name="twitter:image" content="https://workbuddybench.com/static/img/bench/share.png">
   <!-- meta:end -->
   <link rel="icon" type="image/png" href="static/img/wb-icon.png?v=6">
-  <link rel="stylesheet" href="/wbds-detail.css?v=87a68da7">
+  <link rel="stylesheet" href="/wbds-detail.css?v=a917f49a">
   <style>
     .overview-head .bench-heading { margin-bottom: 12px }
     .overview-head > p { color: var(--muted); font-size: 16px; line-height: 1.75 }
     .overview-head b { color: var(--ink); font-weight: 650 }
-    .overview-link { display: inline-flex; align-items: center; gap: 6px; color: var(--green); font-size: 14px; font-weight: 550 }
+    .overview-link { display: inline-flex; align-items: center; gap: 6px; color: var(--wb-brand-primary); font-size: 14px; font-weight: 550 }
     .overview-link:hover { text-decoration: underline }
     .overview-head svg { width: 18px; height: 18px; stroke: currentColor; stroke-width: 1.6; fill: none }
     .suite-figure { position: relative; margin-block: 22px 26px }
@@ -47,7 +47,7 @@
     .teaser-scale iframe { position: absolute; inset: 0; width: 1260px; height: 514px; border: 0; transform-origin: 0 0 }
     .suite-figure figcaption { margin-top: 6px; padding: 0 36px; color: var(--muted); font-size: 13px; line-height: 1.65; text-align: center }
     .suite-figure a { position: absolute; inset: 0; display: flex; align-items: end; justify-content: end; cursor: zoom-in; color: var(--muted) }
-    .suite-figure a:hover { color: var(--green) }
+    .suite-figure a:hover { color: var(--wb-brand-primary) }
     .suite-figure svg { margin: 0 3px 3px }
     .track-grid {
       display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 16px;
@@ -56,13 +56,10 @@
     .track-grid::before { content: ""; position: absolute; inset: 0 0 auto; height: 1px; background: var(--dash) }
     .overview-head, .track-grid, .track-card { scroll-margin-top: calc(var(--topbar-h) + 20px) }
     .track-card {
-      --accent: var(--green);
+      --accent: var(--wb-brand-primary);
       display: grid; grid-template-columns: auto auto 1fr auto; align-items: center; align-content: start;
       gap: 11px; padding: 18px 22px 21px; border: 1px solid var(--rule); border-radius: 7px;
     }
-    #web { --accent: #315ca6 }
-    #office { --accent: #98600f }
-    #security { --accent: #445d67 }
     .track-mark { width: 46px; height: 46px; margin-left: -4px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linejoin: round; color: var(--accent) }
     .track-mark .guide { stroke-width: .9; opacity: .45; stroke-dasharray: 2 3 }
     .track-mark .tint { fill: currentColor; fill-opacity: .065 }
@@ -92,7 +89,7 @@
       #special-tracks p { grid-column: 2/-1; margin: -5px 0 0 }
     }
   </style>
-  <link rel="stylesheet" href="/wbds-chrome.css?v=d17dcad8">
+  <link rel="stylesheet" href="/wbds-chrome.css?v=5adad303">
 </head>
 <body class="lang-zh">
   <!-- shell:begin -->
@@ -254,6 +251,6 @@
     </div>
   </main>
   </div>
-  <script src="/site.js?v=4c76c324"></script>
+  <script src="/site.js?v=004a5b22"></script>
 </body>
 </html>

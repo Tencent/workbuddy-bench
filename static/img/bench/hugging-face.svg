@@ -1,17 +1,20 @@
-<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 448 150" fill="none">
-  <g stroke="#9DB7AD">
-    <circle cx="224" cy="75" r="52" stroke-dasharray="4 5"/>
-    <path d="M124 75H172M276 75H324M224 7V23M224 127V143"/>
-    <path d="M151 33h8m-4-4v8m134-4h8m-4-4v8M151 117h8m-4-4v8m134-4h8m-4-4v8"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 150" fill="none">
+  <g stroke="#B6CDC4" stroke-width=".7">
+    <circle cx="224" cy="71" r="55" stroke-dasharray="3 3"/>
+    <path d="M128 71H320M224 8V142M182 18V134M266 18V134"/>
+    <path d="M147 29H301M147 120H301M144 115 304 27M144 27 304 115" stroke-dasharray="3 3"/>
   </g>
-  <circle cx="224" cy="72" r="38" fill="#F4DD96" stroke="#897857" stroke-width="2.4"/>
-  <path d="M207 61a4.5 4.5 0 0 1 9 0m16 0a4.5 4.5 0 0 1 9 0" stroke="#53534B" stroke-width="3.8" stroke-linecap="round"/>
-  <circle cx="202" cy="67" r="3.4" fill="#D99772"/>
-  <circle cx="246" cy="67" r="3.4" fill="#D99772"/>
-  <path d="M211 72a24 24 0 0 0 26 0a13 13 0 0 1-26 0" fill="#53534B" stroke="#53534B" stroke-width="1.6" stroke-linejoin="round"/>
-  <path d="M217 81a5 5 0 0 1 7-1a5 5 0 0 1 7 1a11 11 0 0 1-14 0" fill="#DF9477"/>
-  <path id="hand" fill="#F9E8B5" stroke="#897857" stroke-width="2.4" stroke-linejoin="round"
+  <path d="M179 29h6m-3-3v6M263 29h6m-3-3v6M179 120h6m-3-3v6M263 120h6m-3-3v6" stroke="#699D8E" stroke-width=".9"/>
+  <circle cx="224" cy="71" r="42" fill="white" stroke="#487A6B" stroke-width="1.25"/>
+  <path d="M205 60a5 5 0 0 1 10 0m18 0a5 5 0 0 1 10 0" stroke="#487A6B" stroke-width="1.8" stroke-linecap="round"/>
+  <g fill="#D9EFE6">
+    <ellipse cx="200" cy="68" rx="4" ry="2.7"/><ellipse cx="248" cy="68" rx="4" ry="2.7"/>
+  </g>
+  <path d="M210 70Q224 76 238 70A14 14 0 0 1 210 70Z" fill="#EFF8F4" stroke="#487A6B" stroke-width="1.25" stroke-linejoin="round"/>
+  <path d="M216 81Q220 78 224 80Q228 78 232 81" stroke="#487A6B" stroke-width="1.05"/>
+  <path id="hand" fill="#EFF8F4" stroke="#487A6B" stroke-width="1.25" stroke-linejoin="round"
         d="M218 99l-7-14a3.5 3.5 0 0 0-6.4 2.8l2.4 6.2-10-12a3.5 3.5 0 0 0-5.4 4.4l7.4 9.6-11-8a3.5 3.5 0 0 0-4.2 5.6l11.2 8.4-12-5a3.5 3.5 0 0 0-2.8 6.4l12.8 5.6-10-2a3.5 3.5 0 0 0-1.5 6.8l15.5 3.2a26 26 0 0 0 17-2.5a11 11 0 0 0 4-15.5Z"/>
-  <use xlink:href="#hand" transform="translate(448) scale(-1 1)"/>
-  <circle cx="276" cy="75" r="2.5" fill="#3459CE"/>
+  <use href="#hand" transform="translate(448) scale(-1 1)"/>
+  <circle cx="169" cy="71" r="2.1" fill="#3459CE"/>
+  <circle cx="279" cy="71" r="2.1" fill="#277661"/>
 </svg>

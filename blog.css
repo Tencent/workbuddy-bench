@@ -6,9 +6,9 @@
 @container (min-width: 1120px) {
   .bench-cards { grid-template-columns: repeat(3,minmax(0,1fr)) }
 }
-.bench-card { display: flex; flex-direction: column; border: 1px solid #dfe9e3; border-radius: 7px; overflow: hidden }
+.bench-card { display: flex; flex-direction: column; border: 1px solid var(--line); border-radius: 7px; overflow: hidden }
 .bench-card h2 { font-size: clamp(18px,1.43vw,21px); line-height: 1.4; letter-spacing: -.02em; font-weight: 640 }
-.jump { width: 20px; height: 20px; flex: none; color: var(--green) }
+.jump { width: 20px; height: 20px; flex: none; color: var(--wb-brand-primary) }
 .posts { --cover-ratio: 1.95 }
 .bl-art { overflow: hidden; aspect-ratio: var(--cover-ratio); background: var(--wash) }
 .bl-art :is(picture,img,svg) { width: 100%; height: 100%; object-fit: cover; display: block }
@@ -31,21 +31,18 @@
 .bl-credits span { display: inline-flex; gap: 12px; align-items: center }
 .bl-credits span::before { content: ""; width: 3px; height: 3px; border-radius: 50%; background: var(--rule) }
 .bl-credits .jump { margin-left: auto }
-.bl-flag { color: var(--green); font-size: 13px }
+.bl-flag { color: var(--wb-brand-primary); font-size: 13px }
 .resources .bench-card { container-type: inline-size }
 .resource-art {
   display: grid; place-items: center; height: clamp(138px, 11.75vw, 174px);
-  background: radial-gradient(circle, #6e9a8729 .8px, transparent 1px) center/14px 14px var(--wash);
-  border-bottom: 1px solid var(--line);
+  background: var(--dot-grid) center/13px 13px;
 }
-.bench-card:nth-child(2) .resource-art { background-color: #f3f6f5 }
-.resource-art img { width: 100%; height: inherit; max-width: 510px; object-fit: cover }
+.resource-art img { width: 100%; height: inherit; object-fit: cover; max-width: 410px; filter: grayscale(1) }
 .resource-label { display: flex; gap: 10px; align-items: center; padding: 20px 24px; flex: 1 }
 .resource-label small { font-size: .74em; font-weight: 470; color: var(--muted); white-space: nowrap }
 .resource-label span { margin-left: auto; color: var(--muted); font-size: 15px; font-weight: 500; white-space: nowrap }
-@media (hover: hover) {
-  .bench-card:hover { border-color: #83bfa6; color: var(--green) }
-}
+.bench-card:is(:hover,:focus-visible) { border-color: var(--axis); color: var(--wb-brand-primary) }
+.posts .bench-card:is(:hover,:focus-visible) { border-color: #83bfa6; color: var(--green) }
 @media (max-width: 1260px) {
   .bl-copy, .resource-label { padding: 17px 15px }
   .bl-credits, .bl-credits span { gap: 8px }

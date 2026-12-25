@@ -53,6 +53,12 @@
     }
   }
   if (body.classList.contains('bench-home')) {
+    // Tabbing to a partially visible card can leave its label outside the scroll area.
+    document.querySelector('.more-links')?.addEventListener('focusin', ({ target }) => {
+      if (target.matches('a:focus-visible')) {
+        target.scrollIntoView({ block: 'nearest', inline: 'nearest', behavior: 'instant' });
+      }
+    });
     const spacer = document.querySelector('.bench-spacer');
     let travel = 0, progress;
     function resize() {

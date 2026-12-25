@@ -2,14 +2,14 @@
      viewBox="0 0 1280 480" width="1280" height="480" fill="none">
   <defs>
     <pattern id="paper" width="32" height="32" patternUnits="userSpaceOnUse">
-      <path d="M32 0H0V32" stroke="#c9e5d9" stroke-width="1"/>
-      <circle r="1.35" fill="#a9d4c3"/>
+      <path d="M32 0H0V32" stroke="#e6e6e6" stroke-width="1"/>
+      <circle r="1.35" fill="#d0d0d0"/>
     </pattern>
     <pattern id="hatch" width="5" height="5" patternUnits="userSpaceOnUse" patternTransform="rotate(43)">
-      <path d="M0 0V5" stroke="#23a681" stroke-width=".9"/>
+      <path d="M0 0V5" stroke="#939393" stroke-width=".9"/>
     </pattern>
     <radialGradient id="wash">
-      <stop stop-color="#f9fffc"/><stop offset="1" stop-color="#e2f4ec"/>
+      <stop stop-color="#ffffff"/><stop offset="1" stop-color="#f7f7f7"/>
     </radialGradient>
     <path id="cross" d="M-7 0H7M0-7V7"/>
     <path id="tick" d="M-4 4L4-4"/>
@@ -26,17 +26,17 @@
       <rect x="20" y="-21" width="22" height="42" rx="11"/>
     </g>
     <g id="pivot">
-      <circle r="2.15" fill="#f6fcf9" stroke="#2b60c2" stroke-width=".85"/>
+      <circle r="2.15" fill="#ffffff" stroke="#666666" stroke-width=".85"/>
     </g>
     <g id="node">
-      <rect x="-1.65" y="-1.65" width="3.3" height="3.3" fill="#f8fffd" stroke="#206e5b" stroke-width=".8"/>
+      <rect x="-1.65" y="-1.65" width="3.3" height="3.3" fill="#ffffff" stroke="#5d5d5d" stroke-width=".8"/>
     </g>
   </defs>
   <rect width="1280" height="480" fill="url(#wash)"/>
   <rect width="1280" height="480" fill="url(#paper)"/>
 
   <!-- Reference planes and the angle of the eye line. -->
-  <g stroke="#6eaa96">
+  <g stroke="#ababab">
     <g opacity=".75" stroke-dasharray="8 6">
       <path d="M0 333H1280M640 0V480M0 235H1280"/>
       <circle cx="640" cy="235" r="305"/>
@@ -53,24 +53,24 @@
     <path d="M957 97H1178M957 85V109"/>
     <use xlink:href="#tick" x="957" y="97"/><use xlink:href="#tick" x="1178" y="97"/>
   </g>
-  <g stroke="#27745f" stroke-width="1.4">
+  <g stroke="#666666" stroke-width="1.4">
     <use xlink:href="#cross" x="112" y="333"/><use xlink:href="#cross" x="270" y="235"/>
     <use xlink:href="#cross" x="1056" y="97"/><use xlink:href="#cross" x="1178" y="333"/>
     <use xlink:href="#cross" x="270" y="412"/><use xlink:href="#cross" x="1056" y="412"/>
   </g>
-  <g stroke="#4875c9" stroke-width="1.55">
+  <g stroke="#666666" stroke-width="1.55">
     <path d="M1037 333A365 365 0 0 0 1019.14 220.21"/>
     <path d="M1028 333H1046M1010.6 223L1027.7 217.4"/>
     <path d="M1024 333A352 352 0 0 0 1006.77 224.23" stroke-dasharray="1.4 6"/>
     <path d="M325 133A331 331 0 0 0 319.7 318"/>
   </g>
-  <g fill="#4875c9">
+  <g fill="#666666">
     <circle cx="325" cy="133" r="3.6"/><circle cx="319.7" cy="318" r="3.6"/>
   </g>
 
   <g transform="translate(672 333) rotate(-18) scale(1.82)" stroke-linejoin="round">
     <!-- Project the tangent lines well beyond the boundaries of the mark. -->
-    <g stroke="#66aa92" stroke-width=".58" opacity=".85">
+    <g stroke="#aaaaaa" stroke-width=".58" opacity=".85">
       <path d="M-390-119H335M-390-60H335M-390 52H335M-83-185V151M83-185V151"/>
       <path d="M-400-16H400M-39-186V173M39-186V173" stroke-dasharray="4 4"/>
       <path d="M-187-184L-19-77M187-184L19-77M-110 82L-86-146M110 82L86-146" opacity=".72"/>
@@ -82,20 +82,20 @@
       </g>
     </g>
 
-    <use xlink:href="#tile" fill="#c7efe0" fill-opacity=".74" stroke="#148368" stroke-width="1.65"/>
-    <g stroke="#478f77" stroke-dasharray="3.5 3.5" stroke-width=".85">
+    <use xlink:href="#tile" fill="#ededed" fill-opacity=".74" stroke="#666666" stroke-width="1.65"/>
+    <g stroke="#767676" stroke-dasharray="3.5 3.5" stroke-width=".85">
       <use xlink:href="#head"/><use xlink:href="#visor"/>
     </g>
     <g clip-path="url(#crop)">
       <path d="M-190-170H-74V90H-190Z" fill="url(#hatch)" opacity=".66"/>
-      <use xlink:href="#head" fill="#f7fefa" stroke="#0c7a5b" stroke-width="2.25"/>
-      <use xlink:href="#visor" fill="#e3f7ee" stroke="#057755" stroke-width="2.5"/>
+      <use xlink:href="#head" fill="#ffffff" stroke="#494949" stroke-width="2.25"/>
+      <use xlink:href="#visor" fill="#fafafa" stroke="#404040" stroke-width="2.5"/>
       <path d="M-40-60H40C64-60 83-40 83-16V8C83 33 63 52 39 52H-39C-63 52-83 33-83 8V-16C-83-40-64-60-40-60Z"
             fill="url(#hatch)" opacity=".27"/>
-      <use xlink:href="#eyes" fill="#119e79" stroke="#08775c" stroke-width="1.1"/>
+      <use xlink:href="#eyes" fill="#30846d" stroke="#246b58" stroke-width="1.1"/>
     </g>
     <!-- Construction circles, centres and the two drawing handles. -->
-    <g stroke="#379376" stroke-width=".65" opacity=".7">
+    <g stroke="#848484" stroke-width=".65" opacity=".7">
       <circle cx="-39" cy="-16" r="44"/><circle cx="39" cy="-16" r="44"/>
       <path d="M0-180V90M-130 0H136M-31-92V94M31-92V94" stroke-dasharray="4 3"/>
       <path d="M-162-16H156M-39-86V85M39-86V85" opacity=".68"/>
@@ -104,7 +104,7 @@
       <use xlink:href="#cross" x="-39" y="-16"/><use xlink:href="#cross" x="39" y="-16"/>
       <use xlink:href="#cross" x="0" y="-91"/>
     </g>
-    <g stroke="#3573ce" stroke-width=".84">
+    <g stroke="#666666" stroke-width=".84">
       <path d="M-83-40.3V8.3M-63.3-60H-14.7M39-60H63.3M83-40.3V-16"/>
       <path d="M-147-119V-60M-155-119H-116M-155-60H-116"/>
       <use xlink:href="#tick" x="-147" y="-119"/><use xlink:href="#tick" x="-147" y="-60"/>

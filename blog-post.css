@@ -849,7 +849,7 @@ body.post-page{
 .post-pending .post-head { margin-bottom: 24px }
 .post-pending .post-head h1:lang(zh) { word-break: keep-all; text-wrap: wrap }
 .post-pending .post-head h1:lang(en) { text-wrap: balance }
-.pending-art { overflow: hidden; border-radius: 7px; background: #e2f4ec }
+.pending-art { overflow: hidden; border-radius: 7px; background: var(--wash) }
 .pending-art img { display: block; width: 100%; height: auto; aspect-ratio: 4 / 1; object-fit: cover }
 .post.post-pending > h2 { margin: 22px 0 0; font-size: 20px; padding-top: 18px }
 .post-pending h2 + p { margin-top: 14px }
