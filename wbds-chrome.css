@@ -11,6 +11,13 @@
   font-weight: 100 900;
   font-display: swap;
 }
+@font-face {
+  font-family: "Bench UI SC";
+  src: url("/static/fonts/notosanssc-ui.woff2") format("woff2");
+  font-weight: 100 900;
+  font-display: swap;
+}
+:root:has(> body:is(.bench-home,.blog-page,.resource-page)) { --wb-cjk: "Bench UI SC" }
 @property --fold-left {
   syntax: "<number>";
   inherits: false;
@@ -18,22 +25,26 @@
 }
 :root {
   color-scheme: light;
-  --ink: #162d28;
-  --green: #006c53;
+  --ink: #192b26;
+  --green: #277661;
   --blue: #3459ce;
-  --muted: #586a66;
-  --wash: #eff6f3;
-  --rule: #c7d9d1;
-  --line: #e0e9e4;
+  --muted: #576762;
+  --wash: #eaf5f1;
+  --wash-strong: #dceee7;
+  --switch-radius: 7px;
+  --switch-item-radius: 5px;
+  --rule: #cbd7d2;
+  --line: #e1e8e5;
   --dash: repeating-linear-gradient(90deg, var(--rule) 0 5px, transparent 5px 11px);
   --wb-brand-primary: var(--green);
+  --wb-brand-accent: #3a7968;
   --wb-action-bg: var(--green);
   --wb-text-heading: var(--ink);
   --wb-text-body: #253c36;
   --wb-text-secondary: var(--muted);
   --wb-text-tertiary: #637670;
   --wb-bg-page: white;
-  --wb-surface-2: #f2f6f4;
+  --wb-surface-2: #f3f6f4;
   --wb-border-subtle: var(--line);
   --wb-border-strong: var(--rule);
   --wb-shadow-card: none;
@@ -45,10 +56,9 @@
   --side: 21.4%;
   --gutter: clamp(26px, 2.9vw, 42px);
   --nav-indent: 17px;
-  --nav-icon: 24px;
-  --nav-gap: 13px;
-  --compact: 302px;
-  --expanded: 50%;
+  --compact: 258px;
+  --expanded: 40%;
+  --news-gap: clamp(26px, 3vw, 54px);
   --collapse: 1;
   --row: 46px;
 }
@@ -63,8 +73,8 @@ body.lang-en .zh, body.lang-zh .en { display: none !important }
 :is(.bench-mast, .bench-side) a { color: inherit; text-decoration: none }
 :is(.bench-mast, .bench-side) a:hover { color: var(--green) }
 :is(.bench-mast, .bench-layout) :focus-visible { outline: 2px solid var(--blue); outline-offset: 3px }
-.bench-width { width: min(87.5%, 1270px); margin-inline: auto }
-.bench-home { --mast: clamp(135px, 11.25vw, 174px); --collapse: 0 }
+.bench-width { width: min(92%, 1540px); margin-inline: auto }
+.bench-home { --mast: clamp(106px, 8.45vw, 130px); --collapse: 0; --gap: clamp(24px, 2vw, 32px) }
 .bench-mast, .bench-layout {
   --height: calc(var(--mast) * (1 - var(--collapse)) + var(--topbar-h) * var(--collapse));
 }
@@ -74,13 +84,18 @@ body.lang-en .zh, body.lang-zh .en { display: none !important }
   position: fixed; inset: 0 0 auto; z-index: 100;
   height: var(--height); overflow: hidden; background: white;
 }
-.bench-bar { display: flex; align-items: center; position: relative; height: 100%; gap: 12px }
-.bench-bar::after, .bench-directory::before, .bench-side > :is(.post-toc,.toc)::before {
+.bench-bar {
+  --bar-gap: 14px;
+  --lang-width: 48px;
+  display: flex; align-items: center; position: relative; height: 100%; gap: var(--bar-gap);
+}
+.bench-bar::after, .bench-directory + .toc::before {
   content: ""; position: absolute; inset: auto 0 0; height: 1px; background: var(--dash);
 }
 .bench-brand {
-  display: block; margin-right: auto;
-  width: calc(var(--expanded) * (1 - var(--collapse)) + var(--compact) * var(--collapse));
+  --brand-width: calc(var(--expanded) * (1 - var(--collapse)) + var(--compact) * var(--collapse));
+  display: block; min-width: 0; margin-right: auto;
+  width: var(--brand-width);
 }
 .bench-brand .brand { display: block; width: 100%; height: auto; overflow: visible; pointer-events: none }
 .brand #geometry { opacity: clamp(0, 1 - var(--collapse) * 1.23, 1) }
@@ -89,20 +104,21 @@ body.lang-en .zh, body.lang-zh .en { display: none !important }
   transform: translate(calc(.434px * var(--collapse)), calc(27.03px * var(--collapse))) scale(calc(1 - .14483 * var(--collapse)));
 }
 .brand #wordmark { transform: translate(calc(-19px * var(--collapse)), calc(-12px * var(--collapse))) }
-.bench-langs {
-  display: flex; flex: none; gap: 14px; align-items: center; color: var(--muted);
-  font-family: system-ui, "PingFang SC", "Microsoft YaHei", sans-serif; font-weight: 560;
+/* Keep the globe fixed when the current language changes. */
+.bench-mast .bench-langs {
+  display: grid; grid-template-columns: 16px 2em; gap: 5px; place-content: center; align-items: center;
+  flex: none; width: var(--lang-width); height: 40px; padding: 0; border: none; background: none;
+  color: #6a7370; font: 550 13px/16px var(--wb-font-family);
+  text-align: center; white-space: nowrap; cursor: pointer;
 }
-.bench-langs span { color: var(--rule); font-size: 15px; font-weight: 450 }
-.bench-langs a { line-height: 40px; text-align: center; white-space: nowrap }
-.bench-langs [data-language="zh"] { width: 2em }
-.bench-langs [data-language="en"] { width: 1.5em }
-.bench-langs [aria-current] { color: var(--ink); font-weight: 680 }
+.bench-mast .bench-langs:is(:hover,:focus-visible) { color: var(--green) }
+.bench-mast .bench-langs:focus-visible { border-radius: var(--switch-item-radius) }
 .bench-menu { display: none; background: none; padding: 0; border: 0; color: inherit; cursor: pointer }
 .bench-layout {
   display: grid; grid-template-columns: var(--side) minmax(0,1fr);
   align-items: start; padding-block: var(--gap) 60px;
 }
+.bench-layout.bench-wide { display: block }
 .bench-home .bench-layout { min-height: calc(100svh - var(--topbar-h)) }
 /* Continue the home page's scroll geometry without moving the document scroll position. */
 @media (prefers-reduced-motion: no-preference) {
@@ -119,12 +135,17 @@ body.lang-en .zh, body.lang-zh .en { display: none !important }
 }
 @keyframes bench-fold { from { --fold-left: 1 } to { --fold-left: 0 } }
 .bench-content { min-width: 0; position: relative }
+/* Keep the numeric portion centered, even beside missing values. */
+.score-unit {
+  margin-left: .08em; font: 480 .7em/1 Inter, sans-serif; color: var(--muted);
+}
+td .score-unit { display: inline-block; width: 0; margin: 0; text-indent: .08em; text-align: left; white-space: nowrap }
 .vendor { flex: none; width: 1.2em; height: 1.2em }
 @media (forced-colors: active) { .vendor { fill: CanvasText } }
 .m-name { color: #151817; white-space: nowrap; font-weight: 580; letter-spacing: -.02em }
 .m-version { color: #89918f; font-weight: 450 }
 @media (prefers-contrast: more) { .m-version { color: var(--muted) } }
-.bench-content::before {
+.bench-side + .bench-content::before {
   content: ""; position: absolute; inset: 0 auto 0 calc(var(--gutter) * -.86); width: 1px; background: #d4e3db;
 }
 .bench-heading { display: flex; justify-content: space-between; align-items: center; gap: 8px; min-height: var(--row); margin-bottom: 22px }
@@ -140,41 +161,54 @@ body.lang-en .zh, body.lang-zh .en { display: none !important }
   overflow: auto; scrollbar-width: thin; scrollbar-color: var(--rule) transparent;
 }
 .bench-side a:focus-visible { outline-offset: -2px }
-.bench-nav { display: grid; gap: 7px }
+/* Start beside the language control, then center on the full mast as the logo folds. */
+.bench-nav {
+  display: flex; flex: none; align-items: stretch; padding: 3px;
+  background: var(--wash); border-radius: var(--switch-radius); color: #455751;
+}
 .bench-nav a {
-  position: relative; display: flex; align-items: center; border-radius: 6px; font-weight: 530;
+  display: flex; align-items: center; justify-content: center; position: relative;
+  padding-inline: clamp(17px, 1.62vw, 26px); min-height: 37px; border-radius: var(--switch-item-radius);
+  font-weight: 550; white-space: nowrap; line-height: 1.25;
 }
-.bench-nav a { min-height: var(--row); padding-inline: var(--nav-indent) 5px; gap: var(--nav-gap); font-size: 18px }
-.bench-nav a:first-child { font-weight: 565; letter-spacing: -.35px }
-.bench-nav svg { flex: none; width: var(--nav-icon); height: var(--nav-icon) }
-.bench-nav a > span { flex: 1; white-space: nowrap; container-type: inline-size }
+.bench-nav.en a { padding-inline: clamp(12px, 1.32vw, 21px); font-size: 15px; letter-spacing: -.015em }
+@media (min-width: 776px) {
+  .bench-bar { container-type: inline-size }
+  .bench-nav {
+    /* In translateX percentages measure the tabs, while cqw measures the mast. */
+    --end-slot: calc(var(--lang-width) + var(--bar-gap));
+    --to-center: calc(50cqw - 50% - var(--end-slot));
+    --clearance: calc(100cqw - 100% - var(--end-slot) - var(--compact) - var(--bar-gap));
+    transform: translateX(calc(-1 * var(--collapse) * min(var(--to-center), var(--clearance))));
+  }
+  .bench-bar:not(:has(.bench-langs)) .bench-nav { --end-slot: 0px }
+}
+.bench-mast .bench-nav a[aria-current] { color: white; background: var(--green) }
+.bench-nav a:not([aria-current]):hover { color: var(--green); background: var(--wash-strong) }
 .bench-new {
-  display: inline-block; vertical-align: .65em; margin-left: 7px; padding: 0 4px;
-  color: var(--blue); background: #edf1ff; border-radius: 3px;
-  font: 700 9px/15px Inter, sans-serif; letter-spacing: .045em;
+  position: absolute; left: calc(100% - 1.25em); top: 7px;
+  width: 5px; height: 5px; background: var(--blue); border-radius: 50%; font-size: 12px; overflow: hidden;
+  text-indent: 12px;
 }
-@container (max-width: 121px) {
-  .bench-new:lang(en) { margin-left: 4px; padding: 0 2px; font-size: 8px }
-}
-@container (max-width: 104px) {
-  .bench-new:lang(en) { padding: 0; background: none; letter-spacing: 0 }
+.bench-nav [aria-current] .bench-new { background: #bcdaff }
+.edition {
+  display: inline-block; color: var(--green); font: 565 13px/1.5 Inter, sans-serif;
+  letter-spacing: 0; padding: 1px 7px; background: var(--wash); border-radius: 5px;
 }
 .bench-side a[aria-current] { color: var(--green); font-weight: 655 }
-.bench-nav a[aria-current] { background: #e7f3ed }
-.bench-nav a[aria-current]::before {
-  content: ""; position: absolute; left: 0; top: 24%; height: 52%; width: 3px; background: currentColor; border-radius: 1px 3px 3px 1px;
-}
-.bench-side .bench-nav a:not([aria-current]):hover { background: #f2f7f4; color: var(--ink) }
-.bench-directory, .bench-side > :is(.post-toc,.toc) {
-  position: relative; margin: 23px 0 0; padding: 24px 0 0;
-}
-.bench-directory::before, .bench-side > :is(.post-toc,.toc)::before { top: 0 }
+.bench-side > :is(.bench-directory,.post-toc,.toc) { position: relative; margin: 0; padding: 0 }
+.bench-side .bench-directory + .toc { margin-top: 20px; padding-top: 22px }
+.bench-directory + .toc::before { top: 0 }
 .bench-directory h2, .bench-side :is(.toc-head,.post-toc__label) {
   display: block;
   color: var(--muted); font: 530 13px/1.5 var(--wb-font-family);
   margin: 0 0 10px var(--nav-indent); letter-spacing: .05em;
 }
-/* Benchmark versions, tracks and special evaluations. */
+.bench-directory h2, .bench-side .post-toc__label {
+  display: flex; align-items: center; gap: 10px; min-height: var(--row);
+  font-size: 15px; font-weight: 580; color: var(--ink); letter-spacing: 0;
+}
+/* Dataset and special evaluations. */
 .bench-side .bench-directory a {
   display: flex; align-items: center; min-height: 39px;
   margin-inline: var(--nav-indent); padding: 6px 0 6px 11px;
@@ -182,11 +216,8 @@ body.lang-en .zh, body.lang-zh .en { display: none !important }
   color: var(--muted); font-size: 16px; line-height: 1.5; font-weight: 530;
   overflow-wrap: anywhere;
 }
-.bench-side .bench-tracks a {
-  min-height: 35px; padding-left: 23px; font-size: 15px; font-weight: 480;
-}
 .bench-side .bench-subtracks a {
-  padding-left: 39px; font-size: 14px; min-height: 33px;
+  padding-left: 28px; font-size: 14px; min-height: 33px;
 }
 .bench-side .bench-directory a:is([aria-current],.is-active,:hover) {
   color: var(--green); border-left-color: currentColor; box-shadow: inset 1px 0; font-weight: 600;
@@ -245,35 +276,43 @@ body.lang-en .zh, body.lang-zh .en { display: none !important }
   .bench-content .detail-hero .ver { font-size: 12px }
   .bench-content .detail-hero .tagline { font-size: 14px }
 }
-.bench-content :is(.detail-sec, .asection, .detail-hero, .pane-left)[id] { scroll-margin-top: calc(var(--topbar-h) + 20px) }
+.bench-content :is(.detail-sec, .board-section, .detail-hero)[id] { scroll-margin-top: calc(var(--topbar-h) + 20px) }
 
 @media (max-width: 1260px) {
-  :root { --gutter: clamp(23px, 2.5vw, 31px); --nav-indent: 14px; --nav-gap: 10px; --nav-icon: 22px }
-  .bench-nav a { font-size: 17px }
+  :root { --gutter: clamp(23px, 2.5vw, 31px); --nav-indent: 14px }
 }
 @media (max-width: 1160px) {
-  :root { --side: 24%; --expanded: 53%; --compact: 275px }
-  .bench-width { width: 90% }
+  :root { --side: 24%; --compact: 245px }
+  .bench-nav a { padding-inline: 17px; font-size: 15px }
+  .bench-nav.en a { padding-inline: 13px; font-size: 14px }
+  :root:lang(en) { --expanded: 42% }
 }
 @media (max-width: 980px) {
-  :root { --nav-indent: 11px; --nav-gap: 9px; --nav-icon: 20px; --gutter: 20px; --side: max(25%, 184px); --expanded: 56% }
-  .bench-width { width: 92% }
-  .bench-home { --mast: 114px }
-  .bench-nav a { font-size: 16px }
+  :root { --nav-indent: 11px; --gutter: 20px; --side: max(25%, 184px); --compact: 215px }
+  :root:lang(en) { --expanded: 38% }
+  .bench-home { --mast: 108px }
+  .bench-nav.en a { padding-inline: 10px; font-size: 13px }
+  .bench-new { left: auto; right: 5px; top: 6px }
   .bench-heading p { font-size: 12px }
 }
 @media (max-width: 775px) {
-  :root {
-    --topbar-h: 58px; --gap: 23px; --expanded: min(70%, 382px); --compact: min(59%, 235px);
-    --nav-indent: 15px; --nav-gap: 13px; --nav-icon: 21px; --row: 36px;
+  :root, :root:lang(en) {
+    --topbar-h: 109px; --gap: 23px; --expanded: min(67%, 360px); --compact: min(59%, 225px);
+    --nav-indent: 15px; --row: 36px;
   }
   .bench-width { width: 90% }
-  .bench-home { --mast: 98px }
+  .bench-home { --mast: 142px }
   .bench-layout { display: block; padding-bottom: 45px }
   .bench-content::before { display: none }
-  .bench-bar { gap: 8px }
-  .bench-langs { gap: 8px; font-size: 14px }
-  .bench-menu { display: grid; place-items: center; height: 42px; width: 28px; flex: none }
+  .bench-bar { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; grid-template-rows: 1fr 51px; gap: 0 10px }
+  .bench-brand { grid-area: 1 / 1 / auto / -1 }
+  .bench-langs { grid-area: 1 / 3 }
+  .bench-nav { grid-area: 2 / 1 / auto / -1; align-self: start; justify-self: center; width: min(100%, 470px) }
+  .bench-nav a { flex: 1; padding-inline: 4px; font-size: 15px; min-height: 34px }
+  .bench-nav.en a { flex: 1 0 auto; padding-inline: 3px; font-size: clamp(11px, 3.45vw, 14px) }
+  .bench-nav.zh .bench-new { left: calc(50% + 1.55em); right: auto }
+  .bench-nav.en .bench-new { top: 3px; right: 4px; width: 4px; height: 4px }
+  .bench-menu { grid-area: 1 / 2; display: grid; place-items: center; height: 42px; width: 28px; flex: none }
   .bench-menu svg { width: 22px }
   .bench-side {
     display: none; position: fixed; inset: var(--height) 0 auto; width: 100%; max-height: calc(100dvh - var(--height));
@@ -282,18 +321,13 @@ body.lang-en .zh, body.lang-zh .en { display: none !important }
   html.menu-open { overflow: hidden }
   .menu-open .bench-side { display: block }
   .menu-open .bench-content { opacity: .18; pointer-events: none; user-select: none }
-  .bench-nav { gap: 3px }
-  .bench-nav a { min-height: 44px }
-  .bench-directory { margin-top: 16px; padding-top: 18px }
   .bench-directory h2 { margin-bottom: 5px }
   .bench-heading { margin-bottom: 17px }
   .bench-heading h1, .bench-content .detail-hero h1 { font-size: 27px }
 }
 @media (max-width: 610px) {
-  :root { --expanded: min(71%,360px); --compact: min(59%,229px) }
-  .bench-home { --mast: clamp(78px, 21vw, 104px) }
-  .bench-langs { font-size: 13px }
-  .bench-langs span, .bench-langs [aria-current] { display: none }
+  :root, :root:lang(en) { --expanded: min(70%, 346px); --compact: min(59%, 218px) }
+  .bench-home { --mast: clamp(127px, 34vw, 143px) }
   .bench-heading { margin-bottom: 14px }
   .bench-heading p { font-size: 11px }
   .bench-heading:lang(en) { flex-wrap: wrap; gap: 4px }
@@ -311,11 +345,9 @@ body.lang-en .zh, body.lang-zh .en { display: none !important }
   .bench-side { display: block; position: static; max-height: none; padding: 0 0 18px; margin-bottom: 20px }
 }
 @media (forced-colors: active) {
-  .bench-side a[aria-current] { outline: 2px solid currentColor; outline-offset: -2px }
+  :is(.bench-side, .bench-nav) a[aria-current] { outline: 2px solid currentColor; outline-offset: -2px }
 }
 @media print {
   .bench-spacer, .bench-mast, .bench-side, .bench-content::before { display: none }
   .bench-layout { display: block; padding: 0; width: 100% }
 }
-.bench-langs button { border: none; background: none; color: inherit; font: inherit; cursor: pointer }
-.bench-langs button.active { color: var(--ink); font-weight: 680 }

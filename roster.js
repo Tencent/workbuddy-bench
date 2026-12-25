@@ -1,4 +1,4 @@
-// Shared model roster and tracks for the Base leaderboard and per-track comparisons.
+// Shared model roster and tracks for the 1.0 leaderboard and track highlights.
 // Scores live in data.js; this file only defines who's on the board and the tracks.
 //   real=true  -> has scores in data.js
 //   real=false -> roster member, evaluation pending

@@ -1,0 +1,390 @@
+/* The bulletin and the mast share a wider measure than long-form reading pages. */
+.bench-home { color: var(--wb-text-body); line-height: 1.6 }
+.bench-home :is(h2, p, ul, ol) { margin: 0 }
+.bench-content :is(a,button) { color: inherit; font: inherit }
+.bench-content a { text-decoration: none }
+.bench-home button { cursor: pointer }
+.metrics-head {
+  display: grid; grid-template-columns: minmax(0,1.58fr) minmax(0,1fr) fit-content(27%);
+  gap: var(--news-gap); align-items: stretch;
+  padding-bottom: var(--gap); background: var(--dash) left bottom/100% 1px no-repeat;
+}
+.board-intro { display: flex; flex-direction: column; justify-content: center; gap: 12px }
+.metrics-head .bench-heading { margin: 0; min-height: 0 }
+.metrics-head .bench-heading h1 { display: flex; gap: 12px; align-items: center }
+.metrics-head .edition { position: relative; top: .08em }
+.metrics-head .bench-intro {
+  font-size: clamp(14px, 1.06vw, 16px); line-height: 1.75; text-wrap: balance;
+}
+@media (min-width: 1101px) {
+  .metrics-head .bench-intro:lang(zh) { font-size: clamp(14px, 1.13vw, 17px) }
+}
+@media (min-width: 1000px) {
+  .bench-intro .zh > span { display: block }
+}
+.bench-intro a {
+  color: var(--green); font-weight: 570; white-space: nowrap;
+  text-decoration: underline; text-underline-offset: 4px; text-decoration-color: #99b3aa;
+}
+.bench-intro a:hover { text-decoration-color: currentColor }
+.board-stats { display: flex; align-items: baseline; color: var(--muted); font-size: 13px }
+.board-stats b { font-size: 16px; color: var(--ink); font-weight: 625 }
+.board-stats > * + *::before {
+  content: ""; display: inline-block; height: .9em; width: 1px; background: var(--rule);
+  margin: 0 14px; vertical-align: -.05em;
+}
+.metrics-head .jump { flex: none; width: 16px; height: 16px; color: var(--muted) }
+.metrics-head a:is(:hover,:focus-visible) :is(h2,.jump), .board-changes a:is(:hover,:focus-visible) { color: var(--green) }
+.board-feature { display: flex; flex-direction: column; gap: 10px }
+.feature-art { position: relative; flex: 1; min-height: 98px; background: var(--wash); border-radius: 7px; overflow: hidden }
+.feature-art :is(img,svg) { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover }
+.feature-art span {
+  position: absolute; left: 10px; top: 10px; border-radius: 4px; padding: 2px 7px;
+  font-size: 11.5px; font-weight: 580; color: white; background: var(--green);
+}
+.metrics-head .board-feature h2 { display: flex; justify-content: space-between; align-items: center; gap: 7px }
+.metrics-head h2 { font-size: clamp(15px, 1.06vw, 17px); line-height: 1.45; font-weight: 610; color: var(--ink); letter-spacing: -.015em }
+.board-feature h2 { text-wrap: balance }
+.board-changes { display: flex; flex-direction: column; gap: 9px; padding-top: 1px; min-width: 0 }
+.board-changes ol { list-style: none; padding: 0; flex: 1; display: grid; grid-template-rows: repeat(4,1fr) }
+.board-changes li { position: relative; min-width: 0 }
+.board-changes li:not(:last-child)::before {
+  content: ""; position: absolute; left: 3px; height: 100%; top: 50%; width: 1px; background: var(--rule);
+}
+.board-changes li a {
+  position: relative; display: flex; gap: 11px; align-items: center; height: 100%;
+  font-weight: 490; font-size: clamp(13px, .95vw, 14px); min-height: 28px;
+}
+.board-changes li a::before {
+  content: ""; flex: none; width: 7px; height: 7px; border-radius: 50%; background: var(--green);
+  box-shadow: 0 0 0 3px white;
+}
+.board-changes li a[href^="#"]::before { background: var(--blue) }
+.board-changes time { flex: none; color: var(--muted); font-size: 12px; font-weight: 470; font-variant-numeric: tabular-nums }
+.board-changes a span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
+
+/* The plot area, including the axes and labels, is the same size for all three views. */
+.board-body {
+  --rail-w: clamp(152px, 12vw, 190px);
+  --rail-gap: clamp(34px, 3.25vw, 58px);
+  --plot-h: clamp(188px, 36vh - 80px, clamp(240px, 19vw, 300px));
+  --label-h: 120px;
+  --axis-top: 18px;
+  display: grid; grid-template-columns: var(--rail-w) minmax(0, 1fr); gap: var(--rail-gap);
+  align-items: start; margin-top: var(--gap);
+}
+.board-rail {
+  position: sticky; top: calc(var(--topbar-h) + 20px);
+  font-size: 14px; color: var(--muted);
+}
+.board-rail h2 {
+  display: flex; align-items: center; justify-content: space-between; min-height: 36px;
+  font-size: 13px; font-weight: 570; padding-inline: 10px; color: var(--muted);
+}
+.board-index { display: grid; gap: 3px }
+.board-index a {
+  display: flex; align-items: center; gap: 10px; padding: 9px 10px;
+  border-radius: var(--switch-item-radius); color: var(--ink); font-weight: 520; line-height: 1.4;
+}
+.board-index:lang(en) a { font-size: 13.5px; gap: 7px; letter-spacing: -.015em; white-space: nowrap }
+.board-index a:hover { color: var(--green); background: #f4f8f6 }
+.board-index a.is-active { color: var(--green); background: var(--wash); font-weight: 630 }
+.board-index svg { width: 17px; height: 17px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round }
+.board-legend { margin-top: 20px; padding-top: 12px; background: var(--dash) left top/100% 1px no-repeat }
+.board-legend h2 { margin-bottom: 4px }
+.board-legend ul { list-style: none; padding: 0; font-size: 13px; font-weight: 485; color: var(--ink) }
+.board-legend button {
+  display: flex; gap: 10px; align-items: center; width: 100%; min-height: clamp(24px, 3.25vh, 30px);
+  background: transparent; border: 0; padding: 0 10px; border-radius: var(--switch-item-radius);
+}
+.board-legend button::before { content: ""; width: 9px; height: 9px; border-radius: 50%; background: var(--hue) }
+.board-legend button span { margin-left: auto; color: var(--muted); font-size: 12px; font-variant-numeric: tabular-nums }
+.board-legend button:hover { background: var(--wb-surface-2) }
+.board-legend button[aria-pressed=true] { background: color-mix(in srgb, var(--hue) 14%, white); font-weight: 640 }
+.board-legend button[aria-pressed=true]::before { box-shadow: 0 0 0 1.5px white, 0 0 0 2.5px var(--hue) }
+.board-results { position: relative; min-width: 0 }
+.board-results::before {
+  content: ""; position: absolute; inset: 0 auto 0 calc(var(--rail-gap) * -.5);
+  width: 1px; background: var(--line);
+}
+.bench-content .board-section + .board-section[id] {
+  margin-top: 26px; padding-top: 25px; border-top: 1px solid var(--rule);
+  scroll-margin-top: calc(var(--topbar-h) - 5px);
+}
+.chart-head { display: flex; align-items: center; gap: 12px; min-height: 36px; margin-bottom: 10px }
+.chart-head h2 { color: var(--ink); font-weight: 630; letter-spacing: -.025em; line-height: 1.35; font-size: clamp(22px, 1.72vw, 27px) }
+.chart-metric { font-size: .8em; font-weight: 560; color: var(--green); letter-spacing: -.02em }
+.chart-head p { color: var(--muted); font-size: 13px; margin-top: 4px }
+.metric-switch { display: flex; width: fit-content; padding: 3px; background: var(--wash); border-radius: var(--switch-radius) }
+.te-tabs { margin-left: auto }
+.metric-switch button {
+  background: none; color: var(--muted); border: none; border-radius: var(--switch-item-radius);
+  padding: 6px 17px; font-size: 13px; font-weight: 550; line-height: 1.55;
+}
+.metric-switch [aria-selected="true"] { background: var(--green); color: white }
+.metric-switch [aria-selected="false"]:hover { color: var(--ink) }
+.metric-scroll {
+  --y-gutter: 46px;
+  overflow: auto hidden; scrollbar-width: thin; scrollbar-color: var(--rule) transparent;
+  padding-top: var(--axis-top); container-type: inline-size;
+  font-size: 13px; font-variant-numeric: tabular-nums;
+}
+.metric-plot {
+  position: relative; padding-left: var(--y-gutter);
+  display: grid; grid-template-columns: repeat(var(--count),minmax(0,1fr));
+  min-width: calc(var(--y-gutter) + var(--count) * 34px);
+  height: calc(var(--plot-h) + var(--label-h));
+}
+.metric-axis {
+  position: absolute; left: var(--y-gutter); right: 0; height: var(--plot-h);
+  pointer-events: none;
+}
+.metric-axis span { position: absolute; left: 0; right: 0; height: 1px }
+.metric-axis span::before {
+  position: absolute; right: calc(100% + 11px); transform: translateY(-50%);
+  content: attr(data-tick); color: var(--muted); font-size: 11.5px;
+}
+.metric-axis span:first-child { background: #98a7a1; font-weight: 620 }
+.metric-axis span:not(:first-child) {
+  background: repeating-linear-gradient(90deg, #c6ceca 0 2px, transparent 2px 6px);
+}
+.metric-plot .metric-column {
+  position: relative; display: flex; flex-direction: column; align-items: stretch; min-width: 0;
+  padding: 0; border: none; background: none; color: var(--ink); font: inherit;
+}
+.metric-plot .metric-column:focus-visible { outline-offset: -1px }
+.metric-bar { position: relative; height: var(--plot-h); display: flex; justify-content: center; align-items: end }
+.metric-fill {
+  position: relative; display: grid; place-items: center; width: 72%; max-width: 36px;
+  border-radius: 4px 4px 0 0; background: color-mix(in srgb, var(--hue) 82%, white);
+}
+.metric-num, .metric-na { color: var(--score-ink, #0d1d30); font-size: clamp(11px, 1.1cqi, 12px); font-weight: 615; letter-spacing: -.03em; line-height: 1.3 }
+.metric-na, .metric-fill.short .metric-num { position: absolute; bottom: calc(100% + 4px); background: white; color: var(--muted); white-space: nowrap }
+.metric-na { bottom: 10px; font-size: 11px }
+.metric-name { position: relative; height: var(--label-h); display: flex; justify-content: center; padding-top: 10px }
+.metric-name .vendor { width: 18px; height: 18px }
+.metric-name > span {
+  position: absolute; right: 50%; top: 37px; text-align: right; white-space: nowrap;
+  font-size: clamp(11px, 1.05cqi, 12.5px); line-height: 1.18; font-weight: 510; letter-spacing: -.015em;
+  transform-origin: right center; transform: translateY(-50%) rotate(-56deg);
+}
+.metric-column.is-current .metric-name > span { font-weight: 700; color: var(--green) }
+.metric-column:is(.is-current,[aria-pressed=true]) .metric-fill { box-shadow: inset 0 3px var(--hue) }
+.board-results .is-muted:not(:focus-visible) { opacity: .1 }
+@container (max-width: 895px) {
+  .metric-plot { --y-gutter: 42px; min-width: calc(var(--y-gutter) + var(--count) * 31px) }
+  .metric-name > span, .metric-num { font-size: 10.5px }
+  .metric-fill { width: 79% }
+}
+#metric-tip {
+  position: fixed; z-index: 120; pointer-events: none; width: max-content;
+  min-width: 247px; padding: 13px 15px 10px; font-size: 13px; font-variant-numeric: tabular-nums;
+  color: var(--ink); background: white; border: 1px solid var(--rule); border-radius: 8px;
+  box-shadow: 0 4px 20px #0e382519;
+}
+.tip-title { display: flex; align-items: center; gap: 8px; font-size: 14px; margin-bottom: 8px }
+.tip-title .m-version { color: var(--muted) }
+.tip-row { display: grid; grid-template-columns: 55px 1fr 49px; gap: 10px; align-items: center; line-height: 26px; color: var(--muted); font-size: 12px }
+.tip-row b { text-align: right; font-weight: 530 }
+.tip-strip { height: 5px; border-radius: 2px; background: var(--wash) }
+.tip-strip i { display: block; height: 100%; border-radius: inherit; background: #93afa5 }
+.tip-row.is-selected, .tip-row.is-selected b { color: var(--green); font-weight: 680 }
+.tip-row.is-selected i { background: var(--green) }
+/* Usage and scores are paired per run. The light quadrant uses the two medians. */
+#ch-token-eff {
+  position: relative; height: calc(var(--axis-top) + var(--plot-h) + var(--label-h));
+  font-size: 13px; color: var(--muted); font-variant-numeric: tabular-nums;
+}
+.te-meta { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 5px; font-size: 12px }
+.te-meta .te-absent { background: var(--wash); border: 0; border-radius: 4px; padding: 0 6px; color: var(--green) }
+.te-absent:not([hidden]) + .te-key { display: none }
+.te-key { display: flex; align-items: center; gap: 8px }
+.te-key::before { content: ""; width: 13px; height: 10px; background: #e4f7ed; border: 1px solid #abd9c3; border-radius: 2px }
+.te-plot { position: absolute; inset: 46px 22px auto 67px; height: var(--plot-h); font-size: 12px }
+.te-quadrant { position: absolute; top: 0; left: 0; background: #e4f7ed }
+.te-grid { position: absolute; inset: 0; border-bottom: 1px solid #98a7a1 }
+.te-grid span, .te-grid i { position: absolute; font-style: normal }
+.te-x { inset-block: 0; border-left: 1px dotted #d8e0dc }
+.te-x i { top: calc(100% + 10px); transform: translateX(-50%) }
+.te-y { inset-inline: 0; border-bottom: 1px dashed #c6ceca }
+.te-y i { right: calc(100% + 10px); transform: translateY(-50%) }
+.te-y-title, .te-x-title { position: absolute; font-size: 13px; font-weight: 560; color: var(--ink); white-space: nowrap }
+.te-y-title { top: 50%; left: -53px; transform: translate(-50%, -50%) rotate(-90deg) }
+.te-x-title { left: 50%; top: calc(100% + 38px); transform: translateX(-50%) }
+.te-plot .te-point {
+  position: absolute; margin: -11px; width: 22px; height: 22px;
+  background: none; border: 0; padding: 0; border-radius: 50%; text-align: left; overflow: visible;
+}
+.te-link {
+  position: absolute; top: 50%; left: 50%; width: 1px; height: 1px; overflow: visible;
+  pointer-events: none; fill: none; stroke: rgba(0, 0, 0, .2); stroke-width: 1;
+}
+.te-point::before {
+  content: ""; display: block; position: relative; z-index: 1; margin: auto; background: var(--hue);
+  width: 12px; height: 12px; border-radius: 50%; box-shadow: 0 0 0 1.5px white;
+}
+.te-point > span {
+  position: absolute; left: 50%; top: 50%; text-shadow: 0 1px 2px white, 0 -1px 2px white;
+  color: var(--ink); font-size: 13px; font-weight: 585; line-height: 1.45; white-space: nowrap;
+}
+.te-point small { display: block; font-size: 11.5px; color: var(--muted); font-weight: 490 }
+.te-point.is-current::before { box-shadow: 0 0 0 2px white, 0 0 0 3px var(--hue) }
+.te-point.is-current span { color: color-mix(in srgb, var(--hue) 40%, var(--ink)) }
+.te-tip-row { display: flex; justify-content: space-between; color: var(--muted); line-height: 26px }
+.te-tip-row b { font-weight: 580; color: var(--ink) }
+@media (max-width: 680px) {
+  .te-meta { font-size: 11px }
+  .te-plot { inset: 64px 18px auto 53px; font-size: 10px }
+  .te-y-title { left: -43px }
+  .te-point > span { font-size: 11.5px }
+  .te-point small { font-size: 10px }
+}
+.te-note { font-size: 13px; color: var(--muted); line-height: 1.75 }
+.te-note p { margin-top: 6px }
+#leaderboard .chart-head { margin-bottom: 18px }
+@media (max-height: 890px) and (min-width: 1101px) {
+  .bench-home .bench-layout { --gap: clamp(16px, 8vh - 44px, 26px) }
+  .board-intro { gap: 8px }
+  .metrics-head .bench-intro { line-height: 1.6 }
+  .board-body { --axis-top: 13px }
+  .board-changes { gap: 5px }
+}
+@media (min-width: 1101px) and (max-width: 1200px) {
+  .board-body { --rail-w: 146px; --rail-gap: 30px }
+  .board-index:lang(en) a { padding-inline: 8px; font-size: 13px }
+  .board-changes li a { gap: 8px }
+}
+@media (max-height: 645px) {
+  .board-legend { display: none }
+}
+@media (max-width: 1100px) {
+  .metrics-head { grid-template-columns: minmax(0, 1fr) 24% fit-content(29%); gap: 20px }
+  .metrics-head .bench-intro { font-size: 13.5px }
+  .board-stats { font-size: 12px }
+  .board-stats > * + *::before { margin-inline: 9px }
+  .board-changes li a { gap: 7px; font-size: 12.5px }
+  .board-body { display: block; margin-top: 18px }
+  .board-rail { position: static }
+  .board-index { display: flex; gap: 4px; margin-bottom: 19px; overflow-x: auto; white-space: nowrap; scrollbar-width: thin }
+  .board-index h2, .board-legend, .board-results::before { display: none }
+  .board-index a { font-size: 13px; gap: 6px }
+}
+@media (max-width: 940px) {
+  .metrics-head { grid-template-columns: 1fr 1fr }
+  .board-intro { grid-column: 1/-1 }
+}
+@media (max-width: 650px) {
+  .metrics-head { grid-template-columns: minmax(0,1fr) }
+  .board-stats { flex-wrap: wrap }
+  .board-index a { padding: 8px 7px; font-size: 12px }
+  .board-index svg { display: none }
+  .chart-head { flex-wrap: wrap; gap: 5px 10px }
+  .chart-head p { font-size: 12px; margin: 0 }
+  .metric-switch { width: 100%; font-size: 12px; margin-top: 8px }
+  .metric-switch button { flex: 1; padding-inline: 4px }
+}
+@media (max-width: 490px) {
+  .te-point small { display: none }
+  .te-point > span { font-size: 10px }
+}
+@media (scripting: none) {
+  .board-rail, .board-section:not(#leaderboard) { display: none }
+  .board-body { display: block }
+  .board-results::before { display: none }
+}
+@media print {
+  .board-rail { display: none }
+  .board-body { display: block }
+  .board-section { break-inside: avoid }
+}
+/* Keep the full model label beside a whole number of score columns on narrow screens. */
+#app { container-type: inline-size }
+.lb-card { overflow-x: auto; scroll-snap-type: x mandatory }
+.lb-step { display: none }
+.lb-table {
+  width: 100%; border-collapse: separate; border-spacing: 0;
+  table-layout: fixed; text-align: center; color: var(--wb-text-body);
+  font-size: 15px; font-variant-numeric: tabular-nums;
+}
+.lb-table :is(th,td) { padding: 7px 0; white-space: nowrap; vertical-align: middle; text-align: center }
+.lb-table th {
+  position: relative; height: 43px; background: var(--wash); border-block: 1px solid var(--rule);
+  font-size: 13px; font-weight: 570; letter-spacing: .015em; color: #38554b; user-select: none;
+}
+.lb-table th.sortable { cursor: pointer }
+.lb-sort { padding: 0; border: 0; background: none; letter-spacing: inherit }
+.lb-table .lb-sort:focus-visible { outline-offset: 1px }
+.lb-table th:is(.is-sorted,:hover) { color: var(--green) }
+.lb-table [aria-sort] .lb-sort::after {
+  content: ""; position: absolute; margin: .62em 0 0 3px;
+  border: 3px solid transparent; border-top: 4px solid;
+}
+.lb-table [aria-sort=ascending] .lb-sort::after { transform: translateY(-3px) rotate(180deg) }
+.lb-table td { height: 45px; border-bottom: 1px solid var(--line) }
+.lb-table tbody tr:last-child td { border-color: var(--rule) }
+.lb-table .col-model {
+  width: 300px; padding-left: 18px; text-align: left;
+  position: sticky; left: 0; z-index: 1;
+}
+.lb-table td.col-model { background: white }
+.mc { display: flex; align-items: center; gap: 11px }
+.cell-score { font-weight: 460 }
+.cell-empty { color: #82958d }
+.avgnum { position: relative; color: var(--ink); font-weight: 600 }
+.avgnum.avg-partial { color: var(--muted); font-weight: 500 }
+.avgnum sup { position: absolute; left: 100%; top: -2px; font-size: 10px; color: var(--muted); margin-left: 14px }
+.cell-best, .avgnum.best { color: var(--green); font-weight: 710 }
+@container (max-width: 820px) {
+  .lb-table .col-model { width: 250px; padding-left: 12px }
+}
+@container (max-width: 660px) {
+  .lb-table { min-width: 0; font-size: 14px }
+  .lb-table .col-model { width: 224px; padding-left: 12px }
+  .mc { gap: 8px }
+}
+@container (max-width: 596px) {
+  .lb-step { display: flex; position: absolute; top: 4px; right: 4px; gap: 2px }
+  .lb-step button {
+    display: grid; place-items: center; color: var(--green); width: 28px; height: 32px;
+    background: transparent; border: 0; border-radius: 4px; cursor: pointer;
+  }
+  .lb-step button:hover { background: var(--wash) }
+  .lb-step button:disabled { color: #b3c4bc; cursor: default; background: transparent }
+  .lb-step svg { width: 18px; height: 18px; stroke: currentColor; fill: none; stroke-width: 1.6 }
+  .lb-table {
+    --visible: 4; --model-width: 202px;
+    width: calc(var(--model-width) + (100cqi - var(--model-width)) * var(--scores) / var(--visible));
+    font-size: 13px;
+  }
+  .lb-table .col-model { width: var(--model-width); padding-left: 8px; box-shadow: inset -1px 0 var(--line) }
+  .lb-table th:not(.col-model) { scroll-snap-align: none end }
+  .lb-table th:nth-child(2) { scroll-snap-align: none start; scroll-margin-inline-start: var(--model-width) }
+  .lb-table th { height: 40px; font-size: 12px; letter-spacing: 0 }
+  .lb-table td { height: 43px }
+  .mc { gap: 7px }
+}
+@container (max-width: 468px) {
+  .lb-table { --visible: 3 }
+}
+@container (max-width: 398px) { .lb-table { --visible: 2 } }
+@container (max-width: 329px) { .lb-table { --visible: 1 } }
+
+@container (min-width: 597px) {
+  .lb-card { overflow: visible }
+  .lb-table thead { position: sticky; top: var(--topbar-h); z-index: 2 }
+}
+.lb-table .col-avg { background: #f4faf7 }
+.lb-table th.col-avg { background: var(--wash-strong) }
+.lb-table tbody tr:hover > td { background: #f6f7f7 }
+.lb-table tbody tr.is-linked > td { background: var(--wash) }
+.lb-table tbody tr.is-linked td:first-child { box-shadow: inset 3px 0 var(--green) }
+.lb-note { margin: 12px 0 0; color: var(--muted); font-size: 13px; line-height: 1.7 }
+.bench-home summary {
+  display: flex; align-items: center; gap: 7px; width: fit-content; color: var(--green);
+  font-weight: 555; cursor: pointer; padding: 6px 0; list-style: none;
+}
+.bench-home summary::-webkit-details-marker { display: none }
+.bench-home summary::after { content: ""; width: 6px; height: 6px; border: solid currentColor; border-width: 0 1.5px 1.5px 0; transform: translateY(-1.5px) rotate(45deg) }
+.bench-home details[open] summary::after { transform: translateY(1px) rotate(225deg) }
+.lb-note-list { display: grid; gap: 7px; padding: 9px 0 0 1.2em; list-style: disc }
+.lb-note-line::marker { color: #97a9a2 }

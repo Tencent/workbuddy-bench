@@ -8,8 +8,8 @@
    ============================================================ */
 
 :root{
-  --post-text: 680px;
-  --post-wide: 1000px;
+  --post-text: clamp(680px, 50vw, 800px);
+  --post-wide: 100%;
   --post-stage: clamp(1000px, calc(100vw - 560px), 1320px);
   --post-gutter: 0px;
   --post-rule: var(--wb-border-strong);
@@ -67,7 +67,7 @@ body.post-page{
 }
 .post > *{ grid-column: text; min-width: 0; }
 .post > .is-wide{ grid-column: wide; }
-.post > .is-full{ grid-column: full; }
+.post > :is(.is-full, .post-head, .post-end), .post-pending > *{ grid-column: full; }
 
 /* ---------- header ---------- */
 .post-head{ margin-bottom: 36px; }
@@ -850,7 +850,7 @@ body.post-page{
 .post-pending .post-head h1:lang(zh) { word-break: keep-all; text-wrap: wrap }
 .post-pending .post-head h1:lang(en) { text-wrap: balance }
 .pending-art { overflow: hidden; border-radius: 7px; background: #e2f4ec }
-.pending-art img { display: block; width: 100%; height: auto }
+.pending-art img { display: block; width: 100%; height: auto; aspect-ratio: 4 / 1; object-fit: cover }
 .post.post-pending > h2 { margin: 22px 0 0; font-size: 20px; padding-top: 18px }
 .post-pending h2 + p { margin-top: 14px }
 .post-pending .post-end { margin-top: 24px; border-color: var(--wb-border-strong) }
@@ -879,7 +879,7 @@ body.post-page{
 
 @media (max-width: 760px){
   body.post-page{ font-size: 15.5px; }
-  .pending-art img { aspect-ratio: 16 / 9; object-fit: cover }
+  .pending-art img { aspect-ratio: 16 / 9 }
 
   .post-head h1{ font-size: 27px; }
   .post-head .title-sub{ font-size: .78em; margin-top: .25em; line-height: 1.4; text-wrap: balance; }

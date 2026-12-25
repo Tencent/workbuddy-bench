@@ -1,6 +1,6 @@
 // The bars, brand marks and accessible scores are static. Only the shared tooltip moves.
 (() => {
-  const tip = document.querySelector('.pro-tip');
+  const tip = document.querySelector('.v2-tip');
   if (!tip) return;
   const canHover = matchMedia('(any-hover: hover)');
   let active, keyboard, width, height;
@@ -41,7 +41,7 @@
     tip.style.top = Math.max(10, Math.min(bottom, top)) + 'px';
   }
 
-  for (const button of document.querySelectorAll('.pro-column')) {
+  for (const button of document.querySelectorAll('.v2-column')) {
     const hover = e => {
       // WebKit may synthesize a mouse move at the last tap after a swipe.
       if (e.pointerType !== 'touch' && canHover.matches) show(button, e.clientX, e.clientY);

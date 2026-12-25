@@ -3,6 +3,14 @@
   const root = document.documentElement;
   const body = document.body;
   const reduced = matchMedia('(prefers-reduced-motion: reduce)');
+  // Land directly on the translated chapter. Keep smooth scrolling for
+  // subsequent in-page navigation.
+  if (location.hash) {
+    root.style.scrollBehavior = 'auto';
+    window.addEventListener('load', () => requestAnimationFrame(() => {
+      root.style.removeProperty('scroll-behavior');
+    }), { once: true });
+  }
   // Download the chart library in parallel, but keep its parse and first draw
   // out of the first paint and the mast's animation, even with a warm cache.
   const charts = document.querySelector('link[data-echarts]');
@@ -26,7 +34,7 @@
   if (!network?.saveData && !/2g$/.test(network?.effectiveType) &&
       document.createElement('link').relList.supports?.('prefetch')) {
     const warmed = new Set();
-    for (const link of document.querySelectorAll('.bench-nav a, .bench-directory a, .bench-card, .bench-feature, [data-language]')) {
+    for (const link of document.querySelectorAll('.bench-nav a, .bench-directory a, .bench-card, .metrics-head a, [data-language]')) {
       if (link.origin !== location.origin || link.pathname === location.pathname ||
           !/\/$|\.html$/.test(link.pathname)) continue;
       let timer;
@@ -45,11 +53,6 @@
     }
   }
   if (body.classList.contains('bench-home')) {
-    // Bookmarks into the former home page still refer to the measured base results.
-    if (/^#(leaderboard|takeaways|token-efficiency)$/.test(location.hash)) {
-      location.replace('base.html' + location.hash);
-      return;
-    }
     const spacer = document.querySelector('.bench-spacer');
     let travel = 0, progress;
     function resize() {
@@ -68,7 +71,7 @@
     document.addEventListener('click', event => {
       if (progress >= 1 || reduced.matches || event.defaultPrevented || event.button ||
           event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
-      const link = event.target.closest('.bench-side a, .bench-feature');
+      const link = event.target.closest('.bench-nav a, .metrics-head a');
       if (!link || link.target || link.hasAttribute('download') ||
           link.origin !== location.origin || link.pathname === location.pathname) return;
       try {
@@ -109,19 +112,36 @@
     window.addEventListener('pagehide', () => toggle(false));
   }
 
-  document.querySelectorAll('[data-language]').forEach(link => {
-    link.addEventListener('click', () => {
-      try { localStorage.setItem('cbLang', link.dataset.language); } catch (_) {}
-      const url = new URL(link.href);
-      const params = new URLSearchParams(location.search);
-      params.delete('lang');
-      url.search = params;
+  const language = document.querySelector('.bench-mast [data-language]');
+  if (language) {
+    // Both translations use the same section IDs. Follow the reader when
+    // they scroll beyond a TOC link, but leave explicit deep links intact.
+    const updateLanguageLink = () => {
+      const url = new URL(language.href);
+      url.search = location.search;
+      url.searchParams.delete('lang');
       url.hash = location.hash;
-      link.href = url;
+      const chapter = document.querySelector('.toc-nav a.is-active, .post-toc a.is-active, .board-index a.is-active');
+      if (chapter && window.scrollY > 0) {
+        const top = document.getElementById(chapter.hash.slice(1))?.getBoundingClientRect().top;
+        const fromToc = !url.hash || Array.from(chapter.closest('nav').querySelectorAll('a'))
+          .some(item => item.hash === url.hash);
+        if (fromToc && top <= parseFloat(getComputedStyle(root).getPropertyValue('--topbar-h')) + 42) {
+          url.hash = chapter.hash;
+        }
+      }
+      if (language.href !== url.href) language.href = url.href;
+    };
+    updateLanguageLink();
+    language.addEventListener('pointerenter', updateLanguageLink);
+    language.addEventListener('focus', updateLanguageLink);
+    language.addEventListener('click', () => {
+      updateLanguageLink();
+      try { localStorage.setItem('cbLang', language.dataset.language); } catch (_) {}
     });
-  });
+  }
 
-  const toc = document.querySelector('.toc-nav');
+  const toc = document.querySelector('.toc-nav, .board-index');
   if (!toc) return;
   const items = Array.from(toc.querySelectorAll('a[href^="#"]'), link => ({
     link, section: document.getElementById(link.hash.slice(1))
@@ -132,8 +152,9 @@
   meta.className = 'toc-meta';
   percent.setAttribute('data-read-pct', '');
   meta.append(root.lang.startsWith('en') ? 'Read ' : '已读 ', percent);
-  const heading = side.querySelector('.toc-head');
+  const heading = side?.querySelector('.toc-head');
   function placeProgress() {
+    if (!heading) return;
     // Keep the percentage in view if the list exceeds the available sidebar height.
     toc.after(meta);
     if (side.clientHeight && side.scrollHeight > side.clientHeight) heading.append(meta);
@@ -149,29 +170,36 @@
     }
     const distance = root.scrollHeight - innerHeight;
     const progress = distance > 2 ? Math.min(1, Math.max(0, window.scrollY / distance)) : 1;
-    toc.style.setProperty('--read-progress', progress * 100 + '%');
-    const label = Math.round(progress * 100) + '%';
-    if (percent.textContent !== label) percent.textContent = label;
+    if (heading) {
+      toc.style.setProperty('--read-progress', progress * 100 + '%');
+      const label = Math.round(progress * 100) + '%';
+      if (percent.textContent !== label) percent.textContent = label;
+    }
     if (distance <= 2) {
       current = items.find(item => item.link.hash === location.hash) || items[0];
     } else if (window.scrollY >= distance - 2) {
       current = items[items.length - 1];
     }
     if (current === active) return;
-    if (active) active.link.classList.remove('is-active');
+    if (active) {
+      active.link.classList.remove('is-active');
+      active.link.removeAttribute('aria-current');
+    }
     active = current;
     current.link.classList.add('is-active');
+    current.link.setAttribute('aria-current', 'location');
   }
-  window.addEventListener('scroll', () => {
+  function scheduleHighlight() {
     if (!pending) requestAnimationFrame(highlight);
     pending = true;
-  }, { passive: true });
+  }
+  window.addEventListener('scroll', scheduleHighlight, { passive: true });
   window.addEventListener('hashchange', highlight);
   button?.addEventListener('click', placeProgress);
   window.addEventListener('resize', placeProgress);
   window.addEventListener('resize', highlight);
   window.addEventListener('load', highlight);
-  new ResizeObserver(highlight).observe(document.querySelector('.bench-content'));
+  new ResizeObserver(scheduleHighlight).observe(document.querySelector('.bench-content'));
   highlight();
   placeProgress();
   document.fonts.ready.then(placeProgress);

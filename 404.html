@@ -44,7 +44,7 @@
       }
 
       // '/en/', '/en/overview.html', '/cn/code.html', '/zh-CN/' -> '/en-US/...', '/...'
-      var mc = /^\/([^/]+)(\/(?:(?:index|pro-overview|base|resources|overview|code|web|office|security|special-tracks|deskeval-slides)\.html)?)?$/i.exec(pathname);
+      var mc = /^\/([^/]+)(\/(?:(?:index|base|resources|overview|code|web|office|security|special-tracks|deskeval-slides)\.html)?)?$/i.exec(pathname);
       if (mc) {
         var cKey = mc[1].toLowerCase();
         if (Object.prototype.hasOwnProperty.call(ALIAS_TO_PREFIX, cKey)) {
@@ -76,19 +76,19 @@
 
     })();
   </script>
-  <link rel="stylesheet" href="/wbds-detail.css?v=dc3a37b2">
-  <link rel="stylesheet" href="/wbds-chrome.css?v=c031d233">
+  <link rel="stylesheet" href="/wbds-detail.css?v=87a68da7">
+  <link rel="stylesheet" href="/wbds-chrome.css?v=d17dcad8">
   <style>
     html.is-redirecting body{opacity:0;pointer-events:none}
     .nf-wrap{max-width:640px;margin:0 auto;padding:96px 28px 120px;text-align:center}
-    .nf-code{display:inline-flex;align-items:center;height:28px;padding:0 12px;border-radius:var(--wb-radius-pill);background:rgba(40,184,148,.12);color:var(--wb-brand-primary);font-family:var(--wb-font-mono);font-size:12px;font-weight:650;letter-spacing:.08em;margin-bottom:20px}
+    .nf-code{display:inline-flex;align-items:center;height:28px;padding:0 12px;border-radius:var(--wb-radius-pill);background:var(--wash);color:var(--wb-brand-primary);font-family:var(--wb-font-mono);font-size:12px;font-weight:650;letter-spacing:.08em;margin-bottom:20px}
     .nf-wrap h1{font-size:30px;line-height:1.25;font-weight:650;letter-spacing:-.02em;color:var(--wb-text-heading);margin-bottom:12px}
     .nf-wrap p{font-size:14.5px;line-height:1.7;color:var(--wb-text-secondary);margin-bottom:28px}
     .nf-actions{display:flex;flex-wrap:wrap;justify-content:center;gap:10px}
     .nf-btn{display:inline-flex;align-items:center;justify-content:center;height:38px;padding:0 18px;border-radius:var(--wb-radius-sm);border:1px solid var(--wb-border-strong);background:var(--wb-surface-1);color:var(--wb-text-heading);font-size:13.5px;font-weight:600;transition:border-color .16s ease,color .16s ease,background .16s ease}
     .nf-btn:hover{border-color:var(--wb-brand-primary);color:var(--wb-brand-primary)}
     .nf-btn--primary{background:var(--wb-brand-primary);border-color:var(--wb-brand-primary);color:#fff}
-    .nf-btn--primary:hover{background:#22a282;border-color:#22a282;color:#fff}
+    .nf-btn--primary:hover{background:#255447;border-color:#22a282;color:#fff}
   </style>
 </head>
 <body class="lang-en">
@@ -97,11 +97,28 @@
   <div class="bench-spacer"></div>
   <header class="bench-mast">
     <div class="bench-width bench-bar">
-      <a class="bench-brand zh" href="/"><img class="brand" src="/static/img/bench/compact.svg" alt="Tencent WorkBuddy Bench Pro"></a>
-      <a class="bench-brand en" href="/en-US/"><img class="brand" src="/static/img/bench/compact.svg" alt="Tencent WorkBuddy Bench Pro"></a>
-      <nav class="bench-langs">
-        <button data-lang-btn="zh">中文</button><span>/</span><button data-lang-btn="en">EN</button>
-      </nav>
+      <a class="bench-brand zh" href="/"><img class="brand" src="/static/img/bench/compact.svg" alt="Tencent WorkBuddy Bench"></a>
+      <a class="bench-brand en" href="/en-US/"><img class="brand" src="/static/img/bench/compact.svg" alt="Tencent WorkBuddy Bench"></a>
+      <!-- nav:begin -->
+      <nav class="bench-nav zh" aria-label="主导航"><a href="/">排行榜</a><a href="/overview.html">概览</a><a href="/research/">研究<span class="bench-new" aria-hidden="true">NEW</span></a><a href="/resources.html">资源</a></nav>
+      <nav class="bench-nav en" aria-label="Main navigation"><a href="/en-US/">Leaderboard</a><a href="/en-US/overview.html">Overview</a><a href="/en-US/research/">Research<span class="bench-new" aria-hidden="true">NEW</span></a><a href="/en-US/resources.html">Resources</a></nav>
+      <button class="bench-langs zh" type="button" data-lang-btn="en" translate="no" title="Switch to English" aria-label="中文，切换到英文">
+        <svg width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.55" aria-hidden="true">
+          <circle cx="10" cy="10" r="8.6"/>
+          <ellipse cx="10" cy="10" rx="3.7" ry="8.6"/>
+          <path d="M1.4 10h17.2"/>
+        </svg>
+        <span>中文</span>
+      </button>
+      <button class="bench-langs en" type="button" data-lang-btn="zh" translate="no" title="切换到中文" aria-label="EN, switch to Chinese">
+        <svg width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.55" aria-hidden="true">
+          <circle cx="10" cy="10" r="8.6"/>
+          <ellipse cx="10" cy="10" rx="3.7" ry="8.6"/>
+          <path d="M1.4 10h17.2"/>
+        </svg>
+        <span>EN</span>
+      </button>
+      <!-- nav:end -->
     </div>
   </header>
   <main class="nf-wrap">
@@ -117,8 +134,8 @@
     <div class="nf-actions">
       <a class="nf-btn nf-btn--primary zh" href="/">返回首页</a>
       <a class="nf-btn nf-btn--primary en" href="/en-US/">Back to Home</a>
-      <a class="nf-btn zh" href="/pro-overview.html">Pro 概览</a>
-      <a class="nf-btn en" href="/en-US/pro-overview.html">Pro overview</a>
+      <a class="nf-btn zh" href="/overview.html">概览</a>
+      <a class="nf-btn en" href="/en-US/overview.html">Overview</a>
       <a class="nf-btn zh" href="/research/">研究</a>
       <a class="nf-btn en" href="/en-US/research/">Research</a>
     </div>

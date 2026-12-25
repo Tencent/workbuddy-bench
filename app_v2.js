@@ -1,7 +1,7 @@
-// Base leaderboard. The static build and the browser use the same model marks
+// WorkBuddy Bench 1.0 leaderboard. The static build and the browser use the same model marks
 // and score rendering. Score data and harness membership live in data.js and roster.js.
 
-// The Base leaderboard displays CodeBuddy Code only.
+// The 1.0 leaderboard displays CodeBuddy Code only.
 const BASE_HARNESSES = {
   cbc: { label: "CodeBuddy Code", scores: "scores" },
   // claude: { label: "Claude Code", scores: "scores_cc" },
@@ -12,6 +12,11 @@ const PUBLIC_MODELS = (window.WB_ROSTER || []).filter(m => m.home !== false);
 const TRACKS = window.WB_TRACKS;
 
 const PLACEHOLDER = "—";
+const SCORE_UNIT = '<span class="score-unit">%</span>';
+const AVG_EXCLUSION = {
+  en: "Some models refuse certain Security tasks, requiring separate analysis; Security is therefore excluded from Avg.",
+  zh: "Security 赛道部分模型存在拒答情况，需独立分析，故不并入 Avg。",
+};
 
 // ---- score helpers ----
 // Score strings may carry multiple reasoning-mode runs, e.g.
@@ -106,31 +111,31 @@ function renderToolbar() {
 }
 */
 
-function renderSummary() {
-  const { cols, rows, coreN } = SUMMARY;
-  const sorted = [...rows].sort((a, b) => {
+// Use the same order for ties and missing values in both views.
+function sortedRows({ key, dir }) {
+  return [...SUMMARY.rows].sort((a, b) => {
     // placeholder rows always sink to the bottom
     if (a.placeholder !== b.placeholder) return a.placeholder ? 1 : -1;
-    let av, bv;
-    if (SORT.key === "__model") {
-      av = a.model.label.toLowerCase(); bv = b.model.label.toLowerCase();
-      return av < bv ? SORT.dir : av > bv ? -SORT.dir : 0;
+    if (key === "__model") {
+      const av = a.model.label.toLowerCase(), bv = b.model.label.toLowerCase();
+      return av < bv ? -dir : av > bv ? dir : 0;
     }
-    if (SORT.key === "__avg") { av = a.avg; bv = b.avg; }
-    else { av = a.cells[SORT.key]; bv = b.cells[SORT.key]; }
-    av = av == null ? -Infinity : av; bv = bv == null ? -Infinity : bv;
-    return (av - bv) * SORT.dir;
+    const av = key === "__avg" ? a.avg : a.cells[key];
+    const bv = key === "__avg" ? b.avg : b.cells[key];
+    if (av == null || bv == null) return Number(av == null) - Number(bv == null);
+    return (av - bv) * dir;
   });
+}
 
-  // Show every evaluated model inline (no top-N collapse) — the page scrolls
-  // naturally instead of the leaderboard living in its own tall inner scroll box.
-  const visible = sorted;
+function renderSummary() {
+  const { cols, rows, coreN } = SUMMARY;
+  const visible = sortedRows(SORT);
 
   const direction = key => SORT.key === key ? ` aria-sort="${SORT.dir === -1 ? "descending" : "ascending"}"` : "";
   const sortedCls = key => SORT.key === key ? " is-sorted" : "";
   const head = `
     <tr>
-      <th class="col-model sortable${sortedCls("__model")}" data-sort="__model"${direction("__model")}>Models (${rows.length})
+      <th class="col-model sortable${sortedCls("__model")}" data-sort="__model"${direction("__model")}><button type="button" class="lb-sort">Models (${rows.length})</button>
         <span class="lb-step">
           <button type="button" aria-label="上一列 / Previous column" disabled><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M13 4L7 10L13 16"/></svg></button>
           <button type="button" aria-label="下一列 / Next column"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M7 4L13 10L7 16"/></svg></button>
@@ -140,9 +145,9 @@ function renderSummary() {
         const label = trackHeaderLabel(c.track);
         const abbreviated = label !== c.track.short;
         const title = abbreviated ? `${c.track.short} — ${c.track.metric}` : c.track.metric;
-        return `<th class="c-track sortable${sortedCls(c.track.name)}" data-sort="${escapeHtml(c.track.name)}" title="${escapeHtml(title)}"${direction(c.track.name)}>${escapeHtml(label)}</th>`;
+        return `<th class="c-track sortable${sortedCls(c.track.name)}" data-sort="${escapeHtml(c.track.name)}" title="${escapeHtml(title)}"${direction(c.track.name)}><button type="button" class="lb-sort">${escapeHtml(label)}</button></th>`;
       }).join("")}
-      <th class="col-avg sortable${sortedCls("__avg")}" data-sort="__avg"${direction("__avg")}>Avg</th>
+      <th class="col-avg sortable${sortedCls("__avg")}" data-sort="__avg"${direction("__avg")}><button type="button" class="lb-sort" aria-describedby="avg-note avg-exclusion">Avg</button></th>
     </tr>`;
 
   const body = visible.map(r => {
@@ -150,13 +155,13 @@ function renderSummary() {
       const v = r.cells[c.track.name];
       if (v == null) return `<td class="c-track cell-empty">${PLACEHOLDER}</td>`;
       const best = v === MAXIMA[c.track.name];
-      return `<td class="c-track cell-score${best ? " cell-best" : ""}">${v.toFixed(1)}</td>`;
+      return `<td class="c-track cell-score${best ? " cell-best" : ""}">${v.toFixed(1)}${SCORE_UNIT}</td>`;
     }).join("");
     const avgBest = r.avg != null && r.avg === MAXIMA.__avg;
     const partial = r.avg != null && r.cov < coreN;
     const avgCell = r.avg == null
       ? `<td class="col-avg"><span class="cell-empty">${PLACEHOLDER}</span></td>`
-      : `<td class="col-avg" title="mean of ${r.cov}/${coreN} core tracks${partial ? " (partial coverage)" : ""}"><span class="avgnum${avgBest ? " best" : ""}${partial ? " avg-partial" : ""}">${r.avg.toFixed(1)}${partial ? "<sup>*</sup>" : ""}</span></td>`;
+      : `<td class="col-avg" title="mean of ${r.cov}/${coreN} core tracks${partial ? " (partial coverage)" : ""}"><span class="avgnum${avgBest ? " best" : ""}${partial ? " avg-partial" : ""}">${r.avg.toFixed(1)}${SCORE_UNIT}${partial ? "<sup>*</sup>" : ""}</span></td>`;
     return `
       <tr class="mrow${r.placeholder ? " row-placeholder" : ""}" data-model="${escapeHtml(r.model.key)}">
         <td class="col-model"><div class="mc">${window.WBModel.render(r.model.label, r.model.brand || r.model.vendor)}</div></td>
@@ -165,11 +170,12 @@ function renderSummary() {
       </tr>`;
   }).join("");
 
-  const partialNote = rows.some(r => r.avg != null && r.cov < coreN)
-    ? '<span class="zh"> * 表示仅覆盖部分核心项。</span><span class="en"> * marks partial coverage.</span>' : "";
+  // Keep both Avg notes visible even when the evaluation details are collapsed.
+  const avgNote = {
+    en: "Avg is the unweighted mean over evaluated core tracks; * marks partial coverage.",
+    zh: "Avg 为已评测核心赛道的无加权平均；* 表示该模型未覆盖全部核心赛道。",
+  };
   const noteLines = [
-    { en: `Some models refuse certain Security tasks, requiring separate analysis; Security is therefore excluded from Avg.`,
-      zh: `Security 赛道部分模型存在拒答情况，需独立分析，故不并入 Avg。` },
     { en: `Code uses hidden-test scores; Web uses rubric scoring with rule, LLM/VLM and agent judges; Office blends rule checks and an LLM judge with per-task weights.`,
       zh: `Code 采用隐藏测试得分；Web 采用 rule、LLM/VLM 和 agent judge 的 rubric 评分；Office 采用 Rule 检查与 LLM Judge 的按任务加权融合评分。` },
     { en: `Scores are 3-run averages in think mode.`,
@@ -180,9 +186,8 @@ function renderSummary() {
       zh: `harness 设置：上下文窗口统一为 200k，自动压缩阈值统一；禁用 WebSearch 与 AskUserQuestion 工具。` },
     { en: `To facilitate automated testing, we evaluate on the CodeBuddy Code harness; the harness in WorkBuddy is derived from the same codebase as the CodeBuddy Code harness.`,
       zh: `为方便自动化测试，我们基于 CodeBuddy Code harness 进行评测；WorkBuddy 中的 harness 为 CodeBuddy Code harness 的同源衍生。` },
-    // Former second harness version: claude-code:2.1.187.
-    { en: `Evaluation uses codebuddy-code:2.109.3. Results may vary across versions.`,
-      zh: `评测使用 codebuddy-code:2.109.3，版本更新可能影响结果。` },
+    { en: `Evaluation is pinned to specific harness builds — codebuddy-code:2.109.3 and claude-code:2.1.187; metrics may shift as harness versions evolve.`,
+      zh: `评测固定在特定 harness 构建上 —— codebuddy-code:2.109.3 与 claude-code:2.1.187；随 harness 版本演进，指标可能变化。` },
     { en: `The Hy (Hunyuan) endpoint in this evaluation is served first-party by its provider; the other models are accessed through third-party serving endpoints, whose parameter configuration and request handling may affect metrics.`,
       zh: `本次评测中 Hy（混元）端点由其提供方第一方部署；其余模型通过第三方推理端点接入，第三方的参数配置与请求处理可能影响指标。` },
     { en: `This leaderboard is a research preview intended solely for research purposes and will continue to evolve with models and harnesses.`,
@@ -190,14 +195,16 @@ function renderSummary() {
     { en: `This is the Leaderboard metrics snapshot v1.3, updated on December 18, 2026.`,
       zh: `当前为 Leaderboard 指标快照 v1.3，更新于 2026 年 12 月 18 日。` },
   ];
-  const note = `<ul class="lb-note-list">${noteLines.map(l => `<li class="lb-note-line"><span class="en">${l.en}</span><span class="zh">${l.zh}</span></li>`).join("")}</ul>`;
+  const bilingual = line => `<span class="en">${line.en}</span><span class="zh">${line.zh}</span>`;
+  const note = `<ul class="lb-note-list">${noteLines.map(l => `<li class="lb-note-line">${bilingual(l)}</li>`).join("")}</ul>`;
 
   return `
     <div class="lb-card">
       <table class="lb-table" style="--scores:${cols.length + 1}"><thead>${head}</thead><tbody>${body}</tbody></table>
     </div>
     <div class="lb-note">
-      <p><span class="zh">Avg 为已测核心项的算术平均值，不含 Security。</span><span class="en">Avg is the mean of evaluated core tracks, excluding Security.</span>${partialNote}</p>
+      <p id="avg-note">${bilingual(avgNote)}</p>
+      <p id="avg-exclusion">${bilingual(AVG_EXCLUSION)}</p>
       <details><summary><span class="zh">评测说明</span><span class="en">Evaluation notes</span></summary>${note}</details>
     </div>`;
 }
@@ -207,9 +214,9 @@ function repaintSummary() {
   const offset = app.querySelector?.(".lb-card")?.scrollLeft;
   const expanded = app.querySelector?.(".lb-note details")?.open;
   app.innerHTML = renderSummary();
-  if (offset) app.querySelector(".lb-card").scrollLeft = offset;
   if (expanded) app.querySelector(".lb-note details").open = true;
   wire();
+  if (offset) app.querySelector(".lb-card").scrollLeft = offset;
 }
 function repaint(initial = false) {
   SUMMARY = buildSummary();
@@ -238,9 +245,23 @@ function wire() {
     }));
     card.addEventListener("scroll", update, { passive: true });
     tableResize?.disconnect();
-    tableResize = new ResizeObserver(update);
+    // In the scrollable layout, show the overall score next to the fixed model name.
+    const alignScores = () => {
+      const table = card.querySelector("table");
+      const narrow = buttons[0].offsetWidth > 0;
+      if (narrow !== table.rows[0].cells[1].classList.contains("col-avg")) {
+        for (const row of table.rows) {
+          const avg = row.querySelector(".col-avg");
+          if (narrow) row.cells[0].after(avg);
+          else row.append(avg);
+        }
+        card.scrollLeft = 0;
+      }
+      update();
+    };
+    tableResize = new ResizeObserver(() => requestAnimationFrame(alignScores));
     tableResize.observe(card);
-    update();
+    alignScores();
   }
   /* Previous two-harness toolbar events.
   document.querySelectorAll(".lb-scaffold button[data-scaffold]").forEach(b => {
@@ -258,6 +279,7 @@ function wire() {
       if (SORT.key === key) SORT.dir = -SORT.dir;
       else SORT = { key, dir: key === "__model" ? 1 : -1 };
       repaintSummary();
+      if (!event.detail) document.querySelector(".is-sorted .lb-sort")?.focus({ preventScroll: true });
     });
   });
 }

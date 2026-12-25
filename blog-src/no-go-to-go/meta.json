@@ -7,11 +7,13 @@
   "cover_size": [1280, 720],
   "authors": ["Eason Shi"],
   "zh": {
+    "short_title": "No-Go to Go：大模型如何下围棋？",
     "title": "No-Go to Go: AlphaGo 十年后，大模型如何下围棋？",
     "subtitle": "How Frontier Models Play Go Ten Years After AlphaGo",
     "summary": "把同一批前沿大模型放进同一副 9×9 围棋盘，通过纯文本、纯视觉、代码工程三种下法与五种评测设定，同一批模型的排名彻底翻盘。"
   },
   "en": {
+    "short_title": "No-Go to Go: How LLMs play Go",
     "title": "No-Go to Go: How Frontier Models Play Go Ten Years After AlphaGo",
     "summary": "Place the same frontier LLMs in front of one 9×9 Go board across three play modes (text, pure vision, code engineering) and five evaluation settings, and the leaderboard flips completely."
   }

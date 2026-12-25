@@ -1,188 +1,28 @@
-/* Pro, Research and Resources */
-@font-face {
-  font-family: "Bench UI SC";
-  src: url("/static/fonts/notosanssc-ui.woff2") format("woff2");
-  font-weight: 100 900;
-  font-display: swap;
-}
-:root { --wb-cjk: "Bench UI SC" }
-.bench-content { color: var(--ink); font-size: 16px; line-height: 1.5 }
+/* Research and Resources */
+.bench-content { container-type: inline-size; color: var(--ink); font-size: 16px; line-height: 1.5 }
 .bench-content :is(h2, p) { margin: 0 }
 .bench-content a { color: inherit; text-decoration: none }
-/* Mirrored scores. Keep the centre column and the two plot widths fixed across rows. */
-.pro-results { container-type: inline-size }
-.pro-board {
-  --pair: 154px;
-  width: 100%; border-collapse: collapse; table-layout: fixed; text-align: left;
-  font-variant-numeric: tabular-nums;
-}
-.pro-board :is(th,td) { padding: 0; vertical-align: middle }
-.pro-board th:first-child { width: 29%; padding-left: 18px }
-.pro-board .pro-value { padding-inline: 10px 20px }
-.pro-board thead th {
-  height: 43px; background: #f2f6f4; border-block: 1px solid #d2e1d9;
-  color: #38554b; font-size: 13px; font-weight: 570; letter-spacing: .025em;
-}
-.pro-board tbody tr { height: clamp(52px, 4vw, 60px); border-bottom: 1px solid var(--line) }
-.pro-board tbody tr:last-child { border-color: var(--rule) }
-.pro-board tbody th div { display: flex; align-items: center; gap: 12px; font-size: 16px }
-.pro-chart {
-  display: grid; align-items: center; text-align: center;
-  grid-template-columns: minmax(0,1fr) var(--pair) minmax(0,1fr);
-}
-.pro-chart .is-base { --stroke: #319a7c; --tint: #d9f1e8 }
-.pro-chart .is-bonus { --stroke: #6d8ad9; --tint: #e5ecff }
-.pro-key { display: inline-flex; align-items: center; justify-content: center; gap: 7px }
-.pro-key::before, .pro-bar {
-  background: var(--tint); box-shadow: inset 0 0 0 1.4px var(--stroke); border-radius: 3px;
-}
-.pro-key::before { content: ""; width: 14px; height: 9px; border-radius: 2px }
-.pro-bar { height: 16px }
-.pro-bar.is-base { justify-self: end }
-.pro-score {
-  display: grid; grid-template-columns: 1fr auto 1fr; gap: 7px; justify-self: center;
-  font-size: 17px; font-weight: 460; letter-spacing: -.025em; color: #768580;
-}
-.pro-score span { min-width: 2.85em; color: var(--ink); font-weight: 590 }
-#pro-note { color: var(--wb-text-tertiary); font-size: 12.5px; margin: 12px 0 0; line-height: 1.6 }
-@container (max-width: 910px) {
-  .pro-board { --pair: 136px }
-  .pro-board th:first-child { width: 246px; padding-left: 14px }
-  .pro-board tbody th div { font-size: 15px; gap: 10px }
-  .pro-board .pro-value { padding-inline: 8px 14px }
-  .pro-score { font-size: 16px; gap: 5px }
-  .pro-bar { height: 14px }
-}
-@container (max-width: 640px) {
-  .pro-board { --pair: 124px }
-  .pro-board, .pro-board :is(thead,tbody) { display: block }
-  .pro-board tr { display: grid; padding-inline: 10px; gap: 6px }
-  .pro-board thead tr {
-    grid-template-columns: 1fr auto; align-items: center; height: 38px;
-    background: #f2f6f4; border-block: 1px solid #d2e1d9;
-  }
-  .pro-board thead th { height: auto; font-size: 12px; border: none; background: none }
-  .pro-board th:first-child, .pro-board .pro-value { width: auto; padding: 0 }
-  .pro-board thead .pro-chart { display: flex; gap: 14px }
-  .pro-heading { display: none }
-  .pro-key { gap: 5px }
-  .pro-key::before { width: 11px; height: 8px }
-  .pro-board tbody tr { height: auto; padding-block: 10px }
-  .pro-board tbody th div { font-size: 14px; gap: 7px }
-  .pro-bar { height: 12px; border-radius: 2px }
-  .pro-score { font-size: 15px; gap: 4px }
-  #pro-note { font-size: 12px }
-}
-@container (max-width: 356px) {
-  .pro-board { --pair: 112px }
-  .pro-board tr { padding-inline: 6px }
-  .pro-score { font-size: 14px; gap: 3px }
-}
-
-/* One shared vertical scale across the three work scenarios. */
-.stack-base { --segment: #087c60 }
-.stack-bonus { --segment: #85d4b3 }
-.pro-charts {
-  display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: clamp(12px, 1.4vw, 21px);
-  margin-top: 24px;
-}
-.pro-figure {
-  container-type: inline-size; margin: 0; padding: clamp(11px, 1.21vw, 18px);
-  border: 1px solid var(--line); border-radius: 7px; scroll-snap-align: start;
-}
-.pro-figure figcaption { font-weight: 620; font-size: clamp(16px, 7cqi, 20px); letter-spacing: -.025em }
-.pro-plot {
-  --plot: clamp(116px, 55cqi, 158px);
-  --foot: clamp(24px, 11cqi, 31px);
-  position: relative; display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); align-items: end;
-  height: calc(var(--plot) + var(--foot)); margin-top: clamp(12px, 6cqi, 17px);
-}
-.pro-plot::before {
-  content: ""; position: absolute; inset: 0 0 var(--foot);
-  background: linear-gradient(to bottom, #d4e0da 1px, transparent 1px) 0 0/100% 25%;
-  mask-image: repeating-linear-gradient(to right, #000 0 4px, transparent 4px 8px);
-  border-bottom: 1px solid var(--rule);
-}
-.pro-column {
-  position: relative; display: flex; align-items: center; flex-direction: column;
-  width: 100%; height: calc(var(--plot) * var(--height-ratio) + var(--foot));
-  border: 0; background: none; padding: 0; cursor: pointer; color: inherit; -webkit-tap-highlight-color: transparent;
-}
-.pro-stack { display: flex; flex-direction: column; flex: 1; width: 38%; max-width: 18px; border-radius: 2px 2px 0 0; overflow: hidden }
-.pro-stack span { background-color: var(--segment) }
-.pro-mark { flex: none; display: flex; align-items: end; height: var(--foot) }
-.pro-mark .vendor { width: clamp(15px, 7.6cqi, 21px); height: auto; aspect-ratio: 1 }
-.pro-column[data-active] .pro-stack { filter: saturate(1.2) brightness(.87) }
-.pro-column[data-active] .vendor { filter: brightness(.84) }
-.pro-tip {
-  position: fixed; z-index: 110; pointer-events: none;
-  width: max-content; min-width: 176px; max-width: calc(100vw - 24px); padding: 12px 15px;
-  border: 1px solid var(--rule); background: white; border-radius: 7px; box-shadow: 0 4px 18px #133a301a;
-  color: var(--muted); font-size: 12px; font-variant-numeric: tabular-nums;
-}
-.pro-tip strong { font-size: 14px; font-weight: 620; color: var(--ink); letter-spacing: -.02em; overflow-wrap: anywhere }
-.pro-tip div { display: flex; align-items: center; gap: 7px; margin-top: 6px }
-.pro-tip div:first-of-type { margin: 3px 0 9px; padding-bottom: 9px; border-bottom: 1px solid var(--line) }
-.pro-tip :is(b,span) { margin-left: auto; padding-left: 8px }
-.pro-tip b { font-weight: 600; font-size: 14px; color: var(--ink) }
-.pro-tip .stack-base::before, .pro-tip .stack-bonus::before {
-  content: ""; width: 9px; height: 9px; border-radius: 2px; background: var(--segment);
-}
-@media (max-width: 580px) {
-  .pro-charts {
-    grid-template-columns: repeat(3, min(85%, 292px)); overflow-x: auto; margin-top: 18px;
-    scroll-snap-type: x mandatory; overscroll-behavior-x: contain; scrollbar-width: thin;
-  }
-  .pro-figure { padding: 16px }
-}
-
-/* Pro overview */
-.pro-intro .bench-heading { margin-bottom: 12px }
-.pro-intro .bench-heading a { display: inline-flex; align-items: center; gap: 6px; color: var(--green); font-size: 14px; font-weight: 550 }
-.pro-intro a:hover { text-decoration: underline }
-.pro-dataset { color: var(--wb-text-body); line-height: 1.75 }
-.pro-dataset > p:first-child { color: var(--muted); margin-bottom: 26px }
-.pro-dataset h2 {
-  margin: 0; padding: 20px 0; background: var(--dash) top left/100% 1px no-repeat;
-  color: var(--ink); font-size: 21px; font-weight: 620; letter-spacing: -.02em; line-height: 1.45;
-  scroll-margin-top: calc(var(--topbar-h) + 16px);
-}
-.pro-dataset p { margin-bottom: 20px }
-.pro-dataset h2:last-child { padding-bottom: 0 }
-@media (max-width: 610px) {
-  .pro-intro .bench-heading a { font-size: 13px; gap: 3px }
-  .pro-dataset { font-size: 15px }
-  .pro-dataset h2 { padding-block: 16px; font-size: 18px }
-}
-
-/* Compact article link on both Pro pages. */
-:is(.bench-home, .pro-overview) .bench-feature {
-  display: flex; align-items: center; overflow: hidden; margin-top: 30px; min-height: 128px;
-  background: #eef8f3; border: 1px solid #d8e9e0; border-radius: 7px;
-}
-.feature-art { width: 33%; align-self: stretch; flex: none; position: relative }
-.feature-art img {
-  position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover;
-  mask-image: linear-gradient(to right, black 76%, transparent);
-}
-.feature-copy { flex: 1; min-width: 0; padding: 22px 14px 24px 12px }
-.feature-copy p { color: var(--green); font-size: 14px; font-weight: 580; letter-spacing: .045em; margin-bottom: 10px }
-.feature-copy h2 { font-size: clamp(18px,1.55vw,22px); font-weight: 605; line-height: 1.4; letter-spacing: -.02em; text-wrap: balance }
-.feature-copy h2:lang(zh), .posts .bench-feature h2:lang(zh) { word-break: keep-all; text-wrap: wrap }
-:is(.bench-home, .pro-overview) .bench-feature > svg { width: 24px; color: var(--green); margin: 0 3.6% 0 auto; flex: none }
-
 .bench-cards { --card-gap: clamp(19px, 1.7vw, 26px); display: grid; gap: var(--card-gap); grid-template-columns: repeat(2,minmax(0,1fr)) }
+@container (min-width: 1120px) {
+  .bench-cards { grid-template-columns: repeat(3,minmax(0,1fr)) }
+}
 .bench-card { display: flex; flex-direction: column; border: 1px solid #dfe9e3; border-radius: 7px; overflow: hidden }
 .bench-card h2 { font-size: clamp(18px,1.43vw,21px); line-height: 1.4; letter-spacing: -.02em; font-weight: 640 }
 .jump { width: 20px; height: 20px; flex: none; color: var(--green) }
 .posts { --cover-ratio: 1.95 }
 .bl-art { overflow: hidden; aspect-ratio: var(--cover-ratio); background: var(--wash) }
 .bl-art :is(picture,img,svg) { width: 100%; height: 100%; object-fit: cover; display: block }
-.posts .bench-feature { grid-column: 1 / -1 }
 @media (min-width: 611px) {
-  /* A double-width cover keeps the same height as the single cards below it. */
+  .posts .bench-feature { grid-column: span 2 }
+  /* Keep the double-width cover level with single-card covers in either grid. */
   .posts .bench-feature .bl-art { aspect-ratio: auto; position: relative; padding-top: calc((100% - var(--card-gap) - 2px) / 2 / var(--cover-ratio)) }
   .posts .bench-feature .bl-art img { position: absolute; inset: 0 }
+}
+@container (width < 1120px) {
+  .posts .bench-feature .bl-copy:has(.jump:only-child) {
+    display: grid; grid-template-columns: 1fr auto; gap: 16px; align-items: center;
+  }
+  .posts .bench-feature .bl-credits:has(> .jump:only-child) { margin: 0; padding: 0 }
 }
 .bl-copy { display: flex; flex: 1; flex-direction: column; padding: 20px 20px 17px }
 .bl-copy .title-sub { display: block; margin-top: 6px; font-size: 15px; line-height: 1.62; letter-spacing: 0; font-weight: 450 }
@@ -204,8 +44,6 @@
 .resource-label small { font-size: .74em; font-weight: 470; color: var(--muted); white-space: nowrap }
 .resource-label span { margin-left: auto; color: var(--muted); font-size: 15px; font-weight: 500; white-space: nowrap }
 @media (hover: hover) {
-  .pro-board tbody tr:hover { background: #eff7f2 }
-  :is(.bench-home, .pro-overview) .bench-feature:hover { background: #e4f3ea; border-color: #9ecbb8 }
   .bench-card:hover { border-color: #83bfa6; color: var(--green) }
 }
 @media (max-width: 1260px) {
@@ -216,8 +54,6 @@
   .bl-copy .title-sub { font-size: 14px }
 }
 @media (max-width: 1120px) {
-  .feature-copy { padding: 16px 12px }
-  :is(.bench-home, .pro-overview) .bench-feature { min-height: 112px }
   .resource-label { gap: 8px }
   .resource-label span { font-size: 13px }
 }
@@ -226,21 +62,6 @@
   .resource-label small { display: block; margin-top: 2px }
   .resource-label .jump { width: 17px }
 }
-@media (max-width: 980px) {
-  .feature-copy p { font-size: 12px; margin-bottom: 6px }
-  :is(.bench-home, .pro-overview) .bench-feature > svg { width: 20px }
-}
-@media (max-width: 775px) {
-  :is(.bench-home, .pro-overview) .bench-feature { margin-top: 24px }
-}
 @media (max-width: 610px) {
   .bench-cards { grid-template-columns: 100% }
-  .feature-art { width: 32% }
-  .feature-copy { padding: 14px 8px 15px }
-  .feature-copy h2 { font-size: 15.5px }
-  .feature-copy p { font-size: 11px; margin-bottom: 5px }
-  :is(.bench-home, .pro-overview) .bench-feature > svg { width: 16px }
-}
-@media (max-width: 375px) {
-  :is(.bench-home, .pro-overview) .bench-feature > svg { display: none }
 }

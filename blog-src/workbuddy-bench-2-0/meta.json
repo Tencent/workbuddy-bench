@@ -1,0 +1,15 @@
+{
+  "slug": "workbuddy-bench-2-0",
+  "featured": true,
+  "placeholder": true,
+  "cover": "/static/img/bench/construction.svg",
+  "cover_size": [1280, 480],
+  "zh": {
+    "title": "WorkBuddy Bench 2.0 的设计与评测方法",
+    "summary": "筹备中"
+  },
+  "en": {
+    "title": "WorkBuddy Bench 2.0 design and evaluation",
+    "summary": "Coming soon"
+  }
+}

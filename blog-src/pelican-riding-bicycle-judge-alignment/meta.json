@@ -12,11 +12,13 @@
     "Xilai Fan"
   ],
   "zh": {
+    "short_title": "从鹈鹕骑车看模型评测的偏好偏差",
     "title": "比真人还一致的评委：从鹈鹕骑车看模型评测的偏好偏差",
     "subtitle": "More Consistent Than Humans: What a Pelican on a Bicycle Reveals About LLM Judges",
     "summary": "在鹈鹕骑车矢量图盲评实验中，模型评委间与跨判法的一致率均高于人类之间，但模型与人类偏好却存在系统性偏差。"
   },
   "en": {
+    "short_title": "The pelican test for LLM judges",
     "title": "More Consistent Than Humans: What a Pelican on a Bicycle Reveals About LLM Judges",
     "summary": "In a blind pelican-on-a-bicycle SVG study, LLM judges agree across models and scoring methods more than humans do, yet diverge systematically from human preference."
   }

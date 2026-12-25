@@ -1,25 +1,17 @@
 // Display only. Labels and IDs in the score maps remain unchanged.
 window.WBModel = (() => {
-  // LobeHub Icons, MIT (static/img/bench/LICENSE.txt). One same-origin SVG for all boards.
+  // Official LobeHub color variants where available. OpenAI, MiMo and Z.ai use currentColor.
+  // The entire site reuses this one local sprite (MIT, static/img/bench/LICENSE.txt).
   const marks = {
-    Anthropic:     ["claude",     "#ad6045"],
-    DeepSeek:      ["deepseek",   "#536cbb"],
-    Google:        ["gemini",     "#476faf"],
-    Hunyuan:       ["hunyuan",    "#376da5"],
-    "Moonshot AI": ["kimi",       "#36465e"],
-    MiniMax:       ["minimax",    "#b45268"],
-    OpenAI:        ["openai",     "#267661"],
-    Qwen:          ["qwen",       "#575da8"],
-    StepFun:       ["stepfun",    "#3975ad"],
-    Xiaomi:        ["xiaomimimo", "#bc622e"],
-    Zhipu:         ["zai",        "#4859a1"],
+    Anthropic: "claude", DeepSeek: "deepseek", Google: "gemini", Hunyuan: "hunyuan",
+    "Moonshot AI": "kimi", MiniMax: "minimax", OpenAI: "openai", Qwen: "qwen",
+    StepFun: "stepfun", Xiaomi: "xiaomimimo", Zhipu: "zai",
   };
 
   function modelIcon(brand) {
-    const mark = marks[brand === "Moonshot" ? "Moonshot AI" : brand];
-    if (!mark) return '<span class="vendor" aria-hidden="true"></span>';
-    const [id, color] = mark;
-    return `<svg class="vendor" aria-hidden="true" viewBox="0 0 24 24" fill="${color}"><use href="/static/img/bench/models.svg#${id}"/></svg>`;
+    const id = marks[brand === "Moonshot" ? "Moonshot AI" : brand];
+    if (!id) return '<span class="vendor" aria-hidden="true"></span>';
+    return `<svg class="vendor" aria-hidden="true" viewBox="0 0 24 24" color="#151817"><use href="/static/img/bench/models.svg?v=ddd686b6#${id}"/></svg>`;
   }
 
   const brands = {
