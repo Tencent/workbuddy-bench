@@ -14,6 +14,7 @@ Usage (called by test.sh inside verifier container):
 """
 
 import argparse
+import codecs
 import json
 import re
 import xml.etree.ElementTree as ET
@@ -33,6 +34,10 @@ def _should_ignore_path(path: str) -> bool:
     return False
 
 
+# Git quotes either path independently, including octal escapes for UTF-8 bytes.
+_DIFF_HEADER = re.compile(r'diff --git (?:a/[^"]*|"a/(?:[^"\\]|\\.)*") (b/[^"]*|"b/(?:[^"\\]|\\.)*")')
+
+
 def parse_patch_files(patch_text: str) -> dict[str, list[str]]:
     """Extract modified files and their added lines from a unified diff."""
     files: dict[str, list[str]] = {}
@@ -42,11 +47,20 @@ def parse_patch_files(patch_text: str) -> dict[str, list[str]]:
         if line.startswith("Binary files"):
             current_file = None
             continue
-        match = re.match(r"^diff --git a/(.*) b/(.*)", line)
-        if match:
-            dest_path = match.group(2)
+        if line.startswith("diff --git "):
+            current_file = None
+            match = _DIFF_HEADER.fullmatch(line)
+            if not match:
+                continue
+            dest_path = match.group(1)
+            if dest_path.startswith('"'):
+                try:
+                    raw, _ = codecs.escape_decode(dest_path[1:-1].encode("utf-8"))
+                except ValueError:
+                    continue
+                dest_path = raw.decode("utf-8", errors="surrogateescape")
+            dest_path = dest_path.removeprefix("b/")
             if _should_ignore_path(dest_path):
-                current_file = None
                 continue
             current_file = dest_path
             files[current_file] = []
