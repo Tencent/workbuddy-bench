@@ -5,7 +5,7 @@
 # DeskEval-Slides: A Production-Aligned, Fine-Grained Benchmark for AI Presentation Generation
 
 [![Dataset](https://img.shields.io/badge/Dataset-WorkBuddy%20Bench-FFD21E)](https://huggingface.co/datasets/tencent/workbuddy-bench/tree/main)
-[![arXiv](https://img.shields.io/badge/arXiv-Coming%20Soon-b31b1b?logo=arxiv&logoColor=white)](#引用)
+[![arXiv](https://img.shields.io/badge/arXiv-DeskEval%20Slides-b31b1b?logo=arxiv&logoColor=white)](https://arxiv.org/pdf/2612.31455)
 
 </div>
 
@@ -155,12 +155,15 @@ tests/                离线回归测试
 
 ## 引用
 
-如果 DeskEval-Slides 对您的研究有所帮助，欢迎引用我们的论文（完整论文链接与正式 BibTeX 将在发表后更新）：
+如果 DeskEval-Slides 对您的研究有所帮助，欢迎引用我们的论文：
 
 ```bibtex
-@misc{deskeval-slides,
+@article{deskeval-slides2026,
   title  = {DeskEval-Slides: A Production-Aligned, Fine-Grained Benchmark for AI Presentation Generation},
   year   = {2026},
+  author = {Jiaxin Hong and Jian Hu and Kehan Wang and Yanpei Guo and Xinhao Zhong and Qianyu Li and Mengxuan Wu and Chonghua Liao and Hao Tan and Yinsong Liu and Yunfei Wu and Ziheng Qin and Yuhang Jiang and Xuanlei Zhao and Haiyang Guo and Wanbo Zhang and Zichang Tan and Mingjia Shi and Jason Li and Zheng Zhu and Shangchen Zhou and Kaijing Chen and Mingcai Jiang and Xiao Xiao and Weijie Chen and Zihan Xu and Ke Li and Yongxiang Hua and Zhixiang Wei and Xin Li and Xing Sun and Junyuan Hong and Yixiao Chen and Qiang Lin and Huazhe Xu and Atlas Wang and Haoyu Cao and Ruicheng Feng and Kai Wang},
+  url={https://arxiv.org/abs/2612.31455}, 
+  journal = {arXiv preprint arXiv:2612.31455},
 }
 ```
 
