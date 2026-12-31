@@ -58,7 +58,7 @@ def _int_or_none(value) -> int | None:
         return None
     try:
         number = int(value)
-    except (TypeError, ValueError):
+    except (TypeError, ValueError, OverflowError):
         return None
     return number if number >= 0 else None
 
@@ -68,9 +68,10 @@ def _unit_float(value) -> float | None:
         return None
     try:
         number = float(value)
-    except (TypeError, ValueError):
+    except (TypeError, ValueError, OverflowError):
         return None
-    if number < 0.0 or number > 1.0:
+    # A NaN would pass separate lower and upper rejection checks.
+    if not 0.0 <= number <= 1.0:
         return None
     return number
 
