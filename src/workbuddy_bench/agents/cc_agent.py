@@ -45,6 +45,7 @@ from harbor.models.trajectories.trajectory import Trajectory
 
 from workbuddy_bench.agents._usage import cached_input_tokens
 from workbuddy_bench.agents._agent_user import ensure_agent_user
+from workbuddy_bench.agents._logs_io import read_text_nofollow, write_text_nofollow
 
 # claude CLI's stream-json output, tee'd here inside the container (under /logs/agent).
 _OUTPUT_FILENAME = "cc-output.txt"
@@ -329,8 +330,10 @@ class CcAgent(BaseInstalledAgent):
         if trajectory:
             traj_path = self.logs_dir / "trajectory.json"
             try:
-                with open(traj_path, "w", encoding="utf-8") as fh:
-                    json.dump(trajectory.to_json_dict(), fh, indent=2, ensure_ascii=False)
+                write_text_nofollow(
+                    traj_path,
+                    json.dumps(trajectory.to_json_dict(), indent=2, ensure_ascii=False),
+                )
             except (OSError, AttributeError) as exc:
                 self.logger.debug("Failed writing trajectory.json: %s", exc)
             # Fill context token/cost from the trajectory's final metrics.
@@ -344,26 +347,27 @@ class CcAgent(BaseInstalledAgent):
 
     def _read_events(self) -> list[dict] | None:
         out = self.logs_dir / _OUTPUT_FILENAME
-        if not out.is_file():
+        try:
+            raw = read_text_nofollow(out)
+        except FileNotFoundError:
             self.logger.warning(
                 "claude output not found: %s — token/cost context will be empty "
                 "(check the /logs/agent mount)",
                 out,
             )
             return None
-        events: list[dict] = []
-        try:
-            for line in out.read_text(encoding="utf-8", errors="replace").splitlines():
-                line = line.strip()
-                if not line.startswith("{"):
-                    continue
-                try:
-                    events.append(json.loads(line))
-                except json.JSONDecodeError:
-                    continue
         except OSError as exc:
-            self.logger.debug("Failed reading claude output: %s", exc)
+            self.logger.warning("Failed reading claude output %s: %s", out, exc)
             return None
+        events: list[dict] = []
+        for line in raw.splitlines():
+            line = line.strip()
+            if not line.startswith("{"):
+                continue
+            try:
+                events.append(json.loads(line))
+            except json.JSONDecodeError:
+                continue
         return events
 
     def _build_trajectory(self, events: list[dict]) -> Trajectory | None:
